@@ -171,7 +171,41 @@ if (!useInMemoryServices)
 
 app.UseCors(frontendCorsPolicy);
 app.UseDefaultFiles();
-app.UseStaticFiles();
+var staticFileContentTypeProvider = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
+staticFileContentTypeProvider.Mappings[".br"] = "application/octet-stream";
+app.UseStaticFiles(new StaticFileOptions
+{
+    ContentTypeProvider = staticFileContentTypeProvider,
+    OnPrepareResponse = context =>
+    {
+        var response = context.Context.Response;
+        var fileName = context.File.Name;
+
+        if (fileName.EndsWith(".br", StringComparison.OrdinalIgnoreCase))
+        {
+            response.Headers["Content-Encoding"] = "br";
+            response.Headers["Vary"] = "Accept-Encoding";
+
+            if (fileName.EndsWith(".wasm.br", StringComparison.OrdinalIgnoreCase))
+            {
+                response.ContentType = "application/wasm";
+            }
+            else if (fileName.EndsWith(".js.br", StringComparison.OrdinalIgnoreCase))
+            {
+                response.ContentType = "application/javascript";
+            }
+            else if (fileName.EndsWith(".data.br", StringComparison.OrdinalIgnoreCase))
+            {
+                response.ContentType = "application/octet-stream";
+            }
+        }
+
+        if (context.Context.Request.Path.StartsWithSegments("/unity/Build"))
+        {
+            response.Headers["Cache-Control"] = "public,max-age=31536000,immutable";
+        }
+    }
+});
 
 app.MapGet("/", (IWebHostEnvironment environment) =>
 {

@@ -1700,7 +1700,7 @@ const trainingContent = document.querySelector("[data-training-content]");
 const trainingMessage = document.querySelector("[data-training-message]");
 const trainingPageTitle = document.querySelector("[data-training-page-title]");
 const trainingPageCopy = document.querySelector("[data-training-page-copy]");
-const trainingCourseImage = document.querySelector("[data-training-image]");
+const trainingUnityFrame = document.querySelector("[data-training-unity-frame]");
 const trainingCourseTitle = document.querySelector("[data-training-course-title]");
 const trainingCourseDescription = document.querySelector("[data-training-course-description]");
 const trainingCourseId = document.querySelector("[data-training-course-id]");
@@ -3487,8 +3487,19 @@ async function loadTrainingPage(language) {
 
   trainingPageTitle.textContent = title;
   trainingPageCopy.textContent = getCourseDescription(course, language) || dictionary.copy;
-  trainingCourseImage.src = getCourseImage(course);
-  trainingCourseImage.alt = getCourseAlt(course, language);
+  if (trainingUnityFrame) {
+    const unityParams = new URLSearchParams({
+      ExamId: examId,
+      CourseId: String(getField(course, "id") || courseId),
+      EnrollmentId: String(getField(enrollment, "id") || enrollmentId || ""),
+      Language: language,
+    });
+    const unityUrl = `unity/index.html?${unityParams.toString()}`;
+    if (trainingUnityFrame.getAttribute("src") !== unityUrl) {
+      trainingUnityFrame.src = unityUrl;
+    }
+    trainingUnityFrame.title = `${title} - VR Academy`;
+  }
   trainingCourseTitle.textContent = title;
   trainingCourseDescription.textContent = getCourseDescription(course, language) || dictionary.copy;
   trainingCourseId.textContent = String(getField(course, "id") || courseId);

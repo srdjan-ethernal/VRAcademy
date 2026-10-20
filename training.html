@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="icon" href="assets/vr-academy-icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=20261007-training-reset" />
+    <link rel="stylesheet" href="styles.css?v=20261020-unity-build" />
   </head>
   <body data-page="training">
     <header class="site-header" data-header>
@@ -58,7 +58,12 @@
 
         <section class="training-workspace" data-training-content hidden aria-live="polite">
           <div class="training-media">
-            <img data-training-image src="assets/hero-vr-training.png" alt="" />
+            <iframe
+              data-training-unity-frame
+              title="VR Academy Unity training"
+              allow="autoplay; fullscreen; gamepad"
+              allowfullscreen
+            ></iframe>
           </div>
           <div class="training-details">
             <span class="scenario-kicker" data-i18n="training.assignedCourse">Dodeljeni kurs</span>
@@ -102,6 +107,6 @@
     </footer>
 
     <script src="global-languages.js?v=20261007-new-pages-i18n"></script>
-    <script src="script.js?v=20261007-training-reset"></script>
+    <script src="script.js?v=20261020-unity-build"></script>
   </body>
 </html>

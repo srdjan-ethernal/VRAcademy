@@ -1061,7 +1061,7 @@ h1 {
 
 .training-workspace {
   display: grid;
-  grid-template-columns: minmax(320px, 0.9fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(560px, 1.45fr) minmax(320px, 0.75fr);
   min-height: 520px;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -1072,14 +1072,17 @@ h1 {
 
 .training-media {
   min-height: 100%;
-  background: #dce8ea;
+  overflow: hidden;
+  background: #111827;
 }
 
-.training-media img {
+.training-media iframe {
+  display: block;
   width: 100%;
   height: 100%;
   min-height: 520px;
-  object-fit: cover;
+  border: 0;
+  background: #111827;
 }
 
 .training-details {
@@ -1087,7 +1090,7 @@ h1 {
   min-width: 0;
   flex-direction: column;
   justify-content: center;
-  padding: clamp(28px, 5vw, 64px);
+  padding: clamp(24px, 3vw, 44px);
 }
 
 .training-details h2 {
@@ -2280,7 +2283,7 @@ h1 {
   }
 
   .training-media,
-  .training-media img {
+  .training-media iframe {
     min-height: 260px;
     max-height: 360px;
   }
