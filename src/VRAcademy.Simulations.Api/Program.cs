@@ -57,6 +57,13 @@ var versionedGroup = app
     .MapGroup("api/v{apiVersion:apiVersion}")
     .WithApiVersionSet(apiVersionSet);
 
+versionedGroup.MapGet("health", () => Results.Ok(new
+{
+    status = "ok",
+    service = "VRAcademy.Simulations.Api",
+    timestampUtc = DateTimeOffset.UtcNow
+})).AllowAnonymous();
+
 versionedGroup.MapCarter();
 
 app.Run();

@@ -3,7 +3,9 @@
 This deployment runs the complete system on one Hetzner Cloud VPS:
 
 - ASP.NET Core 10 API and static frontend in one application container
+- ASP.NET Core 10 Simulations API for Unity reports
 - Microsoft SQL Server 2022 Express in a private container network
+- Redis with a persistent volume for simulation reports
 - Caddy as the public reverse proxy with automatic HTTPS
 - persistent Docker volumes for the database and TLS certificates
 
@@ -51,6 +53,7 @@ APP_DOMAIN=vracademy.io
 WWW_DOMAIN=www.vracademy.io
 SERVER_IP=your-public-Hetzner-IPv4-address
 MSSQL_SA_PASSWORD=a-strong-unique-password
+SIMULATIONS_API_KEY=a-random-secret-with-at-least-32-characters
 ```
 
 The `.env` file is ignored by Git. Do not commit it.
@@ -83,14 +86,34 @@ cd /opt/vracademy
 bash deploy/hetzner/deploy.sh
 ```
 
-The script pulls the Microsoft SQL Server and Caddy images, builds the .NET 10 application, starts all services, applies EF Core migrations, and checks `/api/health`.
+The script pulls the Microsoft SQL Server, Redis, and Caddy images, builds both .NET 10 APIs, starts all services, applies EF Core migrations, and checks both health endpoints.
 
 Check status and logs:
 
 ```bash
 docker compose --env-file deploy/hetzner/.env -f deploy/hetzner/docker-compose.yml ps
-docker compose --env-file deploy/hetzner/.env -f deploy/hetzner/docker-compose.yml logs -f app
+docker compose --env-file deploy/hetzner/.env -f deploy/hetzner/docker-compose.yml logs -f app simulations-api
 ```
+
+## Simulations API
+
+The Simulations API is available through the same public HTTPS address as the portal:
+
+```text
+GET   /api/v1/health
+POST  /api/v1/simulations/{simulationId}/report
+GET   /api/v1/simulations/{simulationId}/report
+POST  /api/v1/simulations/{simulationId}/report/steps/{stepId}
+PATCH /api/v1/simulations/{simulationId}/report/completion
+```
+
+Creating and reading a report requires this HTTP header:
+
+```text
+X-Api-Key: value-from-SIMULATIONS_API_KEY
+```
+
+The health endpoint is public. The step and completion endpoints are currently anonymous so Unity can submit progress directly; creating and reading reports remain protected by the API key.
 
 ## 5. Updates
 
@@ -144,7 +167,9 @@ Do not delete the Azure resources until the imported data and Hetzner backups ha
 ## Security notes
 
 - SQL Server is isolated on the internal Docker network and has no host port.
+- Redis is isolated on the internal Docker network and has no host port.
 - The application port is bound only to `127.0.0.1`; public traffic goes through Caddy.
+- The Simulations API port is also bound only to `127.0.0.1`; public traffic goes through Caddy.
 - The default demo administrator is disabled in this deployment.
 - Caddy automatically renews HTTPS certificates.
 - Keep Ubuntu and Docker updated and store database backups outside the VPS.

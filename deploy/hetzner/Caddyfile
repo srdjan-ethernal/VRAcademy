@@ -8,6 +8,9 @@
         -Server
     }
 
+    @simulations path /api/v1 /api/v1/*
+    reverse_proxy @simulations simulations-api:8080
+
     reverse_proxy app:7860
 }
 

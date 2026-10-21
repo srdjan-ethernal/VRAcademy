@@ -37,23 +37,29 @@ if grep -Eq '^MSSQL_SA_PASSWORD=.*;' "$ENV_FILE"; then
   exit 1
 fi
 
+if ! grep -Eq '^SIMULATIONS_API_KEY=.{32,}$' "$ENV_FILE" || grep -q '^SIMULATIONS_API_KEY=CHANGE_ME' "$ENV_FILE"; then
+  echo "Set SIMULATIONS_API_KEY to a random value with at least 32 characters."
+  exit 1
+fi
+
 cd "$ROOT_DIR"
 
-docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" pull sqlserver caddy
-docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" build --pull app
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" pull sqlserver redis caddy
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" build --pull app simulations-api
 docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --remove-orphans
 
 echo "Waiting for the application health endpoint..."
 for attempt in {1..30}; do
-  if curl --fail --silent --show-error http://127.0.0.1:7860/api/health >/dev/null; then
-    echo "VR Academy is healthy."
+  if curl --fail --silent --show-error http://127.0.0.1:7860/api/health >/dev/null && \
+     curl --fail --silent --show-error http://127.0.0.1:8081/api/v1/health >/dev/null; then
+    echo "VR Academy and Simulations API are healthy."
     docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" ps
     exit 0
   fi
 
   if [[ "$attempt" -eq 30 ]]; then
     echo "Application health check failed. Recent logs:"
-    docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" logs --tail=100 app sqlserver
+    docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" logs --tail=100 app simulations-api sqlserver redis
     exit 1
   fi
 

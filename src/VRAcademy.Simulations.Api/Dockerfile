@@ -7,10 +7,10 @@ EXPOSE 8081
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-COPY ["Src/VRAcademy.Simulations.Api/VRAcademy.Simulations.Api.csproj", "Src/VRAcademy.Simulations.Api/"]
-RUN dotnet restore "Src/VRAcademy.Simulations.Api/VRAcademy.Simulations.Api.csproj"
-COPY . .
-WORKDIR "/src/Src/VRAcademy.Simulations.Api"
+COPY ["src/VRAcademy.Simulations.Api/VRAcademy.Simulations.Api.csproj", "src/VRAcademy.Simulations.Api/"]
+RUN dotnet restore "src/VRAcademy.Simulations.Api/VRAcademy.Simulations.Api.csproj"
+COPY ["src/VRAcademy.Simulations.Api/", "src/VRAcademy.Simulations.Api/"]
+WORKDIR "/src/src/VRAcademy.Simulations.Api"
 RUN dotnet build "./VRAcademy.Simulations.Api.csproj" -c $BUILD_CONFIGURATION -o /app/build
 
 FROM build AS publish

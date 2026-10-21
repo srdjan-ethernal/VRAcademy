@@ -64,11 +64,48 @@ services:
       - frontend
       - backend
 
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - backend
+
+  simulations-api:
+    build:
+      context: ../..
+      dockerfile: src/VRAcademy.Simulations.Api/Dockerfile
+    image: vracademy-simulations-api:latest
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Redis: redis:6379
+      ApiKey__HeaderName: X-Api-Key
+      ApiKey__Key: ${SIMULATIONS_API_KEY}
+      ReportCache__LifetimeHours: ${SIMULATIONS_REPORT_LIFETIME_HOURS:-12}
+    ports:
+      - "127.0.0.1:8081:8080"
+    networks:
+      - frontend
+      - backend
+
   caddy:
     image: caddy:2.10-alpine
     restart: unless-stopped
     depends_on:
       - app
+      - simulations-api
     environment:
       APP_DOMAIN: ${APP_DOMAIN}
       WWW_DOMAIN: ${WWW_DOMAIN}
@@ -92,5 +129,6 @@ networks:
 volumes:
   sqlserver_data:
   sqlserver_backups:
+  redis_data:
   caddy_data:
   caddy_config:
