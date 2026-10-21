@@ -57,6 +57,21 @@ var versionedGroup = app
     .MapGroup("api/v{apiVersion:apiVersion}")
     .WithApiVersionSet(apiVersionSet);
 
+versionedGroup.MapGet("", () => Results.Ok(new
+{
+    service = "VRAcademy.Simulations.Api",
+    version = "v1",
+    status = "ok",
+    endpoints = new[]
+    {
+        "GET /api/v1/health",
+        "POST /api/v1/simulations/{simulationId}/report",
+        "GET /api/v1/simulations/{simulationId}/report",
+        "POST /api/v1/simulations/{simulationId}/report/steps/{stepId}",
+        "PATCH /api/v1/simulations/{simulationId}/report/completion"
+    }
+})).AllowAnonymous();
+
 versionedGroup.MapGet("health", () => Results.Ok(new
 {
     status = "ok",
