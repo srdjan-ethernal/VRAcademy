@@ -130,6 +130,9 @@ public sealed class InMemoryTrainingRepository : ITrainingRepository
                 request.DueAt,
                 null,
                 null,
+                null,
+                2999,
+                BillingStatus.Unpaid,
                 null);
 
             _enrollments.Add(enrollment);

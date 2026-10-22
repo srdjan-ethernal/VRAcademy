@@ -115,13 +115,17 @@ if (useInMemoryServices)
 {
     builder.Services.AddSingleton<ITrainingRepository, InMemoryTrainingRepository>();
     builder.Services.AddSingleton<IAuthService, InMemoryAuthService>();
+    builder.Services.AddSingleton<IBillingService, InMemoryBillingService>();
 }
 else
 {
     builder.Services.AddScoped<ITrainingRepository, EfTrainingRepository>();
     builder.Services.AddScoped<IAuthService, EfAuthService>();
+    builder.Services.AddScoped<IBillingService, EfBillingService>();
 }
 builder.Services.AddScoped<IEmailNotificationService, SmtpEmailNotificationService>();
+builder.Services.Configure<StripePaymentOptions>(builder.Configuration.GetSection(StripePaymentOptions.SectionName));
+builder.Services.Configure<BillingOptions>(builder.Configuration.GetSection(BillingOptions.SectionName));
 builder.Services.AddHttpClient();
 builder.Services.Configure<JsonOptions>(options =>
 {
@@ -245,6 +249,9 @@ app.MapGet("/api", () => Results.Ok(new
         "GET /api/workers",
         "POST /api/workers",
         "POST /api/enrollments",
+        "GET /api/billing/summary",
+        "POST /api/billing/checkout",
+        "POST /api/billing/webhook",
         "GET /api/enrollments",
         "POST /api/enrollments/reset",
         "POST /api/enrollments/{enrollmentId}/complete",
@@ -883,6 +890,60 @@ app.MapPost("/api/enrollments/reset", (HttpRequest request, IAuthService authSer
             return Results.Ok(repository.ResetEnrollments(user.CompanyId));
         },
         _ => Results.Unauthorized());
+});
+
+app.MapGet("/api/billing/summary", (
+    HttpRequest request,
+    IAuthService authService,
+    IBillingService billingService) =>
+{
+    var currentUser = ResolveCurrentUser(request, authService);
+    return currentUser.Match(
+        user => IsCompanyAdministrator(user)
+            ? Results.Ok(billingService.GetSummary(user.CompanyId))
+            : Results.Forbid(),
+        _ => Results.Unauthorized());
+});
+
+app.MapPost("/api/billing/checkout", async (
+    HttpRequest request,
+    IAuthService authService,
+    IBillingService billingService,
+    CancellationToken cancellationToken) =>
+{
+    var currentUser = ResolveCurrentUser(request, authService);
+    if (!currentUser.IsSuccess || currentUser.Value is null)
+    {
+        return Results.Unauthorized();
+    }
+
+    if (!IsCompanyAdministrator(currentUser.Value))
+    {
+        return Results.Forbid();
+    }
+
+    var result = await billingService.CreateCheckoutAsync(
+        currentUser.Value.CompanyId,
+        currentUser.Value.Email,
+        GetApplicationBaseUrl(request),
+        cancellationToken);
+    return result.Match<IResult>(
+        checkout => Results.Ok(checkout),
+        error => Results.BadRequest(new ProblemResponse(error)));
+});
+
+app.MapPost("/api/billing/webhook", async (
+    HttpRequest request,
+    IBillingService billingService,
+    CancellationToken cancellationToken) =>
+{
+    using var reader = new StreamReader(request.Body);
+    var payload = await reader.ReadToEndAsync(cancellationToken);
+    var signature = request.Headers["Stripe-Signature"].ToString();
+    var result = await billingService.ProcessWebhookAsync(payload, signature, cancellationToken);
+    return result.Match<IResult>(
+        _ => Results.Ok(),
+        error => Results.BadRequest(new ProblemResponse(error)));
 });
 
 app.MapPost("/api/enrollments/{enrollmentId:guid}/complete", (

@@ -444,6 +444,44 @@
     ja: { previous: "前のトレーニング", next: "次のトレーニング", position: "{start}-{end} / {total}" },
     hi: { previous: "पिछले प्रशिक्षण", next: "अगले प्रशिक्षण", position: "{start}-{end} / {total}" },
   };
+  const financeUiTerms = {
+    navFinance: ["Finanzas", "Finances", "Finanzen", "Financas", "المالية", "财务", "財務", "वित्त"],
+    financeTitle: ["Finanzas", "Finances", "Finanzen", "Financas", "المالية", "财务", "財務", "वित्त"],
+    financeCopy: ["Resumen de facturacion de todos los cursos asignados a los empleados de la empresa.", "Apercu de la facturation de tous les cours attribues aux employes de l'entreprise.", "Abrechnungsübersicht für alle den Mitarbeitern zugewiesenen Kurse.", "Visao geral da cobranca de todos os cursos atribuidos aos funcionarios da empresa.", "نظرة عامة على فواتير جميع الدورات المخصصة لموظفي الشركة.", "公司员工所有已分配课程的账单概览。", "会社の従業員に割り当てられたすべてのコースの請求概要。", "कंपनी के कर्मचारियों को असाइन किए गए सभी कोर्स की बिलिंग का अवलोकन।"],
+    financeMetricsLabel: ["Resumen financiero", "Apercu financier", "Finanzübersicht", "Visao financeira", "نظرة عامة مالية", "财务概览", "財務概要", "वित्तीय अवलोकन"],
+    financeAssigned: ["Cursos asignados", "Cours attribues", "Zugewiesene Kurse", "Cursos atribuidos", "الدورات المخصصة", "已分配课程", "割り当て済みコース", "असाइन किए गए कोर्स"],
+    financeOutstandingCount: ["Por pagar", "A payer", "Zu bezahlen", "A pagar", "مستحق الدفع", "待支付", "支払い対象", "भुगतान बाकी"],
+    financePaidCount: ["Pagados", "Payes", "Bezahlt", "Pagos", "مدفوع", "已支付", "支払い済み", "भुगतान किया गया"],
+    financeDebt: ["Saldo pendiente", "Solde impaye", "Offener Betrag", "Saldo pendente", "الرصيد المستحق", "未结余额", "未払い残高", "बकाया राशि"],
+    financePaymentLabel: ["Pago", "Paiement", "Zahlung", "Pagamento", "الدفع", "支付", "支払い", "भुगतान"],
+    financePaymentTitle: ["Pagar el saldo actual", "Regler le solde actuel", "Offenen Betrag bezahlen", "Pagar o saldo atual", "دفع الرصيد الحالي", "支付当前余额", "現在の残高を支払う", "वर्तमान बकाया चुकाएं"],
+    financePaymentCopy: ["Stripe Checkout procesa de forma segura los datos de la tarjeta y la confirmacion del pago.", "Stripe Checkout traite en toute securite les donnees de carte et la confirmation du paiement.", "Stripe Checkout verarbeitet Kartendaten und Zahlungsbestatigung sicher.", "O Stripe Checkout processa com seguranca os dados do cartao e a confirmacao do pagamento.", "يعالج Stripe Checkout بيانات البطاقة وتأكيد الدفع بأمان.", "Stripe Checkout 安全处理银行卡信息和付款确认。", "Stripe Checkout がカード情報と支払い確認を安全に処理します。", "Stripe Checkout कार्ड विवरण और भुगतान पुष्टि को सुरक्षित रूप से संभालता है।"],
+    financePayButton: ["Pagar con Stripe", "Payer avec Stripe", "Mit Stripe bezahlen", "Pagar com Stripe", "الدفع عبر Stripe", "使用 Stripe 支付", "Stripeで支払う", "Stripe से भुगतान करें"],
+    financeContinueButton: ["Continuar pago", "Continuer le paiement", "Zahlung fortsetzen", "Continuar pagamento", "متابعة الدفع", "继续支付", "支払いを続ける", "भुगतान जारी रखें"],
+    financeNoDebt: ["La empresa no tiene saldo pendiente.", "L'entreprise n'a aucun solde impaye.", "Das Unternehmen hat keinen offenen Betrag.", "A empresa nao tem saldo pendente.", "لا توجد مستحقات على الشركة.", "公司没有未结余额。", "会社に未払い残高はありません。", "कंपनी पर कोई बकाया नहीं है।"],
+    financeStripeUnavailable: ["Los pagos con Stripe aun no estan configurados.", "Les paiements Stripe ne sont pas encore configures.", "Stripe-Zahlungen sind noch nicht konfiguriert.", "Os pagamentos Stripe ainda nao estao configurados.", "لم يتم إعداد مدفوعات Stripe بعد.", "Stripe 支付尚未配置。", "Stripe決済はまだ設定されていません。", "Stripe भुगतान अभी कॉन्फ़िगर नहीं है।"],
+    financeCheckoutWorking: ["Preparando Stripe Checkout...", "Preparation de Stripe Checkout...", "Stripe Checkout wird vorbereitet...", "Preparando o Stripe Checkout...", "جار إعداد Stripe Checkout...", "正在准备 Stripe Checkout...", "Stripe Checkoutを準備しています...", "Stripe Checkout तैयार किया जा रहा है..."],
+    financeCheckoutFailed: ["No se puede iniciar el pago en este momento.", "Le paiement ne peut pas etre lance pour le moment.", "Die Zahlung kann derzeit nicht gestartet werden.", "Nao e possivel iniciar o pagamento agora.", "لا يمكن بدء الدفع حاليا.", "目前无法开始支付。", "現在、支払いを開始できません。", "अभी भुगतान शुरू नहीं किया जा सकता।"],
+    financePaymentSuccess: ["El pago se ha enviado. El estado se actualizara tras la confirmacion de Stripe.", "Le paiement a ete envoye. Le statut sera actualise apres confirmation de Stripe.", "Die Zahlung wurde übermittelt. Der Status wird nach der Stripe-Bestätigung aktualisiert.", "O pagamento foi enviado. O status sera atualizado apos a confirmacao do Stripe.", "تم إرسال الدفع. سيتم تحديث الحالة بعد تأكيد Stripe.", "付款已提交。Stripe 确认后状态将更新。", "支払いが送信されました。Stripeの確認後にステータスが更新されます。", "भुगतान भेज दिया गया है। Stripe की पुष्टि के बाद स्थिति अपडेट होगी।"],
+    financePaymentCancelled: ["El pago se cancelo. El saldo pendiente no ha cambiado.", "Le paiement a ete annule. Le solde impaye n'a pas change.", "Die Zahlung wurde abgebrochen. Der offene Betrag bleibt unverändert.", "O pagamento foi cancelado. O saldo pendente nao foi alterado.", "تم إلغاء الدفع. لم يتغير الرصيد المستحق.", "付款已取消。未结余额没有变化。", "支払いはキャンセルされました。未払い残高は変更されていません。", "भुगतान रद्द कर दिया गया। बकाया राशि नहीं बदली।"],
+    financeLoadFailed: ["Los datos financieros no estan disponibles en este momento.", "Les donnees financieres sont actuellement indisponibles.", "Finanzdaten sind derzeit nicht verfügbar.", "Os dados financeiros nao estao disponiveis no momento.", "البيانات المالية غير متاحة حاليا.", "财务数据目前不可用。", "財務データは現在利用できません。", "वित्तीय डेटा अभी उपलब्ध नहीं है।"],
+    financeLedgerLabel: ["Registros", "Registres", "Nachweise", "Registros", "السجلات", "记录", "記録", "रिकॉर्ड"],
+    financeLedgerTitle: ["Cursos asignados y facturacion", "Cours attribues et facturation", "Zugewiesene Kurse und Abrechnung", "Cursos atribuidos e cobranca", "الدورات المخصصة والفوترة", "已分配课程和账单", "割り当て済みコースと請求", "असाइन किए गए कोर्स और बिलिंग"],
+    financeAssignedAt: ["Asignado", "Attribue", "Zugewiesen", "Atribuido", "تاريخ التخصيص", "分配日期", "割り当て日", "असाइन किया गया"],
+    financeDueAt: ["Vencimiento", "Echeance", "Fallig", "Prazo", "الموعد النهائي", "截止日期", "期限", "अंतिम तिथि"],
+    financeAmount: ["Importe", "Montant", "Betrag", "Valor", "المبلغ", "金额", "金額", "राशि"],
+    financeStatus: ["Estado", "Statut", "Status", "Status", "الحالة", "状态", "ステータス", "स्थिति"],
+    financeStatusUnpaid: ["No pagado", "Impayé", "Unbezahlt", "Nao pago", "غير مدفوع", "未支付", "未払い", "अवैतनिक"],
+    financeStatusPending: ["Pago pendiente", "Paiement en attente", "Zahlung ausstehend", "Pagamento pendente", "الدفع قيد الانتظار", "等待付款确认", "支払い確認待ち", "भुगतान लंबित"],
+    financeStatusPaid: ["Pagado", "Paye", "Bezahlt", "Pago", "مدفوع", "已支付", "支払い済み", "भुगतान किया गया"],
+    financeEmpty: ["No hay cursos asignados para facturar.", "Aucun cours attribue a facturer.", "Keine zugewiesenen Kurse zur Abrechnung vorhanden.", "Nao ha cursos atribuidos para cobranca.", "لا توجد دورات مخصصة للفوترة.", "没有需要计费的已分配课程。", "請求対象の割り当て済みコースはありません。", "बिलिंग के लिए कोई असाइन किया गया कोर्स नहीं है।"],
+  };
+  const financePacks = Object.fromEntries(
+    pageLanguageCodes.map((language, index) => [
+      language,
+      Object.fromEntries(Object.entries(financeUiTerms).map(([key, values]) => [key, values[index]])),
+    ]),
+  );
   const pageUiTerms = {
     platform: {
       eyebrow: ["Portal de empresa", "Portail entreprise", "Unternehmensportal", "Portal da empresa", "بوابة الشركة", "企业门户", "企業ポータル", "कंपनी पोर्टल"],
@@ -673,7 +711,13 @@
       auth: { eyebrow: auth[0], title: auth[1], copy: auth[2], loginTab: auth[3], loginButton: auth[3], registerTab: auth[4], email: auth[5], password: auth[6], firstName: auth[7], lastName: auth[8], company: auth[9], registerButton: auth[10], or: auth[11], googleLoginButton: auth[12], googleRegisterButton: auth[13], changePasswordTitle: auth[14], currentPassword: auth[15], newPassword: auth[16], ...(pageUi.auth || {}) },
       certificates: { eyebrow: certificate[0], title: certificate[1], copy: certificate[2], cardTitle: certificate[3], viewEyebrow: certificate[4], viewTitle: certificate[5], downloadButton: certificate[6], printButton: certificate[7], certificateIssueLabel: certificate[8], certificateValidLabel: certificate[9], certificateNumberLabel: certificate[10] },
       verify: { eyebrow: verify[0], title: verify[1], copy: verify[2], numberLabel: verify[3], button: verify[4], readyStatus: verify[5], readyTitle: verify[6], activeTitle: verify[7], missingTitle: verify[8], worker: verify[9], course: verify[10], issued: verify[11], validUntil: verify[12] },
-      platform: { eyebrow: platform[0], navOverview: platform[1], navWorkers: platform[2], navTraining: platform[3], navAssignedTraining: platform[4], navCertificates: platform[5], navAccount: platform[6], logout: platform[7], statusEnrolled: platform[8], statusInProgress: platform[9], statusPassed: platform[10], statusFailed: platform[11], ...(pageUi.platform || {}) },
+      pages: {
+        platformFinance: {
+          metaTitle: `VR Academy | ${financePacks[code].financeTitle}`,
+          metaDescription: financePacks[code].financeCopy,
+        },
+      },
+      platform: { eyebrow: platform[0], navOverview: platform[1], navWorkers: platform[2], navTraining: platform[3], navAssignedTraining: platform[4], navCertificates: platform[5], navAccount: platform[6], logout: platform[7], statusEnrolled: platform[8], statusInProgress: platform[9], statusPassed: platform[10], statusFailed: platform[11], ...(pageUi.platform || {}), ...financePacks[code] },
       workerPortal: pageUi.workerPortal,
       systemAdmin: pageUi.systemAdmin,
       training: trainingPacks[code],

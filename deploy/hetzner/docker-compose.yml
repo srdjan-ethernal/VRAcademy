@@ -51,6 +51,11 @@ services:
       DemoAccount__LastName: ${BOOTSTRAP_ADMIN_LAST_NAME:-Administrator}
       Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
       Authentication__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
+      Billing__CoursePriceCents: ${COURSE_PRICE_CENTS:-2999}
+      Billing__Currency: ${BILLING_CURRENCY:-eur}
+      Stripe__Enabled: ${STRIPE_ENABLED:-false}
+      Stripe__SecretKey: ${STRIPE_SECRET_KEY:-}
+      Stripe__WebhookSecret: ${STRIPE_WEBHOOK_SECRET:-}
       Email__Enabled: ${EMAIL_ENABLED:-false}
       Email__Host: ${EMAIL_HOST:-smtp.office365.com}
       Email__Port: ${EMAIL_PORT:-587}

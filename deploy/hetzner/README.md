@@ -95,6 +95,35 @@ docker compose --env-file deploy/hetzner/.env -f deploy/hetzner/docker-compose.y
 docker compose --env-file deploy/hetzner/.env -f deploy/hetzner/docker-compose.yml logs -f app simulations-api
 ```
 
+## Stripe payments
+
+Create or open a Stripe account and start with test mode. In Stripe Developers, create a webhook endpoint:
+
+```text
+https://vracademy.io/api/billing/webhook
+```
+
+Subscribe it to these events:
+
+```text
+checkout.session.completed
+checkout.session.async_payment_succeeded
+checkout.session.async_payment_failed
+checkout.session.expired
+```
+
+Add the test secret key and webhook signing secret to `deploy/hetzner/.env`:
+
+```text
+COURSE_PRICE_CENTS=2999
+BILLING_CURRENCY=eur
+STRIPE_ENABLED=true
+STRIPE_SECRET_KEY=sk_test_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+```
+
+Run `bash deploy/hetzner/deploy.sh` again. A company administrator can then open `platform-finance.html`, review every assigned course and the outstanding balance, and continue to Stripe Checkout. Switch to live Stripe keys only after a complete test payment has been confirmed as paid in the portal.
+
 ## Simulations API
 
 The Simulations API is available through the same public HTTPS address as the portal:

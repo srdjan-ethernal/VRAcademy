@@ -42,6 +42,18 @@ if ! grep -Eq '^SIMULATIONS_API_KEY=.{32,}$' "$ENV_FILE" || grep -q '^SIMULATION
   exit 1
 fi
 
+if grep -Eq '^STRIPE_ENABLED=true$' "$ENV_FILE"; then
+  if ! grep -Eq '^STRIPE_SECRET_KEY=sk_(test|live)_.+$' "$ENV_FILE"; then
+    echo "Set STRIPE_SECRET_KEY before enabling Stripe."
+    exit 1
+  fi
+
+  if ! grep -Eq '^STRIPE_WEBHOOK_SECRET=whsec_.+$' "$ENV_FILE"; then
+    echo "Set STRIPE_WEBHOOK_SECRET before enabling Stripe."
+    exit 1
+  fi
+fi
+
 cd "$ROOT_DIR"
 
 docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" pull sqlserver redis caddy

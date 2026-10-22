@@ -126,6 +126,10 @@ const translations = {
         metaTitle: "VR Academy evidencija",
         metaDescription: "Pregled sertifikata i export evidencije obuka.",
       },
+      platformFinance: {
+        metaTitle: "VR Academy finansije",
+        metaDescription: "Pregled dodeljenih kurseva, dugovanja i Stripe placanja za kompaniju.",
+      },
       platformAccount: {
         metaTitle: "VR Academy nalog",
         metaDescription: "Podesavanja naloga i reset lozinki korisnika.",
@@ -322,6 +326,7 @@ const translations = {
       navTraining: "Obuke",
       navAssignedTraining: "Dodeljene obuke",
       navCertificates: "Sertifikati i izvestaji",
+      navFinance: "Finansije",
       navAccount: "Nalozi",
       demoSession: "Prijavite se da biste videli podatke iz baze.",
       liveSession: "Prijavljeni ste kao {name} iz kompanije {company}.",
@@ -438,6 +443,35 @@ const translations = {
       enrollmentStatus: "Status",
       enrollmentScore: "Rezultat",
       enrollmentEmpty: "Nema dodeljenih obuka.",
+      financeTitle: "Finansije",
+      financeCopy: "Pregled naplate za sve kurseve dodeljene zaposlenima u kompaniji.",
+      financeMetricsLabel: "Finansijski pregled",
+      financeAssigned: "Dodeljeni kursevi",
+      financeOutstandingCount: "Za placanje",
+      financePaidCount: "Placeno",
+      financeDebt: "Dugovanje",
+      financePaymentLabel: "Placanje",
+      financePaymentTitle: "Izmirite trenutno dugovanje",
+      financePaymentCopy: "Stripe Checkout bezbedno obradjuje karticu i potvrdu placanja.",
+      financePayButton: "Plati preko Stripe-a",
+      financeContinueButton: "Nastavi placanje",
+      financeNoDebt: "Kompanija nema dugovanja.",
+      financeStripeUnavailable: "Stripe placanje jos nije konfigurisano.",
+      financeCheckoutWorking: "Priprema Stripe placanja...",
+      financeCheckoutFailed: "Placanje trenutno nije moguce pokrenuti.",
+      financePaymentSuccess: "Placanje je poslato. Status ce biti osvezen nakon Stripe potvrde.",
+      financePaymentCancelled: "Placanje je otkazano. Dugovanje nije promenjeno.",
+      financeLoadFailed: "Finansijski podaci trenutno nisu dostupni.",
+      financeLedgerLabel: "Evidencija",
+      financeLedgerTitle: "Dodeljeni kursevi i naplata",
+      financeAssignedAt: "Dodeljeno",
+      financeDueAt: "Rok",
+      financeAmount: "Iznos",
+      financeStatus: "Status",
+      financeStatusUnpaid: "Neplaceno",
+      financeStatusPending: "Ceka placanje",
+      financeStatusPaid: "Placeno",
+      financeEmpty: "Nema dodeljenih kurseva za naplatu.",
       completeEnrollment: "Obuka",
       completeScore: "Rezultat",
       completeDuration: "Trajanje u minutima",
@@ -711,6 +745,10 @@ const translations = {
         metaTitle: "VR Academy records",
         metaDescription: "Review certificates and export training records.",
       },
+      platformFinance: {
+        metaTitle: "VR Academy finance",
+        metaDescription: "Review assigned courses, outstanding balance, and Stripe payments for the company.",
+      },
       platformAccount: {
         metaTitle: "VR Academy account",
         metaDescription: "Account settings and user password reset.",
@@ -906,6 +944,7 @@ const translations = {
       navTraining: "Training",
       navAssignedTraining: "Assigned training",
       navCertificates: "Certificates and reports",
+      navFinance: "Finance",
       navAccount: "Accounts",
       demoSession: "Sign in to view database records.",
       liveSession: "Signed in as {name} from {company}.",
@@ -1022,6 +1061,35 @@ const translations = {
       enrollmentStatus: "Status",
       enrollmentScore: "Score",
       enrollmentEmpty: "No assigned training.",
+      financeTitle: "Finance",
+      financeCopy: "Billing overview for every course assigned to employees in the company.",
+      financeMetricsLabel: "Financial overview",
+      financeAssigned: "Assigned courses",
+      financeOutstandingCount: "To pay",
+      financePaidCount: "Paid",
+      financeDebt: "Outstanding balance",
+      financePaymentLabel: "Payment",
+      financePaymentTitle: "Pay the current balance",
+      financePaymentCopy: "Stripe Checkout securely handles card details and payment confirmation.",
+      financePayButton: "Pay with Stripe",
+      financeContinueButton: "Continue payment",
+      financeNoDebt: "The company has no outstanding balance.",
+      financeStripeUnavailable: "Stripe payments are not configured yet.",
+      financeCheckoutWorking: "Preparing Stripe Checkout...",
+      financeCheckoutFailed: "Payment cannot be started right now.",
+      financePaymentSuccess: "Payment was submitted. The status will refresh after Stripe confirms it.",
+      financePaymentCancelled: "Payment was cancelled. The outstanding balance was not changed.",
+      financeLoadFailed: "Financial data is currently unavailable.",
+      financeLedgerLabel: "Records",
+      financeLedgerTitle: "Assigned courses and billing",
+      financeAssignedAt: "Assigned",
+      financeDueAt: "Due",
+      financeAmount: "Amount",
+      financeStatus: "Status",
+      financeStatusUnpaid: "Unpaid",
+      financeStatusPending: "Payment pending",
+      financeStatusPaid: "Paid",
+      financeEmpty: "There are no assigned courses to bill.",
       completeEnrollment: "Training",
       completeScore: "Score",
       completeDuration: "Duration in minutes",
@@ -1644,6 +1712,7 @@ const companyPlatformPages = new Set([
   "platformTraining",
   "platformAssignedTraining",
   "platformCertificates",
+  "platformFinance",
   "platformAccount",
 ]);
 const authTabs = document.querySelectorAll("[data-auth-tab]");
@@ -1655,6 +1724,11 @@ const certificateRecords = document.querySelector("[data-certificate-records]");
 const platformSession = document.querySelector("[data-platform-session]");
 const platformLoginLink = document.querySelector("[data-platform-login-link]");
 const platformLogoutButton = document.querySelector("[data-platform-logout]");
+const billingMetrics = document.querySelectorAll("[data-billing-metric]");
+const billingItems = document.querySelector("[data-billing-items]");
+const billingTotal = document.querySelector("[data-billing-total]");
+const billingCheckoutButton = document.querySelector("[data-billing-checkout]");
+const billingMessage = document.querySelector("[data-billing-message]");
 const platformMetrics = document.querySelectorAll("[data-platform-metric]");
 const notificationList = document.querySelector("[data-notification-list]");
 const workerForm = document.querySelector("[data-worker-form]");
@@ -1740,6 +1814,7 @@ let currentLanguage = "sr";
 let platformDataLoadedFromApi = false;
 let systemAdminDataLoadedFromApi = false;
 let currentPlatformData = null;
+let currentBillingData = null;
 let currentSystemCompanies = [];
 let currentSystemCompanyUsers = [];
 let currentSystemCompanyWorkers = [];
@@ -1862,7 +1937,7 @@ function updateNavigationVisibility() {
 
   document
     .querySelectorAll(
-      'a[href="platform.html"], a[href="platform-workers.html"], a[href="platform-training.html"], a[href="platform-assigned-training.html"], a[href="platform-certificates.html"], a[href="platform-account.html"]',
+      'a[href="platform.html"], a[href="platform-workers.html"], a[href="platform-training.html"], a[href="platform-assigned-training.html"], a[href="platform-certificates.html"], a[href="platform-finance.html"], a[href="platform-account.html"]',
     )
     .forEach((link) => {
       link.hidden = !isLoggedIn || !isCompanyPlatformRole(role);
@@ -2393,6 +2468,115 @@ function formatShortDate(value, language) {
   }
 
   return formatCertificateDate(new Date(value), language);
+}
+
+function formatBillingAmount(amountCents, currency, language) {
+  const locales = {
+    sr: "sr-Latn-RS",
+    en: "en-GB",
+    es: "es-ES",
+    fr: "fr-FR",
+    de: "de-DE",
+    pt: "pt-PT",
+    ar: "ar",
+    zh: "zh-CN",
+    ja: "ja-JP",
+    hi: "hi-IN",
+  };
+  const normalizedCurrency = String(currency || "EUR").toUpperCase();
+  return new Intl.NumberFormat(locales[language] || "en-GB", {
+    style: "currency",
+    currency: normalizedCurrency,
+  }).format(Number(amountCents || 0) / 100);
+}
+
+function getBillingStatusLabel(status, language) {
+  const dictionary = translations[language].platform;
+  const normalized = String(status || "Unpaid").toLowerCase();
+  if (normalized === "paid") {
+    return dictionary.financeStatusPaid;
+  }
+
+  if (normalized === "pending") {
+    return dictionary.financeStatusPending;
+  }
+
+  return dictionary.financeStatusUnpaid;
+}
+
+function setBillingMessage(message, tone = "") {
+  if (!billingMessage) {
+    return;
+  }
+
+  billingMessage.textContent = message;
+  billingMessage.classList.toggle("is-error", tone === "error");
+  billingMessage.classList.toggle("is-success", tone === "success");
+}
+
+function setBillingMetric(name, value) {
+  const metric = Array.from(billingMetrics).find((item) => item.dataset.billingMetric === name);
+  if (metric) {
+    metric.textContent = String(value);
+  }
+}
+
+function renderBilling(language, summary = currentBillingData) {
+  if (!billingItems) {
+    return;
+  }
+
+  const dictionary = translations[language].platform;
+  const items = getField(summary, "items") || [];
+  const currency = getField(summary, "currency") || "eur";
+  const assignedCount = Number(getField(summary, "assignedCourseCount") || 0);
+  const unpaidCount = Number(getField(summary, "unpaidCourseCount") || 0);
+  const pendingCount = Number(getField(summary, "pendingCourseCount") || 0);
+  const paidCount = Number(getField(summary, "paidCourseCount") || 0);
+  const outstandingAmount = Number(getField(summary, "outstandingAmountCents") || 0);
+  const stripeConfigured = Boolean(getField(summary, "stripeConfigured"));
+
+  setBillingMetric("assigned", assignedCount);
+  setBillingMetric("outstandingCount", unpaidCount + pendingCount);
+  setBillingMetric("paidCount", paidCount);
+  setBillingMetric("debt", formatBillingAmount(outstandingAmount, currency, language));
+  if (billingTotal) {
+    billingTotal.textContent = formatBillingAmount(outstandingAmount, currency, language);
+  }
+
+  if (billingCheckoutButton) {
+    billingCheckoutButton.disabled = outstandingAmount <= 0 || !stripeConfigured;
+    billingCheckoutButton.textContent = pendingCount > 0
+      ? dictionary.financeContinueButton
+      : dictionary.financePayButton;
+  }
+
+  if (outstandingAmount <= 0) {
+    setBillingMessage(dictionary.financeNoDebt, "success");
+  } else if (!stripeConfigured) {
+    setBillingMessage(dictionary.financeStripeUnavailable, "error");
+  }
+
+  billingItems.innerHTML = items.length
+    ? items
+        .map((item) => {
+          const courseTitle = language === "sr"
+            ? getField(item, "courseNameSr")
+            : getField(item, "courseNameEn") || getField(item, "courseNameSr");
+          const status = String(getField(item, "status") || "Unpaid").toLowerCase();
+          return `
+            <div role="row" class="record-row finance-row">
+              <span role="cell">${escapeAttribute(getField(item, "workerName") || "-")}</span>
+              <span role="cell">${escapeAttribute(courseTitle || "-")}</span>
+              <span role="cell">${formatShortDate(getField(item, "assignedAt"), language)}</span>
+              <span role="cell">${formatShortDate(getField(item, "dueAt"), language)}</span>
+              <span role="cell">${formatBillingAmount(getField(item, "amountCents"), currency, language)}</span>
+              <span role="cell"><span class="billing-status is-${escapeAttribute(status)}">${getBillingStatusLabel(status, language)}</span></span>
+            </div>
+          `;
+        })
+        .join("")
+    : `<div role="row" class="record-row finance-row"><span role="cell">${dictionary.financeEmpty}</span><span role="cell">-</span><span role="cell">-</span><span role="cell">-</span><span role="cell">-</span><span role="cell">-</span></div>`;
 }
 
 function setPlatformMetric(metricName, value) {
@@ -3773,6 +3957,35 @@ async function loadPlatformData(language) {
   });
 }
 
+async function loadBillingData(language) {
+  if (!billingItems) {
+    return;
+  }
+
+  if (!getStoredAuth() || !isCompanyPlatformRole(getStoredUserRole())) {
+    currentBillingData = null;
+    return;
+  }
+
+  const result = await apiRequest("/api/billing/summary", { auth: true });
+  if (!result.ok) {
+    currentBillingData = null;
+    setBillingMessage(result.error || translations[language].platform.financeLoadFailed, "error");
+    renderBilling(language, null);
+    return;
+  }
+
+  currentBillingData = result.data;
+  renderBilling(language, currentBillingData);
+
+  const paymentState = new URLSearchParams(window.location.search).get("payment");
+  if (paymentState === "success") {
+    setBillingMessage(translations[language].platform.financePaymentSuccess, "success");
+  } else if (paymentState === "cancelled") {
+    setBillingMessage(translations[language].platform.financePaymentCancelled, "error");
+  }
+}
+
 function parseCsvRows(text) {
   return text
     .split(/\r?\n/)
@@ -4172,6 +4385,7 @@ function applyTranslations(language) {
   localStorage.setItem("siteLanguage", language);
   renderScenarios(language);
   loadPlatformData(language);
+  loadBillingData(language);
   loadWorkerPortalData(language);
   loadTrainingPage(language);
   loadCheckPage(language);
@@ -4271,10 +4485,41 @@ platformLogoutButton?.addEventListener("click", () => {
   updateNavigationVisibility();
   platformDataLoadedFromApi = false;
   currentPlatformData = null;
+  currentBillingData = null;
   setWorkerMessage("");
   setEnrollmentMessage("");
   setCompletionMessage("");
   window.location.href = "login.html";
+});
+
+billingCheckoutButton?.addEventListener("click", async () => {
+  const dictionary = translations[currentLanguage].platform;
+  if (!getAccessToken()) {
+    window.location.href = "login.html";
+    return;
+  }
+
+  billingCheckoutButton.disabled = true;
+  setBillingMessage(dictionary.financeCheckoutWorking);
+  const result = await apiRequest("/api/billing/checkout", {
+    method: "POST",
+    auth: true,
+  });
+
+  if (!result.ok) {
+    billingCheckoutButton.disabled = false;
+    setBillingMessage(result.error || dictionary.financeCheckoutFailed, "error");
+    return;
+  }
+
+  const checkoutUrl = getField(result.data, "checkoutUrl");
+  if (!checkoutUrl) {
+    billingCheckoutButton.disabled = false;
+    setBillingMessage(dictionary.financeCheckoutFailed, "error");
+    return;
+  }
+
+  window.location.assign(checkoutUrl);
 });
 
 systemAdminLogoutButton?.addEventListener("click", () => {

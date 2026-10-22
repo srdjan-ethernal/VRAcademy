@@ -10,5 +10,8 @@ public sealed record Enrollment(
     DateTimeOffset? DueAt,
     DateTimeOffset? CompletedAt,
     int? Score,
-    int? DurationMinutes);
+    int? DurationMinutes,
+    int PriceCents,
+    BillingStatus BillingStatus,
+    DateTimeOffset? PaidAt);
 

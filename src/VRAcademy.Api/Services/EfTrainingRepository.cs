@@ -145,7 +145,9 @@ public sealed class EfTrainingRepository : ITrainingRepository
             ExamId = CreateExamId(),
             Status = EnrollmentStatus.Enrolled,
             EnrolledAt = DateTimeOffset.UtcNow,
-            DueAt = request.DueAt
+            DueAt = request.DueAt,
+            PriceCents = 2999,
+            BillingStatus = BillingStatus.Unpaid
         };
 
         _dbContext.Enrollments.Add(enrollment);
@@ -526,7 +528,10 @@ public sealed class EfTrainingRepository : ITrainingRepository
             enrollment.DueAt,
             enrollment.CompletedAt,
             enrollment.Score,
-            enrollment.DurationMinutes);
+            enrollment.DurationMinutes,
+            enrollment.PriceCents,
+            enrollment.BillingStatus,
+            enrollment.PaidAt);
     }
 
     private static Certificate ToDomain(CertificateEntity certificate)

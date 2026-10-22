@@ -165,7 +165,13 @@ public sealed class TrainingDbContext : DbContext
             entity.HasKey(enrollment => enrollment.Id);
             entity.Property(enrollment => enrollment.ExamId).HasMaxLength(80);
             entity.Property(enrollment => enrollment.Status).HasConversion<string>().HasMaxLength(40).IsRequired();
+            entity.Property(enrollment => enrollment.BillingStatus).HasConversion<string>().HasMaxLength(40).IsRequired();
+            entity.Property(enrollment => enrollment.PriceCents).HasDefaultValue(2999).IsRequired();
+            entity.Property(enrollment => enrollment.StripeCheckoutSessionId).HasMaxLength(255);
+            entity.Property(enrollment => enrollment.StripeCheckoutUrl).HasMaxLength(2048);
+            entity.Property(enrollment => enrollment.StripePaymentIntentId).HasMaxLength(255);
             entity.Property(enrollment => enrollment.DueAt);
+            entity.HasIndex(enrollment => enrollment.StripeCheckoutSessionId);
             entity.HasOne(enrollment => enrollment.Worker)
                 .WithMany(worker => worker.Enrollments)
                 .HasForeignKey(enrollment => enrollment.WorkerId)

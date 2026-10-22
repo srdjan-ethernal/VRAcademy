@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="sr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VR Academy finansije</title>
+    <meta name="description" content="Pregled dodeljenih kurseva, dugovanja i Stripe placanja za kompaniju." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="icon" href="assets/vr-academy-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css?v=20261022-finance" />
+  </head>
+  <body data-page="platformFinance">
+    <header class="site-header" data-header>
+      <a class="brand" href="index.html#top" aria-label="Pocetak" data-i18n-aria-label="brand.home">
+        <img class="brand-icon" src="assets/vr-academy-icon.svg" alt="" />
+        <span class="brand-text">VR Academy</span>
+      </a>
+      <nav class="main-nav" aria-label="Glavna navigacija" data-i18n-aria-label="nav.label">
+        <a href="index.html#scenariji" data-i18n="nav.scenarios">Scenariji</a>
+        <a href="system-admin.html" data-i18n="nav.systemAdmin">Admin</a>
+        <a href="platform.html" data-i18n="nav.platform">Platforma</a>
+        <a href="worker.html" data-i18n="nav.workerPortal">Moj portal</a>
+        <a href="pricing.html" data-i18n="nav.pricing">Cene</a>
+        <a href="certificates.html" data-i18n="nav.certificates">Sertifikati</a>
+        <a href="verify.html" data-i18n="nav.verify">Provera</a>
+        <a href="index.html#kontakt" data-i18n="nav.contact">Kontakt</a>
+      </nav>
+      <a class="header-action" href="login.html" data-i18n="nav.login">Prijava</a>
+      <div class="language-switch" aria-label="Izbor jezika" data-i18n-aria-label="language.label">
+        <button type="button" data-language-option="sr" aria-pressed="true">SR</button>
+        <button type="button" data-language-option="en" aria-pressed="false">EN</button>
+      </div>
+      <button class="nav-toggle" type="button" aria-label="Otvori navigaciju" data-i18n-aria-label="nav.open" data-nav-toggle>
+        <span></span>
+        <span></span>
+      </button>
+    </header>
+
+    <main id="top">
+      <section class="platform-shell" aria-labelledby="finance-title">
+        <div class="platform-topbar">
+          <div>
+            <p class="eyebrow" data-i18n="platform.eyebrow">Kompanijski portal</p>
+            <h1 id="finance-title" data-i18n="platform.financeTitle">Finansije</h1>
+            <p data-i18n="platform.financeCopy">Pregled naplate za sve kurseve dodeljene zaposlenima u kompaniji.</p>
+            <p class="platform-session" data-platform-session data-i18n="platform.demoSession">
+              Prijavite se da biste videli podatke iz baze.
+            </p>
+          </div>
+          <div class="platform-actions">
+            <button class="button secondary" type="button" hidden data-platform-logout data-i18n="platform.logout">Odjava</button>
+          </div>
+        </div>
+
+        <nav class="platform-subnav" aria-label="Platforma">
+          <a href="platform.html" data-i18n="platform.navOverview">Pregled</a>
+          <a href="platform-workers.html" data-i18n="platform.navWorkers">Radnici</a>
+          <a href="platform-training.html" data-i18n="platform.navTraining">Obuke</a>
+          <a href="platform-assigned-training.html" data-i18n="platform.navAssignedTraining">Dodeljene obuke</a>
+          <a href="platform-certificates.html" data-i18n="platform.navCertificates">Sertifikati i izvestaji</a>
+          <a href="platform-finance.html" aria-current="page" data-i18n="platform.navFinance">Finansije</a>
+          <a href="platform-account.html" data-i18n="platform.navAccount">Nalozi</a>
+        </nav>
+
+        <section class="dashboard-metrics" aria-label="Finansijski pregled" data-i18n-aria-label="platform.financeMetricsLabel">
+          <article>
+            <span data-i18n="platform.financeAssigned">Dodeljeni kursevi</span>
+            <strong data-billing-metric="assigned">0</strong>
+          </article>
+          <article>
+            <span data-i18n="platform.financeOutstandingCount">Za placanje</span>
+            <strong data-billing-metric="outstandingCount">0</strong>
+          </article>
+          <article>
+            <span data-i18n="platform.financePaidCount">Placeno</span>
+            <strong data-billing-metric="paidCount">0</strong>
+          </article>
+          <article>
+            <span data-i18n="platform.financeDebt">Dugovanje</span>
+            <strong data-billing-metric="debt">0,00 EUR</strong>
+          </article>
+        </section>
+
+        <section class="dashboard-panel finance-payment-panel" aria-labelledby="finance-payment-title">
+          <div class="panel-heading">
+            <div>
+              <span class="scenario-kicker" data-i18n="platform.financePaymentLabel">Placanje</span>
+              <h2 id="finance-payment-title" data-i18n="platform.financePaymentTitle">Izmirite trenutno dugovanje</h2>
+              <p data-i18n="platform.financePaymentCopy">Stripe Checkout bezbedno obradjuje karticu i potvrdu placanja.</p>
+            </div>
+            <div class="finance-payment-action">
+              <strong data-billing-total>0,00 EUR</strong>
+              <button class="button primary" type="button" data-billing-checkout data-i18n="platform.financePayButton">
+                Plati preko Stripe-a
+              </button>
+            </div>
+          </div>
+          <p class="auth-message" data-billing-message></p>
+        </section>
+
+        <section class="dashboard-panel finance-ledger" aria-labelledby="finance-ledger-title">
+          <div class="panel-heading">
+            <div>
+              <span class="scenario-kicker" data-i18n="platform.financeLedgerLabel">Evidencija</span>
+              <h2 id="finance-ledger-title" data-i18n="platform.financeLedgerTitle">Dodeljeni kursevi i naplata</h2>
+            </div>
+          </div>
+          <div class="records-table finance-records-table" role="table" aria-label="Dodeljeni kursevi i naplata" data-i18n-aria-label="platform.financeLedgerTitle">
+            <div role="row" class="records-head finance-row">
+              <span role="columnheader" data-i18n="platform.recordWorker">Radnik</span>
+              <span role="columnheader" data-i18n="platform.recordCourse">Kurs</span>
+              <span role="columnheader" data-i18n="platform.financeAssignedAt">Dodeljeno</span>
+              <span role="columnheader" data-i18n="platform.financeDueAt">Rok</span>
+              <span role="columnheader" data-i18n="platform.financeAmount">Iznos</span>
+              <span role="columnheader" data-i18n="platform.financeStatus">Status</span>
+            </div>
+            <div data-billing-items></div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>VR Academy</span>
+      <span data-i18n="footer.copy">Profesionalne VR simulacije za bezbednosne obuke.</span>
+    </footer>
+
+    <script src="global-languages.js?v=20261022-finance"></script>
+    <script src="script.js?v=20261022-finance"></script>
+  </body>
+</html>

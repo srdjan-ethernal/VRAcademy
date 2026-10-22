@@ -74,6 +74,9 @@ Pocetne rute:
 - `POST /api/enrollments/{enrollmentId}/complete`
 - `POST /api/exams/{examId}/result`
 - `GET /api/certificates`
+- `GET /api/billing/summary`
+- `POST /api/billing/checkout`
+- `POST /api/billing/webhook`
 
 Korisnik se registruje uz kompaniju. Radnici, upisi i sertifikati se citaju i menjaju samo u okviru kompanije ulogovanog korisnika preko Bearer tokena. Backend podrazumevano koristi SQL Server kroz Entity Framework Core, a za demo hosting podrzan je Azure SQL preko konfiguracije. Sledeci korak je ASP.NET Core Identity ili Microsoft Entra ID prema tipu korisnika.
 
@@ -113,6 +116,22 @@ bash deploy/hetzner/deploy.sh
 ```
 
 The full server setup, DNS, backup, update, and Azure SQL data migration instructions are in `deploy/hetzner/README.md`.
+
+### Stripe payments
+
+Company administrators can review every assigned course, the number of paid and unpaid courses, and the current balance on `platform-finance.html`. Each assigned course is billed once at the configured price, currently EUR 29.99.
+
+Configure Stripe in `deploy/hetzner/.env`:
+
+```text
+COURSE_PRICE_CENTS=2999
+BILLING_CURRENCY=eur
+STRIPE_ENABLED=true
+STRIPE_SECRET_KEY=sk_test_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+```
+
+Create a Stripe webhook endpoint for `https://<your-domain>/api/billing/webhook` and subscribe it to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, and `checkout.session.expired`. Use Stripe test keys first; the webhook is what marks billing items as paid after Checkout confirms the payment.
 
 ## Legacy demo deployment: Hugging Face + Neon
 
