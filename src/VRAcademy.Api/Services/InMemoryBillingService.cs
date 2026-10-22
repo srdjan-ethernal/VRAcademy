@@ -41,6 +41,16 @@ public sealed class InMemoryBillingService : IBillingService
                     enrollment.PaidAt);
             })
             .ToList();
+        var payments = items
+            .Where(item => item.Status == BillingStatus.Paid)
+            .Select(item => new PaymentHistoryItemResponse(
+                item.EnrollmentId.ToString("D"),
+                item.PaidAt ?? item.AssignedAt,
+                1,
+                item.AmountCents,
+                _billingOptions.Currency))
+            .OrderByDescending(payment => payment.PaidAt)
+            .ToList();
 
         return new BillingSummaryResponse(
             items.Count,
@@ -50,7 +60,8 @@ public sealed class InMemoryBillingService : IBillingService
             items.Where(item => item.Status != BillingStatus.Paid).Sum(item => item.AmountCents),
             _billingOptions.Currency,
             false,
-            items);
+            items,
+            payments);
     }
 
     public Task<Result<BillingCheckoutResponse>> CreateCheckoutAsync(

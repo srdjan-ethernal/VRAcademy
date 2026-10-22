@@ -38,6 +38,23 @@ public sealed class EfBillingService : IBillingService
             .ToList();
 
         var items = enrollments.Select(ToBillingItem).ToList();
+        var payments = enrollments
+            .Where(enrollment => enrollment.BillingStatus == BillingStatus.Paid)
+            .GroupBy(enrollment => enrollment.StripeCheckoutSessionId ?? $"enrollment:{enrollment.Id:D}")
+            .Select(group =>
+            {
+                var first = group.First();
+                return new PaymentHistoryItemResponse(
+                    first.StripePaymentIntentId ?? first.StripeCheckoutSessionId ?? first.Id.ToString("D"),
+                    group.Max(enrollment => enrollment.PaidAt) ?? first.EnrolledAt,
+                    group.Count(),
+                    group.Sum(enrollment => enrollment.PriceCents > 0
+                        ? enrollment.PriceCents
+                        : _billingOptions.CoursePriceCents),
+                    NormalizedCurrency);
+            })
+            .OrderByDescending(payment => payment.PaidAt)
+            .ToList();
         return new BillingSummaryResponse(
             items.Count,
             items.Count(item => item.Status == BillingStatus.Unpaid),
@@ -46,7 +63,8 @@ public sealed class EfBillingService : IBillingService
             items.Where(item => item.Status != BillingStatus.Paid).Sum(item => item.AmountCents),
             NormalizedCurrency,
             IsStripeConfigured,
-            items);
+            items,
+            payments);
     }
 
     public async Task<Result<BillingCheckoutResponse>> CreateCheckoutAsync(

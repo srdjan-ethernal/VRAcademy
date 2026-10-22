@@ -475,6 +475,15 @@
     financeStatusPending: ["Pago pendiente", "Paiement en attente", "Zahlung ausstehend", "Pagamento pendente", "الدفع قيد الانتظار", "等待付款确认", "支払い確認待ち", "भुगतान लंबित"],
     financeStatusPaid: ["Pagado", "Paye", "Bezahlt", "Pago", "مدفوع", "已支付", "支払い済み", "भुगतान किया गया"],
     financeEmpty: ["No hay cursos asignados para facturar.", "Aucun cours attribue a facturer.", "Keine zugewiesenen Kurse zur Abrechnung vorhanden.", "Nao ha cursos atribuidos para cobranca.", "لا توجد دورات مخصصة للفوترة.", "没有需要计费的已分配课程。", "請求対象の割り当て済みコースはありません。", "बिलिंग के लिए कोई असाइन किया गया कोर्स नहीं है।"],
+    financeHistoryLabel: ["Pagos", "Paiements", "Zahlungen", "Pagamentos", "المدفوعات", "付款", "支払い", "भुगतान"],
+    financeHistoryTitle: ["Historial de pagos", "Historique des paiements", "Zahlungsverlauf", "Historico de pagamentos", "سجل المدفوعات", "付款历史", "支払い履歴", "भुगतान इतिहास"],
+    financePaymentReference: ["Referencia", "Reference", "Referenz", "Referencia", "المرجع", "参考编号", "参照番号", "संदर्भ"],
+    financePaymentDate: ["Fecha de pago", "Date du paiement", "Zahlungsdatum", "Data do pagamento", "تاريخ الدفع", "付款日期", "支払日", "भुगतान तिथि"],
+    financePaymentCourses: ["Cursos", "Cours", "Kurse", "Cursos", "الدورات", "课程数", "コース数", "कोर्स"],
+    financeHistoryEmpty: ["Todavia no hay pagos registrados.", "Aucun paiement n'a encore ete enregistre.", "Es wurden noch keine Zahlungen erfasst.", "Ainda nao ha pagamentos registrados.", "لا توجد مدفوعات مسجلة بعد.", "尚无付款记录。", "記録された支払いはまだありません。", "अभी कोई भुगतान दर्ज नहीं है।"],
+    paginationPrevious: ["Anterior", "Precedente", "Zuruck", "Anterior", "السابق", "上一页", "前へ", "पिछला"],
+    paginationNext: ["Siguiente", "Suivante", "Weiter", "Seguinte", "التالي", "下一页", "次へ", "अगला"],
+    paginationStatus: ["Pagina {page} de {pages} · {total} en total", "Page {page} sur {pages} · {total} au total", "Seite {page} von {pages} · insgesamt {total}", "Pagina {page} de {pages} · {total} no total", "الصفحة {page} من {pages} · الإجمالي {total}", "第 {page} 页，共 {pages} 页 · 总计 {total}", "{page}/{pages} ページ · 合計 {total}", "पृष्ठ {page} / {pages} · कुल {total}"],
   };
   const financePacks = Object.fromEntries(
     pageLanguageCodes.map((language, index) => [

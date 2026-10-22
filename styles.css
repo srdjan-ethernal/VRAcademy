@@ -2054,7 +2054,8 @@ h1 {
 }
 
 .finance-payment-panel,
-.finance-ledger {
+.finance-ledger,
+.finance-history {
   margin-bottom: 22px;
   box-shadow: none;
 }
@@ -2079,6 +2080,48 @@ h1 {
 .finance-row {
   min-width: 880px;
   grid-template-columns: 1fr 1.35fr 0.75fr 0.75fr 0.7fr 0.8fr;
+}
+
+.finance-history-table {
+  overflow-x: auto;
+}
+
+.payment-history-row {
+  min-width: 760px;
+  grid-template-columns: 1.4fr 0.85fr 0.7fr 0.7fr 0.7fr;
+}
+
+.payment-reference {
+  overflow-wrap: anywhere;
+  color: #42535f;
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  font-size: 12px;
+}
+
+.table-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 16px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.table-pagination[hidden] {
+  display: none;
+}
+
+.table-pagination-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.button.compact {
+  min-height: 38px;
+  padding: 8px 14px;
+  font-size: 13px;
 }
 
 .billing-status {
@@ -2492,6 +2535,20 @@ h1 {
 
   .finance-row {
     min-width: 0;
+  }
+
+  .payment-history-row {
+    min-width: 0;
+  }
+
+  .table-pagination {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .table-pagination-actions,
+  .table-pagination-actions .button {
+    width: 100%;
   }
 
   .steps article {

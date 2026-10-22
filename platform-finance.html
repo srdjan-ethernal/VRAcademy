@@ -119,6 +119,25 @@
             <div data-billing-items></div>
           </div>
         </section>
+
+        <section class="dashboard-panel finance-history" aria-labelledby="finance-history-title">
+          <div class="panel-heading">
+            <div>
+              <span class="scenario-kicker" data-i18n="platform.financeHistoryLabel">Placanja</span>
+              <h2 id="finance-history-title" data-i18n="platform.financeHistoryTitle">Istorija placanja</h2>
+            </div>
+          </div>
+          <div class="records-table finance-history-table" role="table" aria-label="Istorija placanja" data-i18n-aria-label="platform.financeHistoryTitle">
+            <div role="row" class="records-head payment-history-row">
+              <span role="columnheader" data-i18n="platform.financePaymentReference">Referenca</span>
+              <span role="columnheader" data-i18n="platform.financePaymentDate">Datum placanja</span>
+              <span role="columnheader" data-i18n="platform.financePaymentCourses">Broj kurseva</span>
+              <span role="columnheader" data-i18n="platform.financeAmount">Iznos</span>
+              <span role="columnheader" data-i18n="platform.financeStatus">Status</span>
+            </div>
+            <div data-billing-payments></div>
+          </div>
+        </section>
       </section>
     </main>
 

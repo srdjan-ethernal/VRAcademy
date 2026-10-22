@@ -443,6 +443,9 @@ const translations = {
       enrollmentStatus: "Status",
       enrollmentScore: "Rezultat",
       enrollmentEmpty: "Nema dodeljenih obuka.",
+      paginationPrevious: "Prethodna",
+      paginationNext: "Sledeca",
+      paginationStatus: "Strana {page} od {pages} · ukupno {total}",
       financeTitle: "Finansije",
       financeCopy: "Pregled naplate za sve kurseve dodeljene zaposlenima u kompaniji.",
       financeMetricsLabel: "Finansijski pregled",
@@ -472,6 +475,12 @@ const translations = {
       financeStatusPending: "Ceka placanje",
       financeStatusPaid: "Placeno",
       financeEmpty: "Nema dodeljenih kurseva za naplatu.",
+      financeHistoryLabel: "Placanja",
+      financeHistoryTitle: "Istorija placanja",
+      financePaymentReference: "Referenca",
+      financePaymentDate: "Datum placanja",
+      financePaymentCourses: "Broj kurseva",
+      financeHistoryEmpty: "Jos nema evidentiranih placanja.",
       completeEnrollment: "Obuka",
       completeScore: "Rezultat",
       completeDuration: "Trajanje u minutima",
@@ -1061,6 +1070,9 @@ const translations = {
       enrollmentStatus: "Status",
       enrollmentScore: "Score",
       enrollmentEmpty: "No assigned training.",
+      paginationPrevious: "Previous",
+      paginationNext: "Next",
+      paginationStatus: "Page {page} of {pages} · {total} total",
       financeTitle: "Finance",
       financeCopy: "Billing overview for every course assigned to employees in the company.",
       financeMetricsLabel: "Financial overview",
@@ -1090,6 +1102,12 @@ const translations = {
       financeStatusPending: "Payment pending",
       financeStatusPaid: "Paid",
       financeEmpty: "There are no assigned courses to bill.",
+      financeHistoryLabel: "Payments",
+      financeHistoryTitle: "Payment history",
+      financePaymentReference: "Reference",
+      financePaymentDate: "Payment date",
+      financePaymentCourses: "Courses",
+      financeHistoryEmpty: "There are no recorded payments yet.",
       completeEnrollment: "Training",
       completeScore: "Score",
       completeDuration: "Duration in minutes",
@@ -1726,6 +1744,7 @@ const platformLoginLink = document.querySelector("[data-platform-login-link]");
 const platformLogoutButton = document.querySelector("[data-platform-logout]");
 const billingMetrics = document.querySelectorAll("[data-billing-metric]");
 const billingItems = document.querySelector("[data-billing-items]");
+const billingPayments = document.querySelector("[data-billing-payments]");
 const billingTotal = document.querySelector("[data-billing-total]");
 const billingCheckoutButton = document.querySelector("[data-billing-checkout]");
 const billingMessage = document.querySelector("[data-billing-message]");
@@ -1740,6 +1759,10 @@ const enrollmentWorkerSelect = document.querySelector("[data-enrollment-worker]"
 const enrollmentCourseList = document.querySelector("[data-enrollment-courses]");
 const enrollmentMessage = document.querySelector("[data-enrollment-message]");
 const enrollmentRecords = document.querySelector("[data-enrollment-records]");
+const enrollmentPagination = document.querySelector("[data-enrollment-pagination]");
+const enrollmentPageStatus = document.querySelector("[data-enrollment-page-status]");
+const enrollmentPreviousPageButton = document.querySelector("[data-enrollment-page-previous]");
+const enrollmentNextPageButton = document.querySelector("[data-enrollment-page-next]");
 const resetEnrollmentsButton = document.querySelector("[data-reset-enrollments]");
 const resetEnrollmentsMessage = document.querySelector("[data-reset-enrollments-message]");
 const completionForm = document.querySelector("[data-completion-form]");
@@ -1819,6 +1842,7 @@ let currentSystemCompanies = [];
 let currentSystemCompanyUsers = [];
 let currentSystemCompanyWorkers = [];
 let workerSearchTerm = "";
+let assignedTrainingPage = 1;
 let certificateViewData = null;
 let checkPageData = null;
 let checkPageLoading = false;
@@ -1832,6 +1856,7 @@ const apiBaseUrl =
   localStorage.getItem("safetySimApiBaseUrl") ||
   defaultApiBaseUrl;
 const authStorageKey = "safetySimAuth";
+const assignedTrainingPageSize = 10;
 
 if (pageName === "login") {
   authPanels.forEach((form) => {
@@ -2528,6 +2553,7 @@ function renderBilling(language, summary = currentBillingData) {
 
   const dictionary = translations[language].platform;
   const items = getField(summary, "items") || [];
+  const payments = getField(summary, "payments") || [];
   const currency = getField(summary, "currency") || "eur";
   const assignedCount = Number(getField(summary, "assignedCourseCount") || 0);
   const unpaidCount = Number(getField(summary, "unpaidCourseCount") || 0);
@@ -2577,6 +2603,25 @@ function renderBilling(language, summary = currentBillingData) {
         })
         .join("")
     : `<div role="row" class="record-row finance-row"><span role="cell">${dictionary.financeEmpty}</span><span role="cell">-</span><span role="cell">-</span><span role="cell">-</span><span role="cell">-</span><span role="cell">-</span></div>`;
+
+  if (billingPayments) {
+    billingPayments.innerHTML = payments.length
+      ? payments
+          .map((payment) => {
+            const reference = getField(payment, "reference") || "-";
+            return `
+              <div role="row" class="record-row payment-history-row">
+                <span role="cell" class="payment-reference" title="${escapeAttribute(reference)}">${escapeAttribute(reference)}</span>
+                <span role="cell">${formatShortDate(getField(payment, "paidAt"), language)}</span>
+                <span role="cell">${Number(getField(payment, "courseCount") || 0)}</span>
+                <span role="cell">${formatBillingAmount(getField(payment, "amountCents"), getField(payment, "currency") || currency, language)}</span>
+                <span role="cell"><span class="billing-status is-paid">${dictionary.financeStatusPaid}</span></span>
+              </div>
+            `;
+          })
+          .join("")
+      : `<div role="row" class="record-row payment-history-row"><span role="cell">${dictionary.financeHistoryEmpty}</span><span role="cell">-</span><span role="cell">-</span><span role="cell">-</span><span role="cell">-</span></div>`;
+  }
 }
 
 function setPlatformMetric(metricName, value) {
@@ -2989,6 +3034,31 @@ function renderCompletionSelector(enrollments, workerMap, courseMap, language) {
     .join("");
 }
 
+function updateEnrollmentPagination(totalItems, language) {
+  if (!enrollmentPagination) {
+    return;
+  }
+
+  const pageCount = Math.max(1, Math.ceil(totalItems / assignedTrainingPageSize));
+  assignedTrainingPage = Math.min(Math.max(assignedTrainingPage, 1), pageCount);
+  enrollmentPagination.hidden = totalItems <= assignedTrainingPageSize;
+
+  if (enrollmentPageStatus) {
+    enrollmentPageStatus.textContent = translations[language].platform.paginationStatus
+      .replace("{page}", String(assignedTrainingPage))
+      .replace("{pages}", String(pageCount))
+      .replace("{total}", String(totalItems));
+  }
+
+  if (enrollmentPreviousPageButton) {
+    enrollmentPreviousPageButton.disabled = assignedTrainingPage <= 1;
+  }
+
+  if (enrollmentNextPageButton) {
+    enrollmentNextPageButton.disabled = assignedTrainingPage >= pageCount;
+  }
+}
+
 function renderPlatform(language, apiData = null) {
   const hasPlatformWidgets =
     platformMetrics.length ||
@@ -3136,8 +3206,11 @@ function renderPlatform(language, apiData = null) {
   }
 
   if (enrollmentRecords) {
+    updateEnrollmentPagination(enrollments.length, language);
+    const pageStart = (assignedTrainingPage - 1) * assignedTrainingPageSize;
+    const visibleEnrollments = enrollments.slice(pageStart, pageStart + assignedTrainingPageSize);
     enrollmentRecords.innerHTML = enrollments.length
-      ? enrollments
+      ? visibleEnrollments
           .map((enrollment) => {
             const worker = workerMap.get(String(getField(enrollment, "workerId")));
             const course = courseMap.get(String(getField(enrollment, "courseId")));
@@ -4968,6 +5041,30 @@ enrollmentWorkerSelect?.addEventListener("change", () => {
   setEnrollmentMessage("");
 });
 
+enrollmentPreviousPageButton?.addEventListener("click", () => {
+  if (assignedTrainingPage <= 1 || !currentPlatformData) {
+    return;
+  }
+
+  assignedTrainingPage -= 1;
+  renderPlatform(currentLanguage, currentPlatformData);
+});
+
+enrollmentNextPageButton?.addEventListener("click", () => {
+  if (!currentPlatformData) {
+    return;
+  }
+
+  const totalItems = currentPlatformData.enrollments?.length || 0;
+  const pageCount = Math.max(1, Math.ceil(totalItems / assignedTrainingPageSize));
+  if (assignedTrainingPage >= pageCount) {
+    return;
+  }
+
+  assignedTrainingPage += 1;
+  renderPlatform(currentLanguage, currentPlatformData);
+});
+
 enrollmentForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
 
@@ -5026,6 +5123,7 @@ enrollmentForm?.addEventListener("submit", async (event) => {
     setEnrollmentMessage(dictionary.assignTrainingSuccess.replace("{count}", String(assignedCount)), "success");
   }
 
+  assignedTrainingPage = 1;
   loadPlatformData(currentLanguage);
 });
 
