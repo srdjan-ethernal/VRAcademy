@@ -34,6 +34,29 @@ const translations = {
       controlled: "kontrolisano okruzenje za obuku",
       learning: "imerzivno ucenje kroz praksu",
     },
+    promo: {
+      eyebrow: "Pogledajte VR Academy",
+      title: "Obuka koja se dozivljava, prati i dokazuje",
+      copy: "Kratki prikazi pokazuju iskustvo polaznika, vrednost za organizaciju i alate za upravljanje obukama.",
+      energetic: {
+        label: "Brend film",
+        title: "Bezbednost je sada imerzivna",
+        copy: "Brz pregled realisticnih scenarija i obuke bez rizika u stvarnom svetu.",
+        play: "Pusti video Bezbednost je sada imerzivna",
+      },
+      premium: {
+        label: "Vrednost obuke",
+        title: "Sigurnost pre stvarne situacije",
+        copy: "Profesionalna prica o pripremljenim ljudima, jacim timovima i merljivom napretku.",
+        play: "Pusti video Sigurnost pre stvarne situacije",
+      },
+      platform: {
+        label: "Pregled platforme",
+        title: "Jedna platforma za ceo tim",
+        copy: "Dodela kurseva, pracenje spremnosti i verifikovani sertifikati na jednom mestu.",
+        play: "Pusti video Jedna platforma za ceo tim",
+      },
+    },
     scenarios: {
       eyebrow: "Slucajevi upotrebe",
       title: "Scenariji spremni za prezentaciju i razvoj",
@@ -661,6 +684,29 @@ const translations = {
       active: "active scenarios",
       controlled: "controlled training environment",
       learning: "immersive learning through practice",
+    },
+    promo: {
+      eyebrow: "See VR Academy",
+      title: "Training you can experience, track, and prove",
+      copy: "Three short films show the learner experience, organizational value, and the tools used to manage training.",
+      energetic: {
+        label: "Brand film",
+        title: "Safety is now immersive",
+        copy: "A fast look at realistic scenarios and high-risk practice without real-world consequences.",
+        play: "Play Safety is now immersive video",
+      },
+      premium: {
+        label: "Training value",
+        title: "Confidence before the real moment",
+        copy: "A professional story about prepared people, stronger teams, and measurable progress.",
+        play: "Play Confidence before the real moment video",
+      },
+      platform: {
+        label: "Platform overview",
+        title: "One platform for the whole team",
+        copy: "Course assignment, readiness tracking, and verified certificates in one clear view.",
+        play: "Play One platform for the whole team video",
+      },
     },
     scenarios: {
       eyebrow: "Use cases",
@@ -1723,6 +1769,8 @@ const languageButtons = document.querySelectorAll("[data-language-option]");
 const languageSelects = document.querySelectorAll("[data-language-select]");
 const metaDescription = document.querySelector('meta[name="description"]');
 const scenarioCount = document.querySelector("[data-scenario-count]");
+const promoVideos = document.querySelectorAll("[data-promo-video]");
+const promoMobileQuery = window.matchMedia("(max-width: 560px)");
 const pageName = document.body.dataset.page || "home";
 const companyPlatformPages = new Set([
   "platform",
@@ -1745,6 +1793,10 @@ const platformLogoutButton = document.querySelector("[data-platform-logout]");
 const billingMetrics = document.querySelectorAll("[data-billing-metric]");
 const billingItems = document.querySelector("[data-billing-items]");
 const billingPayments = document.querySelector("[data-billing-payments]");
+const billingPagination = document.querySelector("[data-billing-pagination]");
+const billingPageStatus = document.querySelector("[data-billing-page-status]");
+const billingPreviousPageButton = document.querySelector("[data-billing-page-previous]");
+const billingNextPageButton = document.querySelector("[data-billing-page-next]");
 const billingTotal = document.querySelector("[data-billing-total]");
 const billingCheckoutButton = document.querySelector("[data-billing-checkout]");
 const billingMessage = document.querySelector("[data-billing-message]");
@@ -1843,6 +1895,7 @@ let currentSystemCompanyUsers = [];
 let currentSystemCompanyWorkers = [];
 let workerSearchTerm = "";
 let assignedTrainingPage = 1;
+let billingItemsPage = 1;
 let certificateViewData = null;
 let checkPageData = null;
 let checkPageLoading = false;
@@ -1857,6 +1910,7 @@ const apiBaseUrl =
   defaultApiBaseUrl;
 const authStorageKey = "safetySimAuth";
 const assignedTrainingPageSize = 10;
+const billingItemsPageSize = 10;
 
 if (pageName === "login") {
   authPanels.forEach((form) => {
@@ -1873,6 +1927,24 @@ if (pageName === "login") {
 
 function getNestedValue(source, path) {
   return path.split(".").reduce((value, key) => value?.[key], source);
+}
+
+function updatePromoVideoSources() {
+  promoVideos.forEach((video) => {
+    const source = promoMobileQuery.matches ? video.dataset.mobileSrc : video.dataset.desktopSrc;
+    const poster = promoMobileQuery.matches ? video.dataset.mobilePoster : video.dataset.desktopPoster;
+    if (!source || video.dataset.activeSrc === source) {
+      return;
+    }
+
+    video.pause();
+    video.src = source;
+    if (poster) {
+      video.poster = poster;
+    }
+    video.dataset.activeSrc = source;
+    video.load();
+  });
 }
 
 function getField(source, camelName, pascalName = camelName.charAt(0).toUpperCase() + camelName.slice(1)) {
@@ -2546,6 +2618,31 @@ function setBillingMetric(name, value) {
   }
 }
 
+function updateBillingPagination(totalItems, language) {
+  if (!billingPagination) {
+    return;
+  }
+
+  const pageCount = Math.max(1, Math.ceil(totalItems / billingItemsPageSize));
+  billingItemsPage = Math.min(Math.max(billingItemsPage, 1), pageCount);
+  billingPagination.hidden = totalItems <= billingItemsPageSize;
+
+  if (billingPageStatus) {
+    billingPageStatus.textContent = translations[language].platform.paginationStatus
+      .replace("{page}", String(billingItemsPage))
+      .replace("{pages}", String(pageCount))
+      .replace("{total}", String(totalItems));
+  }
+
+  if (billingPreviousPageButton) {
+    billingPreviousPageButton.disabled = billingItemsPage <= 1;
+  }
+
+  if (billingNextPageButton) {
+    billingNextPageButton.disabled = billingItemsPage >= pageCount;
+  }
+}
+
 function renderBilling(language, summary = currentBillingData) {
   if (!billingItems) {
     return;
@@ -2583,8 +2680,11 @@ function renderBilling(language, summary = currentBillingData) {
     setBillingMessage(dictionary.financeStripeUnavailable, "error");
   }
 
+  updateBillingPagination(items.length, language);
+  const billingPageStart = (billingItemsPage - 1) * billingItemsPageSize;
+  const visibleItems = items.slice(billingPageStart, billingPageStart + billingItemsPageSize);
   billingItems.innerHTML = items.length
-    ? items
+    ? visibleItems
         .map((item) => {
           const courseTitle = language === "sr"
             ? getField(item, "courseNameSr")
@@ -3572,6 +3672,11 @@ function findCourseForRecord(courses, courseId) {
   return courses.find((course) => String(getField(course, "id")) === String(courseId));
 }
 
+function getUnityBuildPath(course) {
+  const courseCode = String(getField(course, "code") || "").trim().toLowerCase();
+  return courseCode === "first-aid" ? "unity/cpr/index.html" : "unity/index.html";
+}
+
 function setWorkerPortalMessage(message) {
   if (workerPortalMessage) {
     workerPortalMessage.textContent = message;
@@ -3751,7 +3856,7 @@ async function loadTrainingPage(language) {
       EnrollmentId: String(getField(enrollment, "id") || enrollmentId || ""),
       Language: language,
     });
-    const unityUrl = `unity/index.html?${unityParams.toString()}`;
+    const unityUrl = `${getUnityBuildPath(course)}?${unityParams.toString()}`;
     if (trainingUnityFrame.getAttribute("src") !== unityUrl) {
       trainingUnityFrame.src = unityUrl;
     }
@@ -4559,10 +4664,36 @@ platformLogoutButton?.addEventListener("click", () => {
   platformDataLoadedFromApi = false;
   currentPlatformData = null;
   currentBillingData = null;
+  assignedTrainingPage = 1;
+  billingItemsPage = 1;
   setWorkerMessage("");
   setEnrollmentMessage("");
   setCompletionMessage("");
   window.location.href = "login.html";
+});
+
+billingPreviousPageButton?.addEventListener("click", () => {
+  if (billingItemsPage <= 1 || !currentBillingData) {
+    return;
+  }
+
+  billingItemsPage -= 1;
+  renderBilling(currentLanguage, currentBillingData);
+});
+
+billingNextPageButton?.addEventListener("click", () => {
+  if (!currentBillingData) {
+    return;
+  }
+
+  const totalItems = getField(currentBillingData, "items")?.length || 0;
+  const pageCount = Math.max(1, Math.ceil(totalItems / billingItemsPageSize));
+  if (billingItemsPage >= pageCount) {
+    return;
+  }
+
+  billingItemsPage += 1;
+  renderBilling(currentLanguage, currentBillingData);
 });
 
 billingCheckoutButton?.addEventListener("click", async () => {
@@ -5311,12 +5442,14 @@ function updateHeaderState() {
 }
 
 updateNavigationVisibility();
+updatePromoVideoSources();
 if (enforcePageAccess()) {
   applyTranslations(getInitialLanguage());
 }
 updateHeaderState();
 
 window.addEventListener("scroll", updateHeaderState, { passive: true });
+promoMobileQuery.addEventListener("change", updatePromoVideoSources);
 
 navToggle.addEventListener("click", () => {
   header.classList.toggle("is-open");

@@ -204,7 +204,9 @@ app.UseStaticFiles(new StaticFileOptions
             }
         }
 
-        if (context.Context.Request.Path.StartsWithSegments("/unity/Build"))
+        var requestPath = context.Context.Request.Path.Value ?? string.Empty;
+        if (context.Context.Request.Path.StartsWithSegments("/unity")
+            && requestPath.Contains("/Build/", StringComparison.OrdinalIgnoreCase))
         {
             response.Headers["Cache-Control"] = "public,max-age=31536000,immutable";
         }

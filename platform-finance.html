@@ -118,6 +118,17 @@
             </div>
             <div data-billing-items></div>
           </div>
+          <div class="table-pagination" data-billing-pagination hidden>
+            <span data-billing-page-status></span>
+            <div class="table-pagination-actions">
+              <button class="button secondary compact" type="button" data-billing-page-previous data-i18n="platform.paginationPrevious">
+                Prethodna
+              </button>
+              <button class="button secondary compact" type="button" data-billing-page-next data-i18n="platform.paginationNext">
+                Sledeca
+              </button>
+            </div>
+          </div>
         </section>
 
         <section class="dashboard-panel finance-history" aria-labelledby="finance-history-title">
@@ -147,6 +158,6 @@
     </footer>
 
     <script src="global-languages.js?v=20261022-finance"></script>
-    <script src="script.js?v=20261022-finance"></script>
+    <script src="script.js?v=20261022-finance-pagination"></script>
   </body>
 </html>
