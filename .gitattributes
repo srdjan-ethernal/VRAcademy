@@ -1,1 +1,2 @@
 unity/cpr/Build/Build.data.br filter=lfs diff=lfs merge=lfs -text
+unity/radioactive-materials/Build/Build.data.br filter=lfs diff=lfs merge=lfs -text
