@@ -3674,7 +3674,7 @@ function findCourseForRecord(courses, courseId) {
 
 function getUnityBuildPath(course) {
   const courseCode = String(getField(course, "code") || "").trim().toLowerCase();
-  return courseCode === "first-aid" ? "unity/cpr/index.html" : "unity/index.html";
+  return courseCode === "fire-protection" ? "unity/index.html" : "unity/cpr/index.html";
 }
 
 function setWorkerPortalMessage(message) {
