@@ -41,8 +41,10 @@ and equipment return. Select the 3D objects or use the matching controls. Drag
 on the scene to look around; in the lens close-up, dragging turns the goggles.
 The task panel can be collapsed without changing the current task. Each
 decision gives feedback in English and Serbian, and the result shows a
-breakdown by station. The room overview does not alter station progress. The
-pass mark is 80% (four correct decisions out of five).
+breakdown by station. The room overview does not alter station progress.
+Instructions, results, and room signs start in English by default and switch
+to Serbian together when selected. The illustrated work order uses English.
+The pass mark is 80% (four correct decisions out of five).
 The design is informed by
 [OSHA's PPE training topics](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.132)
 and is not a claim of compliance in any jurisdiction. Employers must adapt the
@@ -55,6 +57,25 @@ from Poly Haven:
 [Plywood](https://polyhaven.com/a/plywood). The filtered environment reflection
 uses [Industrial Workshop Foundry](https://polyhaven.com/a/industrial_workshop_foundry),
 also CC0. No textures are fetched at runtime.
+
+The dispatch office and workshop use adapted CC0 meshes with their original
+UV color, normal, roughness, metallic and ambient-occlusion maps:
+[Metal Office Desk](https://polyhaven.com/a/metal_office_desk),
+[Classic Laptop](https://polyhaven.com/a/classic_laptop),
+[Binder Notebook](https://polyhaven.com/a/binder_notebook),
+[Wall Clock](https://polyhaven.com/a/wall_clock),
+[Worn Metal Rack](https://polyhaven.com/a/worn_metal_rack),
+[Tool Cart](https://polyhaven.com/a/tool_cart),
+[Garden Gloves 01](https://polyhaven.com/a/garden_gloves_01),
+[Metal Tool Chest](https://polyhaven.com/a/metal_tool_chest), and
+[School Chair 01](https://polyhaven.com/a/SchoolChair_01).
+The carpet and strap textures use
+[Dirty Carpet](https://polyhaven.com/a/dirty_carpet) and
+[Poly Wool Herringbone](https://polyhaven.com/a/poly_wool_herringbone).
+To re-import the furniture, run `Tools/import_workshop_assets.py` in Blender
+with the downloaded 1K glTF source directory and `Assets/Resources` as
+arguments. The imported meshes and maps are bundled, so this step is not
+needed to build the course.
 
 The portal starts the assigned course with its exam ID, enrollment ID and
 language, but this release is practice only. The worker's **Check** page reads

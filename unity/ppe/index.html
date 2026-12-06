@@ -53,15 +53,15 @@
     }
 
     const script = document.createElement("script");
-    script.src = build + "f5cb52ba5b3d8df4e5fe17fc281b15c1.loader.js";
+    script.src = build + "8a7458f178c02f4e8d8d5e78807704c4.loader.js";
     script.onload = () => {
       createUnityInstance(canvas, {
         arguments: Object.entries(trainingContext)
           .filter(([, value]) => value)
           .map(([key, value]) => `--${key}=${value}`),
-        dataUrl: build + "c35c109b8c629dfd7253f430b92d8792.data.br",
+        dataUrl: build + "fe28e1681d4118b4e160bb095f672e3f.data.br",
         frameworkUrl: build + "52ca136449d0d3dfc0aee4302aa7f6c1.framework.js.br",
-        codeUrl: build + "1d13b3f7c00bcc1dbcf20bce5d3d457f.wasm.br",
+        codeUrl: build + "a3b04eed12457308cc3f2cc43f8a42fe.wasm.br",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "VR Academy",
         productName: "VR Academy PPE",

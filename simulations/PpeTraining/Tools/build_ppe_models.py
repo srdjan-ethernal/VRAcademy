@@ -21,6 +21,10 @@ COLORS = {
     "OpticalClear": (0.72, 0.84, 0.88, 0.25),
     "StressLine": (0.17, 0.24, 0.25, 1),
     "StressLight": (0.82, 0.91, 0.92, 1),
+    "Webbing": (0.12, 0.13, 0.14, 1),
+    "Foam": (0.10, 0.10, 0.10, 1),
+    "WarningInk": (0.12, 0.12, 0.10, 1),
+    "LabelStock": (0.86, 0.87, 0.83, 1),
 }
 materials = {}
 TAU = math.tau
@@ -132,6 +136,22 @@ def block(name, center, size, finish, bevel=0.018):
     return obj
 
 
+def print_on_paper(label, center, size, finish):
+    font = bpy.data.curves.new(label, "FONT")
+    font.body = label
+    font.size = size
+    font.align_x = "CENTER"
+    font.space_character = 1.05
+    obj = bpy.data.objects.new(label, font)
+    bpy.context.collection.objects.link(obj)
+    obj.location = point(center)
+    font.materials.append(material(finish))
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.ops.object.convert(target="MESH")
+
+
 def hard_hat():
     profile = [
         (-0.19, 0.94), (-0.16, 1.0), (-0.10, 1.01), (-0.02, 0.985), (0.08, 0.94),
@@ -156,7 +176,16 @@ def hard_hat():
         for i in range(3):
             oval("Vent recess", (0.532 * side, 0.128, -0.12 + i * 0.118), (0.032, 0.049, 0.086), "AmberEdge")
         block("Accessory socket", (0.588 * side, -0.115, 0.25), (0.09, 0.098, 0.13), "AmberEdge", 0.023)
-    block("Front identification mount", (0, -0.055, -0.576), (0.23, 0.087, 0.048), "AmberEdge", 0.025)
+    block("Front identification mount", (0, -0.069, -0.588), (0.24, 0.083, 0.037), "AmberEdge", 0.014)
+    block("Serial label", (0, -0.069, -0.608), (0.184, 0.045, 0.005), "LabelStock", 0.004)
+    for i in range(5):
+        block("Label print", (-0.066 + 0.031 * i, -0.067, -0.612),
+              (0.010 if i % 2 else 0.017, 0.023, 0.001), "WarningInk", 0)
+    for side in (-1, 1):
+        band = [(side * x, y, z) for x, y, z in [(0.47, -.247, -.42), (.42, -.287, -.24),
+                (.31, -.33, .01), (.39, -.285, .32), (.47, -.249, .49)]]
+        tube("Textile suspension strap", band, (0.065, 0.011), "Webbing", hint=(1, 0, 0), sides=10)
+        block("Suspension clasp", (side * .43, -.256, .45), (.11, .042, .087), "Polymer", .011)
 
 
 def optical_surface(x, y):
@@ -203,7 +232,7 @@ def eyewear(goggles=False, damaged=False):
             rim.append((a, b, b + face_count, a + face_count))
         mesh("Solid formed optical shield", lens + back, faces + back_faces + rim, "OpticalClear")
         tube("Molded frame", [(x, y, optical_surface(x, y)) for x, y in outline],
-             (0.039, 0.036 if goggles else 0.023), "Polymer", loop=True)
+             (0.037 if goggles else .026, 0.030 if goggles else 0.018), "Polymer", loop=True)
         if goggles:
             tube("Soft face seal", [(x * 1.015, y * 0.96, optical_surface(x, y) + 0.088) for x, y in outline],
                  (0.053, 0.033), "Rubber", loop=True)
@@ -211,6 +240,9 @@ def eyewear(goggles=False, damaged=False):
                 block("Temple vent", (side * (0.52 + i * 0.046), 0.187 - i * 0.024, -0.234 + i * 0.021),
                       (0.037, 0.023, 0.049), "FormedTeal", 0.008)
             block("Strap anchor", (side * 0.655, 0.038, -0.10), (0.086, 0.118, 0.17), "Polymer", 0.024)
+            for row in range(3):
+                block("Molded side intake", (side * .649, .088 + row * .016, -.108 + row * .018),
+                      (.013, .011, .047), "Rubber", .004)
         else:
             arm = [(side * x, y, z) for x, y, z in [
                 (0.627, 0.075, -0.272), (0.688, 0.079, -0.119), (0.687, 0.076, 0.11),
@@ -224,7 +256,7 @@ def eyewear(goggles=False, damaged=False):
     if goggles:
         strap = [(0.665 * math.cos(a), 0.033 + 0.032 * math.sin(a), -0.092 + 0.60 * math.sin(a))
                  for a in (i * math.pi / 36 for i in range(37))]
-        tube("Woven head strap", strap, (0.045, 0.014), "Rubber", hint=(0, 1, 0), sides=8)
+        tube("Woven head strap", strap, (0.045, 0.014), "Webbing", hint=(0, 1, 0), sides=10)
         block("Strap adjuster", (0.45, 0.055, 0.353), (0.12, 0.105, 0.083), "Polymer", 0.018)
         block("Adjuster keeper", (0.456, 0.068, 0.366), (0.128, 0.024, 0.086), "BrushedMetal", 0.006)
     if damaged:
@@ -235,11 +267,11 @@ def eyewear(goggles=False, damaged=False):
             [(0.251, 0.108), (0.286, 0.145), (0.34, 0.179)],
         ]
         for i, line in enumerate(paths):
-            radius = 0.006 if i == 0 else 0.0035
+            radius = 0.0038 if i == 0 else 0.0023
             positions = [(x, y, optical_surface(x, y) - 0.025) for x, y in line]
             tube("Fracture branch", positions, (radius / 2, radius), "StressLine", sides=6)
-            highlight = [(x + 0.008, y + 0.005, z) for x, y, z in positions]
-            tube("Stress whitening", highlight, (0.0016, radius * 0.42), "StressLight", sides=6)
+            highlight = [(x + 0.004, y + 0.002, z + .001) for x, y, z in positions]
+            tube("Stress whitening", highlight, (0.0012, radius * 0.36), "StressLight", sides=6)
 
 
 def hearing_protectors():
@@ -247,7 +279,7 @@ def hearing_protectors():
            for a in (i * math.pi / 48 for i in range(49))]
     tube("One-piece adjustable headband", arc, (0.106, 0.046), "Polymer", sides=16)
     cushion = [(x * 0.94, y - 0.054, z - 0.002) for x, y, z in arc[10:-10]]
-    tube("Headband cushion", cushion, (0.090, 0.035), "Rubber", sides=14)
+    tube("Headband cushion", cushion, (0.090, 0.035), "Webbing", sides=14)
     for side in (-1, 1):
         for z in (-0.123, 0.226):
             tube("Adjustment rod", [(side * 0.59, 0.22, z * 0.7), (side * 0.621, 0.114, z * 0.9),
@@ -262,7 +294,9 @@ def hearing_protectors():
         bridge("Injection molded ear cup", outer, "SignalOrange")
         pad = [(side * 0.434, -0.148 + 0.253 * math.sin(t), 0.052 + 0.186 * math.cos(t)) for t in ring_angles]
         tube("Replaceable closed-cell seal", pad, (0.068, 0.052), "Rubber", hint=(1, 0, 0), loop=True, sides=12)
-        oval("Acoustic liner", (side * 0.429, -0.146, 0.055), (0.05, 0.372, 0.269), "Polymer")
+        oval("Acoustic liner", (side * 0.429, -0.146, 0.055), (0.05, 0.372, 0.269), "Foam")
+        rim = [(side * .511, -.148 + .301 * math.sin(t), .053 + .230 * math.cos(t)) for t in ring_angles]
+        tube("Cup seam and gasket", rim, (.010, .010), "Polymer", hint=(1, 0, 0), loop=True, sides=8)
         block("Cup identification strip", (side * 0.718, -0.165, 0.058), (0.025, 0.132, 0.184), "Polymer", 0.02)
         block("Model marking", (side * 0.733, -0.146, 0.052), (0.012, 0.029, 0.117), "Paper", 0.005)
         for z in (-0.155, 0.244):
@@ -277,11 +311,14 @@ def clipboard():
     block("Brushed spring clip", (0, 0.088, 0.488), (0.46, 0.092, 0.184), "BrushedMetal", 0.031)
     tube("Clip wire lever", [(-0.185, 0.113, 0.493), (-0.129, 0.173, 0.559),
                             (0.128, 0.173, 0.559), (0.184, 0.113, 0.493)], (0.019, 0.019), "BrushedMetal")
-    block("Form header band", (0, 0.026, 0.295), (0.69, 0.004, 0.133), "FormedTeal", 0)
+    block("Form header band", (0, 0.029, 0.297), (0.69, 0.002, 0.122), "FormedTeal", 0)
+    print_on_paper("RISK ASSESSMENT", (0, .031, .305), .056, "LabelStock")
+    print_on_paper("WORK ORDER   B-04", (0, .031, .234), .029, "WarningInk")
     for row in range(5):
         z = 0.14 - row * 0.123
         block("Form checkbox", (-0.316, 0.027, z), (0.037, 0.006, 0.038), "FormedTeal", 0.002)
-        block("Form entry", (-0.029, 0.027, z), (0.39 + row % 2 * 0.12, 0.006, 0.018), "StressLine", 0)
+        block("Form entry", (-0.029, 0.028, z - .014), (0.39 + row % 2 * 0.12, 0.002, 0.007), "StressLine", 0)
+        print_on_paper(("TASK", "HAZARDS", "CONTROLS", "PPE", "SIGN OFF")[row], (-.15, .030, z + .012), .028, "WarningInk")
 
 
 def tool_case():
@@ -295,6 +332,12 @@ def tool_case():
         block("Over-center latch", (0.43 * side, 0.011, -0.408), (0.157, 0.162, 0.068), "SafetyAmber", 0.021)
         block("Latch catch", (0.43 * side, 0.105, -0.417), (0.118, 0.044, 0.047), "BrushedMetal", 0.008)
         block("Impact corner", (0.605 * side, -0.225, -0.352), (0.136, 0.15, 0.138), "Rubber", 0.03)
+        for x in (-.54, .54):
+            block("Anti-slip foot", (x, -.325, side * .259), (.158, .033, .135), "Rubber", .009)
+        for z in (-.23, .0, .23):
+            block("Case wall ribs", (side * .67, -.09, z), (.048, .28, .055), "FormedTeal", .016)
+    for x in (-.51, .51):
+        block("Rear pin hinge", (x, .122, .405), (.205, .082, .065), "Polymer", .02)
     block("Recessed case label", (0, -0.069, -0.404), (0.31, 0.102, 0.018), "Polymer", 0.012)
     block("Inventory stripe", (0, -0.069, -0.415), (0.23, 0.025, 0.004), "Paper", 0)
 

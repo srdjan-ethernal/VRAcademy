@@ -70,6 +70,7 @@ public sealed class PpeTraining : MonoBehaviour
         RenderSettings.sun = key;
         QualitySettings.shadowDistance = 24;
         workbench = new PpeWorkbench();
+        workbench.SetLanguage(serbian);
         workbench.Show(attempt.StepIndex);
         view.aspect = (float)Screen.width / Mathf.Max(Screen.height, 1);
         UpdateCamera(1);
@@ -87,15 +88,17 @@ public sealed class PpeTraining : MonoBehaviour
 
     private void UpdateCamera(float blend)
     {
-        var zoom = inspecting && !overview ? workbench.Zone + new Vector3(-.963f, 1.21f, -.12f) : workbench.Zone;
+        var zoom = inspecting && !overview ? workbench.LensFocus : workbench.Zone;
         var narrow = view.aspect < 0.85f;
         var retreat = Mathf.Max(0, 1.31f - view.aspect) * 2.46f;
         var stationAngle = (attempt.StepIndex % 2 == 0 ? -.57f : .58f) * (narrow ? .32f : 1f);
+        var returning = attempt.StepIndex == 4;
         var destination = zoom + (inspecting
-            ? new Vector3(-0.08f, 0.21f, narrow ? -1.04f : -.78f)
+            ? new Vector3(-0.04f, 0.13f, narrow ? -.67f : -.48f)
             : new Vector3(stationAngle, 1.66f, -2.57f - retreat));
-        var focus = zoom + (inspecting ? new Vector3(.01f, 0, .02f) : new Vector3(.01f, narrow ? 1.19f : 1.25f, .20f));
-        var fieldOfView = inspecting ? (narrow ? 49f : 37f) : narrow ? 61f : 52f;
+        var focus = zoom + (inspecting ? new Vector3(.01f, 0, .02f) : new Vector3(returning ? .28f : .01f,
+            returning ? .79f : narrow ? 1.19f : 1.25f, .20f));
+        var fieldOfView = inspecting ? (narrow ? 42f : 33f) : narrow ? 61f : 52f;
         if (overview)
         {
             destination = narrow ? new Vector3(-10.71f, 2.44f, -4.86f) : new Vector3(0, 2.65f, -5.81f);
@@ -142,7 +145,11 @@ public sealed class PpeTraining : MonoBehaviour
             inspecting = false;
             look = Vector2.zero;
         }
-        if (DrawButton(new Rect(width - inset - 60, 12, 60, 28), serbian ? "EN" : "SR")) serbian = !serbian;
+        if (DrawButton(new Rect(width - inset - 60, 12, 60, 28), serbian ? "EN" : "SR"))
+        {
+            serbian = !serbian;
+            workbench.SetLanguage(serbian);
+        }
 
         DrawProgress(inset, upperBand - 7, textWidth);
 

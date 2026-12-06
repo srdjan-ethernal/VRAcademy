@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 internal sealed partial class PpeWorkbench
@@ -12,8 +13,11 @@ internal sealed partial class PpeWorkbench
     private static readonly Color32 Safety = new Color32(231, 175, 47, 255);
     private static readonly Color32 Zinc = new Color32(165, 176, 175, 255);
     private static readonly Color32 Signal = new Color32(157, 51, 41, 255);
-    private static readonly string[] RoomSigns = { "01  PRIPREMA", "02  OPREMA", "03  PREGLED", "04  ULAZ", "05  POVRAT" };
+    private static readonly string[] RoomSigns = { "01  BRIEFING", "02  EQUIPMENT", "03  INSPECTION", "04  ENTRY CHECK", "05  RETURN" };
+    private static readonly string[] RoomSignsSr = { "01  PRIPREMA", "02  OPREMA", "03  PREGLED", "04  ULAZ", "05  POVRAT" };
     private static readonly string[] Furnishings = { "BriefingDesk", "IssueCounter", "RepairBench", "CheckCounter", "ReturnCounter" };
+    private readonly List<(TextMesh Label, string English, string Serbian)> roomLabels =
+        new List<(TextMesh Label, string English, string Serbian)>();
     private const float Worktop = 0.94f;
 
     private static Vector3 ZonePosition(int zone) => new Vector3((zone - 2) * 4.12f, 0, 0);
@@ -88,7 +92,7 @@ internal sealed partial class PpeWorkbench
         Box(hall, new Vector3(0, 3.557f, 3.07f), new Vector3(22.63f, 0.054f, 0.024f), Zinc);
         for (var i = -21; i < 22; i++)
             Box(hall, new Vector3(i * 0.5f, 3.546f, 3.24f), new Vector3(0.028f, 0.041f, 0.32f), Zinc);
-        var conduit = Shape(hall, PrimitiveType.Cylinder, new Vector3(0, 2.16f, 3.86f),
+        var conduit = Shape(hall, PrimitiveType.Cylinder, new Vector3(0, 2.231f, 3.89f),
             new Vector3(0.041f, 11.15f, 0.041f), Zinc);
         conduit.transform.localRotation = Quaternion.Euler(0, 0, 90);
 
@@ -108,12 +112,27 @@ internal sealed partial class PpeWorkbench
             bays[i] = bay;
             equipment.Place(Furnishings[i], bay, Vector3.zero, groundOnMat: false);
             BuildBayBackdrop(bay, i);
-            MakeSign(bay, new Vector3(0, 2.156f, 3.885f), RoomSigns[i], 0.060f, Mat, 1.34f, 0.17f);
+            MakeSign(bay, new Vector3(i == 0 ? .33f : 0, 2.144f, 3.867f), RoomSigns[i],
+                0.057f, Mat, 1.34f, 0.16f, RoomSignsSr[i]);
             AddOutlet(bay, i % 2 == 0 ? 1.53f : -1.67f);
         }
         MakeSign(hall, new Vector3(-10.1f, 1.84f, 3.885f), "B-04", 0.085f, Steel, 0.68f, 0.19f);
-        MakeSign(hall, new Vector3(10.24f, 1.84f, 3.885f), "IZLAZ / EXIT", 0.053f, new Color32(32, 113, 71, 255), 0.75f, 0.15f);
+        BuildExitDoor(hall);
         return bays;
+    }
+
+    private void BuildExitDoor(Transform hall)
+    {
+        var door = new GameObject("East personnel door").transform;
+        door.SetParent(hall, false);
+        door.localPosition = new Vector3(11.19f, 0, 2.24f);
+        door.localRotation = Quaternion.Euler(0, 90, 0);
+        Box(door, new Vector3(0, 1.061f, .003f), new Vector3(1.07f, 2.122f, .065f), Steel);
+        Box(door, new Vector3(0, 1.044f, -.035f), new Vector3(.98f, 2.066f, .035f), OfficePaint);
+        Box(door, new Vector3(0, .119f, -.059f), new Vector3(.931f, .184f, .015f), Aluminum);
+        Box(door, new Vector3(.332f, 1.033f, -.065f), new Vector3(.075f, .135f, .026f), Zinc);
+        Box(door, new Vector3(.276f, 1.051f, -.09f), new Vector3(.164f, .032f, .041f), Steel);
+        MakeSign(door, new Vector3(0, 2.251f, .005f), "EXIT", .051f, new Color32(32, 113, 71, 255), .75f, .15f, "IZLAZ");
     }
 
     private void LoadingDoor(Transform hall)
@@ -131,7 +150,7 @@ internal sealed partial class PpeWorkbench
             Box(door, new Vector3(x * 1.12f, .40f, -.27f), new Vector3(.102f, .8f, .112f), Safety);
         }
         Box(door, new Vector3(0, 2.93f, -.069f), new Vector3(3.34f, .36f, .38f), Steel);
-        MakeSign(door, new Vector3(0, 3.31f, -.04f), "PRIJEM / GOODS IN", .051f, Steel, 1.22f, .17f);
+        MakeSign(door, new Vector3(0, 3.31f, -.04f), "GOODS IN", .051f, Steel, 1.22f, .17f, "PRIJEM ROBE");
     }
 
     private void BuildBayBackdrop(Transform bay, int zone)
@@ -139,20 +158,19 @@ internal sealed partial class PpeWorkbench
         switch (zone)
         {
             case 0:
-                Box(bay, new Vector3(0, 1.49f, 3.8f), new Vector3(2.46f, 1.13f, 0.13f), Steel);
-                Box(bay, new Vector3(0, 1.49f, 3.721f), new Vector3(2.35f, 1.019f, 0.026f), Mat);
-                for (var i = -1; i <= 1; i++) AddNotice(bay, i * 0.681f, i == 0 ? "NALOG B-04" : i > 0 ? "PLAN ZONE" : "RIZICI");
-                equipment.Place("LockerBank", bay, new Vector3(-1.48f, 0, 1.85f), groundOnMat: false, scale: .47f)
-                    .localRotation = Quaternion.Euler(0, 15, 0);
+                BuildOffice(bay);
                 break;
             case 1:
                 equipment.Place("LockerBank", bay, new Vector3(-.53f, 0, 3.32f), groundOnMat: false);
-                Rack(bay, 1.50f, 3.36f, Mat);
-                equipment.Place("Helmet", bay, new Vector3(1.50f, 1.83f, 3.30f), groundOnMat: false, scale: .34f);
+                Put(bay, "RealRack", new Vector3(1.43f, 0, 3.34f), 180, .97f);
+                Put(bay, "RealCart", new Vector3(-1.24f, 0, 1.32f), 160, .77f);
+                Put(bay, "RealGloves", new Vector3(1.36f, Worktop, .26f), -22);
+                Put(bay, "Helmet", new Vector3(1.46f, 1.909f, 3.32f), -19, .207f);
                 break;
             case 2:
                 Rack(bay, -.47f, 3.49f, Signal);
-                Rack(bay, .66f, 3.49f, Mat);
+                Put(bay, "RealRack", new Vector3(.67f, 0, 3.42f), 180);
+                Put(bay, "RealChest", new Vector3(-1.58f, 0, 1.55f), 154);
                 equipment.Place("InspectionLamp", bay, new Vector3(-0.67f, Worktop, 0.43f), groundOnMat: false);
                 Box(bay, new Vector3(-1.10f, .015f, -1.01f), new Vector3(1.07f, .028f, .67f), Dark);
                 break;
@@ -175,15 +193,15 @@ internal sealed partial class PpeWorkbench
             default:
                 equipment.Place("ReturnSink", bay, new Vector3(-1.10f, 0, 3.39f), groundOnMat: false);
                 Rack(bay, 0.65f, 3.45f, Mat);
-                Rack(bay, 1.78f, 3.45f, Zinc);
+                Put(bay, "RealRack", new Vector3(1.79f, 0, 3.44f), 180);
                 break;
         }
     }
 
-    private void AddNotice(Transform bay, float x, string title)
+    private void AddNotice(Transform bay, float x, string title, string titleSr)
     {
         Box(bay, new Vector3(x, 1.505f, 3.697f), new Vector3(0.576f, 0.753f, 0.012f), Paper);
-        MakeSign(bay, new Vector3(x, 1.771f, 3.684f), title, 0.034f, Steel, 0.517f, 0.082f);
+        MakeSign(bay, new Vector3(x, 1.771f, 3.684f), title, 0.034f, Steel, 0.517f, 0.082f, titleSr);
         for (var i = 0; i < 5; i++)
         {
             Box(bay, new Vector3(x - 0.205f, 1.64f - i * .083f, 3.686f), new Vector3(0.025f, 0.02f, 0.003f), Safety);
@@ -231,7 +249,14 @@ internal sealed partial class PpeWorkbench
         }
     }
 
-    private void MakeSign(Transform parent, Vector3 position, string label, float size, Color32 plate, float width, float height)
+    public void SetLanguage(bool serbian)
+    {
+        foreach (var sign in roomLabels)
+            sign.Label.text = serbian ? sign.Serbian : sign.English;
+    }
+
+    private void MakeSign(Transform parent, Vector3 position, string label, float size, Color32 plate, float width, float height,
+        string labelSr = null)
     {
         Box(parent, position, new Vector3(width, height, 0.018f), plate);
         var sign = new GameObject(label);
@@ -241,11 +266,13 @@ internal sealed partial class PpeWorkbench
         text.text = label;
         text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         text.fontSize = 64;
-        text.characterSize = Mathf.Min(size * 0.45f, width / (label.Length * 2.8f));
+        var letters = Mathf.Max(label.Length, labelSr?.Length ?? 0);
+        text.characterSize = Mathf.Min(size * 0.45f, width / (letters * 2.8f));
         text.fontStyle = FontStyle.Bold;
         text.anchor = TextAnchor.MiddleCenter;
         text.alignment = TextAlignment.Center;
         text.color = White;
         sign.GetComponent<MeshRenderer>().sharedMaterial = text.font.material;
+        if (labelSr != null) roomLabels.Add((text, label, labelSr));
     }
 }

@@ -8,6 +8,7 @@ internal sealed class PpeModelLibrary
     private readonly Dictionary<string, Material> finishes = new Dictionary<string, Material>();
     private readonly Shader surface = Resources.Load<Shader>("PpeSurface");
     private readonly Shader optics = Resources.Load<Shader>("PpeOptics");
+    private readonly PpeUvMaterials photographed = new PpeUvMaterials();
 
     public Transform Place(string name, Transform parent, Vector3 center, bool groundOnMat = true, float scale = 1)
     {
@@ -39,12 +40,25 @@ internal sealed class PpeModelLibrary
     private Material Finish(string name)
     {
         if (finishes.TryGetValue(name, out var cached)) return cached;
+        var photographedMaterial = photographed.Create(name, surface);
+        if (photographedMaterial != null)
+        {
+            finishes.Add(name, photographedMaterial);
+            return photographedMaterial;
+        }
         var material = new Material(name == "OpticalClear" ? optics : surface) { name = name };
         switch (name)
         {
-            case "SafetyAmber": SetSurface(material, 245, 171, 43, 0.62f); break;
+            case "SafetyAmber": SetSurface(material, 240, 168, 35, 0.53f); break;
             case "AmberEdge": SetSurface(material, 171, 103, 23, 0.29f); break;
             case "Rubber": SetSurface(material, 42, 49, 52, 0.08f); break;
+            case "Webbing":
+                SetSurface(material, 72, 77, 81, 0.10f);
+                PpeWorkbench.UseTexture(material, "Webbing", 23f, 0.79f, 0.43f);
+                break;
+            case "Foam": SetSurface(material, 57, 59, 61, 0.04f); break;
+            case "WarningInk": SetSurface(material, 67, 69, 66, 0.09f); break;
+            case "LabelStock": SetSurface(material, 221, 224, 214, 0.16f); break;
             case "FormedTeal": SetSurface(material, 38, 95, 102, 0.45f); break;
             case "BrushedMetal":
                 SetSurface(material, 188, 195, 200, 0.74f);
@@ -57,7 +71,7 @@ internal sealed class PpeModelLibrary
             case "PowderCoat": SetSurface(material, 67, 76, 78, 0.24f); break;
             case "EnamelBlue": SetSurface(material, 47, 79, 102, 0.58f); break;
             case "StorageGray": SetSurface(material, 143, 153, 154, 0.29f); break;
-            case "SignalOrange": SetSurface(material, 211, 72, 29, 0.64f); break;
+            case "SignalOrange": SetSurface(material, 202, 78, 41, 0.47f); break;
             case "Paper": SetSurface(material, 230, 234, 221, 0.02f); break;
             case "StressLine": SetSurface(material, 34, 48, 53, 0.0f); break;
             case "StressLight": SetSurface(material, 228, 247, 250, 0.14f); break;
@@ -72,7 +86,7 @@ internal sealed class PpeModelLibrary
                 SetSurface(material, 235, 225, 196, 0.10f);
                 material.SetFloat("_Emission", 0.58f);
                 break;
-            case "OpticalClear": material.color = new Color32(148, 205, 215, 70); break;
+            case "OpticalClear": material.color = new Color32(190, 206, 210, 37); break;
             default: SetSurface(material, 26, 37, 40, 0.36f); break;
         }
         finishes.Add(name, material);

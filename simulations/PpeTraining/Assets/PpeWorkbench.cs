@@ -3,10 +3,8 @@ using UnityEngine;
 
 internal sealed partial class PpeWorkbench
 {
-    private static readonly Color32 Metal = new Color32(76, 111, 119, 255);
     private static readonly Color32 Dark = new Color32(35, 53, 60, 255);
     private static readonly Color32 Mint = new Color32(112, 222, 181, 255);
-    private static readonly Color32 Amber = new Color32(255, 187, 90, 255);
     private static readonly Color32 Paper = new Color32(222, 233, 228, 255);
 
     private const int OptionsPerBay = 3;
@@ -20,6 +18,7 @@ internal sealed partial class PpeWorkbench
     private readonly PpeModelLibrary equipment = new PpeModelLibrary();
     private readonly Dictionary<PrimitiveType, Mesh> primitives = new Dictionary<PrimitiveType, Mesh>();
     public Vector3 Zone => ZonePosition(stationIndex);
+    public Vector3 LensFocus => Zone + RestPosition(stationIndex, 0) + new Vector3(0, .04f, -.09f);
 
     public PpeWorkbench()
     {
@@ -35,20 +34,23 @@ internal sealed partial class PpeWorkbench
             AddContactShadow(bay, shadowMesh, contactMaterial, new Vector3(0, 0.006f, 0.09f), new Vector3(1.96f, 1, 0.68f));
             for (var i = 0; i < OptionsPerBay; i++)
             {
-                var x = Position(i);
-                pads[bayIndex, i] = Box(bay, new Vector3(x, Worktop + 0.007f, 0), new Vector3(0.72f, 0.012f, 0.58f), Mat)
+                var rest = RestPosition(bayIndex, i);
+                var floor = IsFloorOption(bayIndex, i);
+                var level = floor ? 0.007f : Worktop + 0.007f;
+                pads[bayIndex, i] = Box(bay, new Vector3(rest.x, level, rest.z), floor
+                    ? new Vector3(.44f, .012f, .48f) : new Vector3(.54f, .012f, .43f), Mat)
                     .GetComponent<MeshRenderer>();
-                AddContactShadow(bay, shadowMesh, contactMaterial, new Vector3(x, Worktop + 0.014f, 0.011f),
-                    new Vector3(0.34f, 1, 0.247f));
+                AddContactShadow(bay, shadowMesh, contactMaterial, new Vector3(rest.x, level + .007f, rest.z),
+                    new Vector3(.24f, 1, .19f));
 
                 var item = PpeAttempt.Steps[bayIndex].Props[i];
                 var pivot = new GameObject(item.ToString()).transform;
                 pivot.SetParent(bay, false);
-                pivot.localPosition = RestPosition(i);
+                pivot.localPosition = rest;
                 pivot.localScale = Vector3.one * GearScale;
                 var hitBox = pivot.gameObject.AddComponent<BoxCollider>();
-                hitBox.size = new Vector3(1.89f, 1.06f, 1.46f);
-                hitBox.center = Vector3.down * 0.10f;
+                hitBox.size = floor ? new Vector3(1.15f, 1.69f, 1.15f) : new Vector3(1.44f, .89f, 1.14f);
+                hitBox.center = floor ? Vector3.up * .39f : Vector3.down * .10f;
                 pivot.localRotation = RestRotation(bayIndex, i);
                 CreateProp(pivot, item);
                 options[bayIndex, i] = pivot;
@@ -71,7 +73,7 @@ internal sealed partial class PpeWorkbench
         for (var i = 0; i < OptionsPerBay; i++)
         {
             var prop = options[stationIndex, i];
-            prop.localPosition = RestPosition(i);
+            prop.localPosition = RestPosition(stationIndex, i);
             prop.localRotation = RestRotation(stationIndex, i);
             pads[stationIndex, i].sharedMaterial = MaterialFor(Mat);
         }
@@ -94,17 +96,22 @@ internal sealed partial class PpeWorkbench
             bool active = (choices & (1 << i)) != 0;
             pads[stationIndex, i].sharedMaterial = MaterialFor(active ? Mint : hovered == i ? HoverMat : Mat);
             var prop = options[stationIndex, i];
-            var destination = RestPosition(i);
-            if (focused == i) destination += new Vector3(0, 0.16f, -0.13f);
-            else if (active) destination += new Vector3(0, 0.04f, -0.072f);
+            var destination = RestPosition(stationIndex, i);
+            if (focused == i) destination += new Vector3(0, 0.124f, -0.115f);
+            else if (active && !IsFloorOption(stationIndex, i)) destination += new Vector3(0, 0.014f, -0.021f);
             prop.localPosition = Vector3.Lerp(prop.localPosition, destination, dt * 9);
             var rotation = focused == i ? Quaternion.Euler(-11, lensAngle, 0) : RestRotation(stationIndex, i);
             prop.localRotation = Quaternion.Slerp(prop.localRotation, rotation, dt * 8);
         }
     }
 
-    private static float Position(int i) => (i - 1) * 0.963f;
-    private static Vector3 RestPosition(int i) => new Vector3(Position(i), RestHeight, 0);
+    private static bool IsFloorOption(int zone, int i) => zone == 4 && i == 2;
+    private static Vector3 RestPosition(int zone, int i)
+    {
+        if (IsFloorOption(zone, i)) return new Vector3(1.63f, .166f, -.74f);
+        if (zone == 4) return new Vector3(i == 0 ? -.78f : .19f, RestHeight, -.03f);
+        return new Vector3((i - 1) * .81f, RestHeight, 0);
+    }
     private static Quaternion RestRotation(int zone, int i) =>
         Quaternion.Euler(0, 11 * Mathf.Sin(zone * 2.4f + i * 1.76f), 0);
 
@@ -113,48 +120,42 @@ internal sealed partial class PpeWorkbench
         switch (prop)
         {
             case PpeProp.Helmet:
-                equipment.Place("Helmet", root, Vector3.zero);
+                equipment.Place("Helmet", root, Vector3.zero, scale: .54f);
                 break;
             case PpeProp.Clipboard:
-                equipment.Place("Clipboard", root, Vector3.zero);
+                equipment.Place("Clipboard", root, Vector3.zero, scale: .69f);
                 break;
             case PpeProp.Glasses:
-                equipment.Place("SafetyGlasses", root, Vector3.zero);
+                equipment.Place("SafetyGlasses", root, Vector3.zero, scale: .33f);
                 break;
             case PpeProp.Goggles:
-                equipment.Place("Goggles", root, Vector3.zero);
+                equipment.Place("Goggles", root, Vector3.zero, scale: .36f);
                 break;
             case PpeProp.DamagedGoggles:
-                equipment.Place("GogglesDamaged", root, Vector3.zero);
+                equipment.Place("GogglesDamaged", root, Vector3.zero, scale: .36f);
                 break;
             case PpeProp.Earmuffs:
-                equipment.Place("Earmuffs", root, Vector3.zero);
+                equipment.Place("Earmuffs", root, Vector3.zero, scale: .42f);
                 break;
             case PpeProp.ProtectionKit:
-                equipment.Place("SafetyGlasses", root, new Vector3(0, 0, -0.31f));
-                equipment.Place("Earmuffs", root, new Vector3(0, 0, 0.48f));
+                equipment.Place("SafetyGlasses", root, new Vector3(0, 0, -0.29f), scale: .33f);
+                equipment.Place("Earmuffs", root, new Vector3(0, 0, 0.23f), scale: .42f);
                 break;
             case PpeProp.Toolbox:
-                equipment.Place("ToolCase", root, Vector3.zero);
+                equipment.Place("ToolCase", root, Vector3.zero, scale: .82f);
                 break;
             case PpeProp.MarkedBin:
-                Shape(root, PrimitiveType.Cylinder, new Vector3(0, -0.05f, 0), new Vector3(0.85f, 0.32f, 0.85f), Metal);
-                Shape(root, PrimitiveType.Cylinder, new Vector3(0, 0.3f, 0), new Vector3(0.93f, 0.06f, 0.93f), Dark);
-                Box(root, new Vector3(0, 0, -0.43f), new Vector3(0.22f, 0.16f, 0.02f), Paper);
+                equipment.Place("WasteBin", root, Vector3.zero, scale: 1 / GearScale);
                 break;
             case PpeProp.RejectTray:
-                equipment.Place("QuarantineBin", root, Vector3.zero, scale: 2.55f);
+                equipment.Place("QuarantineBin", root, Vector3.zero, scale: 1.8f);
                 break;
             case PpeProp.StorageShelf:
-                Box(root, new Vector3(0, 0, 0.25f), new Vector3(1.39f, 0.94f, 0.14f), Metal);
-                for (var i = -1; i <= 1; i++) Box(root, new Vector3(0, i * 0.33f, 0), new Vector3(1.39f, 0.065f, 0.57f), Mint);
-                Box(root, new Vector3(-0.62f, 0, 0), new Vector3(0.12f, 0.88f, 0.56f), Metal);
-                Box(root, new Vector3(0.62f, 0, 0), new Vector3(0.12f, 0.88f, 0.56f), Metal);
+                equipment.Place("ReturnTray", root, Vector3.zero, scale: .84f / GearScale);
+                equipment.Place("SafetyGlasses", root, new Vector3(-.24f, .13f, 0), scale: .33f);
                 break;
             default:
-                Box(root, Vector3.zero, new Vector3(1.45f, 0.13f, 0.77f), Metal);
-                Shape(root, PrimitiveType.Cylinder, new Vector3(0, 0.12f, 0), new Vector3(0.45f, 0.12f, 0.45f), Amber);
-                Shape(root, PrimitiveType.Cylinder, new Vector3(0, 0.24f, 0), new Vector3(0.23f, 0.008f, 0.23f), Dark);
+                equipment.Place("CareKit", root, Vector3.zero, scale: 1 / GearScale);
                 break;
         }
     }
@@ -187,6 +188,7 @@ internal sealed partial class PpeWorkbench
             mat = new Material(shader) { color = color };
             if (color.Equals(Concrete)) UseTexture(mat, "Concrete", 0.39f, 0.74f, 0.45f);
             if (color.Equals(Wall)) UseTexture(mat, "Plaster", 0.72f, 0.37f, 0.4f);
+            if (color.Equals(Carpet)) UseTexture(mat, "OfficeCarpet", .83f, .88f, .38f);
             if (color.Equals(Glass) || color.Equals(Zinc) || color.Equals(Steel))
             {
                 mat.SetFloat("_Gloss", color.Equals(Glass) ? 0.84f : 0.55f);

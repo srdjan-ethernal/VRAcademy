@@ -72,6 +72,13 @@ def guarded_machine():
         block("Grille slot", (0.453, 0.27 + 0.042 * i, -0.415), (0.303, 0.013, 0.025), "Polymer", 0.004)
     block("Guarded process deck", (0, 0.675, 0), (1.47, 0.11, 0.87), "BrushedMetal", 0.017)
     block("Guard rear panel", (0, 1.025, 0.362), (1.40, 0.65, 0.093), "FixtureWhite", 0.015)
+    block("Guarded fixture plate", (-0.21, 0.753, 0.02), (.66, .033, .51), "BrushedMetal", .008)
+    for i in range(6):
+        block("Fixture plate slot", (-.474 + i * .105, .771, .02), (.035, .006, .42), "Polymer", .001)
+    revolve("Enclosed spindle housing", [(.88,.054), (.94,.066), (1.07,.099), (1.33,.099)],
+            "BrushedMetal", center=(-.238,0,.069))
+    block("Motor casting", (-.236, 1.306, .118), (.244, .147, .267), "FormedTeal", .015)
+    block("Guard interlock housing", (-.54, 1.269, -.276), (.095, .123, .063), "Polymer", .007)
     for side in (-1, 1):
         block("Barrier side", (side * 0.665, 1.027, 0.123), (0.085, 0.65, 0.55), "FixtureWhite", 0.017)
         block("Front guard upright", (side * 0.65, 1.026, -0.334), (0.088, 0.68, 0.096), "FormedTeal", 0.014)
@@ -112,12 +119,44 @@ def quarantine_bin():
     block("Quarantine label stripe", (0, 0.143, -0.185), (0.245, 0.015, 0.008), "SignalRed", 0.001)
 
 
+def return_tray():
+    block("Clean PPE tray base", (0,.022,0), (.61,.042,.36), "StorageGray", .017)
+    for z in (-.171,.171):
+        block("Tray rim", (0,.068,z), (.615,.071,.030), "StorageGray", .008)
+    for x in (-.295,.295):
+        block("Rim end", (x,.068,0), (.028,.071,.336), "StorageGray", .007)
+    block("Adjustable separator", (.081,.063,0), (.021,.076,.337), "FixtureWhite", .006)
+    block("Snap-in inventory strip", (0,.07,-.186), (.21,.036,.013), "LabelStock", .004)
+
+
+def waste_bin():
+    revolve("Powder-coated bin body", [(0,.113),(.02,.130),(.47,.159),(.542,.163),(.549,.158)],
+            "PowderCoat")
+    revolve("Separate lid and bezel", [(.546,.165),(.569,.167),(.582,.151),(.588,.104)], "Polymer")
+    block("Rubber foot pedal", (0,.037,-.137), (.117,.027,.11), "Rubber", .011)
+    block("Inventory label plate", (0,.354,-.151), (.099,.051,.004), "LabelStock", .004)
+
+
+def care_kit():
+    for i in range(4):
+        block("Folded microfiber cloth", (-.102,.009 + .012 * i,-.025 + .002 * i), (.259,.013,.191),
+              "Webbing", .006)
+    x = .104
+    revolve("Care container", [(.004,.042),(.014,.052),(.096,.052),(.125,.040),(.146,.023)],
+            "FixtureWhite", center=(x,0,.029))
+    revolve("Nozzle base", [(.142,.027),(.163,.027),(.167,.024)], "FormedTeal", center=(x,0,.029))
+    block("Trigger dispenser head", (x,.181,.022), (.065,.036,.081), "FormedTeal", .010)
+    block("Printed product label", (x,.068,-.024), (.050,.048,.004), "LabelStock", .002)
+
+
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1 :]
     out = Path(args[0]).resolve()
     out.mkdir(parents=True, exist_ok=True)
+    COLORS.update({"StorageGray": (.35,.38,.39,1), "PowderCoat": (.19,.25,.27,1)})
     for name, create in [("InspectionLamp", lamp), ("FitHeadform", headform), ("GuardedMachine", guarded_machine),
-                         ("ReturnSink", return_sink), ("QuarantineBin", quarantine_bin)]:
+                         ("ReturnSink", return_sink), ("QuarantineBin", quarantine_bin),
+                         ("ReturnTray", return_tray), ("WasteBin", waste_bin), ("CareKit", care_kit)]:
         bpy.ops.object.select_all(action="SELECT")
         bpy.ops.object.delete(use_global=False)
         create()

@@ -1,0 +1,180 @@
+{
+  "materials": [
+    {
+      "name": "RealDesk0",
+      "color": "RealDesk0Color",
+      "normal": "RealDesk0Normal",
+      "packed": "RealDesk0Arm",
+      "occlusion": "",
+      "rgb": [
+        1,
+        1,
+        1
+      ],
+      "metal": 1,
+      "roughness": 1,
+      "occlusionStrength": 0,
+      "normalScale": 1
+    },
+    {
+      "name": "RealLaptop0",
+      "color": "RealLaptop0Color",
+      "normal": "RealLaptop0Normal",
+      "packed": "RealLaptop0Arm",
+      "occlusion": "",
+      "rgb": [
+        1,
+        1,
+        1
+      ],
+      "metal": 1,
+      "roughness": 1,
+      "occlusionStrength": 0,
+      "normalScale": 1
+    },
+    {
+      "name": "RealLaptop1",
+      "color": "",
+      "normal": "",
+      "packed": "",
+      "occlusion": "",
+      "rgb": [
+        0.018754420801997185,
+        0.018754420801997185,
+        0.018754420801997185
+      ],
+      "metal": 0,
+      "roughness": 0.6000000238418579,
+      "occlusionStrength": 0,
+      "normalScale": 1
+    },
+    {
+      "name": "RealNotebook0",
+      "color": "RealNotebook0Color",
+      "normal": "RealNotebook0Normal",
+      "packed": "RealNotebook0Arm",
+      "occlusion": "",
+      "rgb": [
+        1,
+        1,
+        1
+      ],
+      "metal": 1,
+      "roughness": 1,
+      "occlusionStrength": 0,
+      "normalScale": 1
+    },
+    {
+      "name": "RealClock0",
+      "color": "RealClock0Color",
+      "normal": "RealClock0Normal",
+      "packed": "RealClock0Arm",
+      "occlusion": "",
+      "rgb": [
+        1,
+        1,
+        1
+      ],
+      "metal": 1,
+      "roughness": 1,
+      "occlusionStrength": 0,
+      "normalScale": 1
+    },
+    {
+      "name": "RealClock1",
+      "color": "",
+      "normal": "",
+      "packed": "RealClock1Arm",
+      "occlusion": "",
+      "rgb": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929
+      ],
+      "metal": 0,
+      "roughness": 1,
+      "occlusionStrength": 0,
+      "normalScale": 1
+    },
+    {
+      "name": "RealRack0",
+      "color": "RealRack0Color",
+      "normal": "RealRack0Normal",
+      "packed": "RealRack0Arm",
+      "occlusion": "",
+      "rgb": [
+        1,
+        1,
+        1
+      ],
+      "metal": 1,
+      "roughness": 1,
+      "occlusionStrength": 0,
+      "normalScale": 1
+    },
+    {
+      "name": "RealCart0",
+      "color": "RealCart0Color",
+      "normal": "RealCart0Normal",
+      "packed": "RealCart0Arm",
+      "occlusion": "",
+      "rgb": [
+        1,
+        1,
+        1
+      ],
+      "metal": 1,
+      "roughness": 1,
+      "occlusionStrength": 0,
+      "normalScale": 1
+    },
+    {
+      "name": "RealGloves0",
+      "color": "RealGloves0Color",
+      "normal": "RealGloves0Normal",
+      "packed": "RealGloves0Arm",
+      "occlusion": "",
+      "rgb": [
+        1,
+        1,
+        1
+      ],
+      "metal": 0,
+      "roughness": 1,
+      "occlusionStrength": 0,
+      "normalScale": 1
+    },
+    {
+      "name": "RealChest0",
+      "color": "RealChest0Color",
+      "normal": "RealChest0Normal",
+      "packed": "RealChest0Arm",
+      "occlusion": "",
+      "rgb": [
+        1,
+        1,
+        1
+      ],
+      "metal": 1,
+      "roughness": 1,
+      "occlusionStrength": 0,
+      "normalScale": 1
+    },
+    {
+      "name": "RealChair0",
+      "color": "RealChair0Color",
+      "normal": "RealChair0Normal",
+      "packed": "RealChair0Arm",
+      "occlusion": "",
+      "rgb": [
+        1,
+        1,
+        1
+      ],
+      "metal": 1,
+      "roughness": 1,
+      "occlusionStrength": 0,
+      "normalScale": 1
+    }
+  ]
+}
