@@ -1144,11 +1144,17 @@ app.MapPost("/api/worker-portal/enrollments/{enrollmentId:guid}/complete", (
                 return Results.NotFound(new ProblemResponse("Radnik sa email adresom prijavljenog korisnika nije pronadjen."));
             }
 
-            var ownsEnrollment = repository.GetEnrollments(user.CompanyId)
-                .Any(enrollment => enrollment.Id == enrollmentId && enrollment.WorkerId == worker.Id);
-            if (!ownsEnrollment)
+            var enrollment = repository.GetEnrollments(user.CompanyId)
+                .FirstOrDefault(item => item.Id == enrollmentId && item.WorkerId == worker.Id);
+            if (enrollment is null)
             {
                 return Results.NotFound(new ProblemResponse("Upis na kurs nije pronadjen za prijavljenog radnika."));
+            }
+
+            if (repository.GetCourses().Any(course => course.Id == enrollment.CourseId
+                    && course.Code.Equals("personal-protective-equipment", StringComparison.OrdinalIgnoreCase)))
+            {
+                return Results.Conflict(new ProblemResponse("PPE vezba ne evidentira zvanican rezultat kursa."));
             }
 
             var result = repository.CompleteEnrollment(user.CompanyId, enrollmentId, request);

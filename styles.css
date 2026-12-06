@@ -1181,6 +1181,16 @@ h1 {
   background: #111827;
 }
 
+.training-workspace.is-ppe-training .training-media {
+  min-height: 0;
+  max-height: none;
+}
+
+.training-workspace.is-ppe-training iframe {
+  height: clamp(600px, 76vh, 820px);
+  max-height: none;
+}
+
 .training-details {
   display: flex;
   min-width: 0;
@@ -1302,6 +1312,15 @@ h1 {
 
 .check-result.is-failed > span {
   background: #a13d3d;
+}
+
+.check-result.is-pending {
+  border-color: var(--line);
+  background: #f5f7fa;
+}
+
+.check-result.is-pending > span {
+  background: var(--muted);
 }
 
 .app-hero {

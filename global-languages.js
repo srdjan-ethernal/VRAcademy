@@ -246,6 +246,17 @@
     hi: { eyebrow: "प्रशिक्षण जांच", title: "परिणाम जांच", copy: "हम प्रशिक्षण परिणाम की जांच कर रहे हैं और प्रमाणपत्र तैयार कर रहे हैं।", loading: "परिणाम की जांच हो रही है...", backToPortal: "मेरे पोर्टल पर वापस जाएं", courseLabel: "जांचा गया कोर्स", courseId: "कोर्स ID", examId: "ExamId", status: "स्थिति", score: "परिणाम", passedTitle: "प्रशिक्षण उत्तीर्ण", passedCopy: "परिणाम दर्ज किया गया और प्रमाणपत्र बनाया गया।", failedTitle: "प्रशिक्षण उत्तीर्ण नहीं हुआ", failedCopy: "परिणाम बिना प्रमाणपत्र जारी किए दर्ज किया गया।", openCertificate: "प्रमाणपत्र खोलें", ready: "जांच पूरी हो गई है।", missingCourse: "कोर्स या प्रशिक्षण ID उपलब्ध नहीं है। पोर्टल पर लौटकर फिर प्रयास करें।", notAssigned: "यह प्रशिक्षण आपके दिए गए कोर्स में नहीं मिला।", unavailable: "प्रशिक्षण परिणाम की अभी जांच नहीं की जा सकती।" },
   };
 
+  const ppePracticePacks = {
+    es: ["Practica de EPP lista. La puntuacion de la simulacion no es un resultado oficial.", "Aun no se ha registrado un resultado oficial", "La simulacion muestra una puntuacion de practica. Esta comprobacion no registra la aprobacion ni emite un certificado."],
+    fr: ["Exercice EPI pret. Le score de la simulation n'est pas un resultat officiel.", "Aucun resultat officiel n'a ete enregistre", "La simulation affiche un score d'entrainement. Cette verification ne valide pas le cours et ne delivre pas de certificat."],
+    de: ["Die PSA-Ubung ist bereit. Das Simulationsergebnis ist kein offizielles Kursergebnis.", "Es wurde noch kein offizielles Ergebnis erfasst", "Die Simulation zeigt ein Ubungsergebnis. Bei dieser Prufung wird kein Bestehen erfasst und kein Zertifikat ausgestellt."],
+    pt: ["A pratica de EPI esta pronta. A pontuacao da simulacao nao e um resultado oficial.", "Ainda nao foi registrado um resultado oficial", "A simulacao mostra uma pontuacao de pratica. Esta verificacao nao registra aprovacao nem emite certificado."],
+    ar: ["تم تجهيز تمرين معدات الوقاية الشخصية. درجة المحاكاة ليست نتيجة رسمية للدورة.", "لم تُسجل نتيجة رسمية بعد", "تعرض المحاكاة درجة التمرين. لا يسجل هذا التحقق اجتياز الدورة ولا يصدر شهادة."],
+    zh: ["个人防护装备练习已就绪。模拟得分不是课程的正式成绩。", "尚未记录正式成绩", "模拟显示的是练习得分。本次查询不会记录通过结果，也不会颁发证书。"],
+    ja: ["個人用保護具の練習を開始できます。シミュレーションの得点は正式な成績ではありません。", "正式な成績はまだ記録されていません", "シミュレーションに表示されるのは練習の得点です。この確認では合格の記録や証明書の発行は行いません。"],
+    hi: ["पीपीई अभ्यास तैयार है। सिमुलेशन का स्कोर कोर्स का आधिकारिक परिणाम नहीं है।", "अभी कोई आधिकारिक परिणाम दर्ज नहीं हुआ है", "सिमुलेशन अभ्यास का स्कोर दिखाता है। इस जांच से उत्तीर्ण परिणाम दर्ज नहीं होता और प्रमाणपत्र जारी नहीं होता।"],
+  };
+
   const catalogCoursePacks = {
     es: {
       label: "Formacion de seguridad VR",
@@ -762,6 +773,7 @@
   );
 
   function makePack(config, code) {
+    const [ppePractice, pendingTitle, pendingCopy] = ppePracticePacks[code];
     const nav = config.nav;
     const pricing = config.pricing;
     const auth = config.auth;
@@ -796,8 +808,8 @@
       platform: { eyebrow: platform[0], navOverview: platform[1], navWorkers: platform[2], navTraining: platform[3], navAssignedTraining: platform[4], navCertificates: platform[5], navAccount: platform[6], logout: platform[7], statusEnrolled: platform[8], statusInProgress: platform[9], statusPassed: platform[10], statusFailed: platform[11], ...(pageUi.platform || {}), ...financePacks[code] },
       workerPortal: pageUi.workerPortal,
       systemAdmin: pageUi.systemAdmin,
-      training: trainingPacks[code],
-      checkPage: checkPagePacks[code],
+      training: { ...trainingPacks[code], ppePractice },
+      checkPage: { ...checkPagePacks[code], pendingTitle, pendingCopy },
     };
   }
 

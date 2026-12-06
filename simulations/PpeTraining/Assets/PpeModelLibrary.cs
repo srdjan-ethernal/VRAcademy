@@ -1,0 +1,87 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+internal sealed class PpeModelLibrary
+{
+    private readonly Dictionary<string, GameObject> models = new Dictionary<string, GameObject>();
+    private readonly Dictionary<string, Material> finishes = new Dictionary<string, Material>();
+    private readonly Shader surface = Resources.Load<Shader>("PpeSurface");
+    private readonly Shader optics = Resources.Load<Shader>("PpeOptics");
+
+    public Transform Place(string name, Transform parent, Vector3 center, bool groundOnMat = true, float scale = 1)
+    {
+        if (!models.TryGetValue(name, out var asset))
+        {
+            asset = Resources.Load<GameObject>("PpeModels/" + name);
+            if (asset == null) throw new InvalidOperationException("Missing PPE model: " + name);
+            models.Add(name, asset);
+        }
+
+        var instance = UnityEngine.Object.Instantiate(asset, parent, false);
+        instance.name = name;
+        instance.transform.localPosition += center;
+        instance.transform.localScale *= scale;
+        var bottom = float.PositiveInfinity;
+        foreach (var renderer in instance.GetComponentsInChildren<MeshRenderer>())
+        {
+            bottom = Mathf.Min(bottom, renderer.bounds.min.y);
+            var slots = renderer.sharedMaterials;
+            for (var i = 0; i < slots.Length; i++)
+                slots[i] = Finish(slots[i] != null ? slots[i].name : "Polymer");
+            renderer.sharedMaterials = slots;
+        }
+        if (groundOnMat && !float.IsPositiveInfinity(bottom))
+            instance.transform.position += Vector3.up * (parent.TransformPoint(center + Vector3.down * 0.391f).y - bottom);
+        return instance.transform;
+    }
+
+    private Material Finish(string name)
+    {
+        if (finishes.TryGetValue(name, out var cached)) return cached;
+        var material = new Material(name == "OpticalClear" ? optics : surface) { name = name };
+        switch (name)
+        {
+            case "SafetyAmber": SetSurface(material, 245, 171, 43, 0.62f); break;
+            case "AmberEdge": SetSurface(material, 171, 103, 23, 0.29f); break;
+            case "Rubber": SetSurface(material, 42, 49, 52, 0.08f); break;
+            case "FormedTeal": SetSurface(material, 38, 95, 102, 0.45f); break;
+            case "BrushedMetal":
+                SetSurface(material, 188, 195, 200, 0.74f);
+                material.SetFloat("_Metal", 0.83f);
+                break;
+            case "BenchWood":
+                SetSurface(material, 193, 158, 123, 0.3f);
+                PpeWorkbench.UseTexture(material, "Bench", 1.13f, 0.86f, 0.33f);
+                break;
+            case "PowderCoat": SetSurface(material, 67, 76, 78, 0.24f); break;
+            case "EnamelBlue": SetSurface(material, 47, 79, 102, 0.58f); break;
+            case "StorageGray": SetSurface(material, 143, 153, 154, 0.29f); break;
+            case "SignalOrange": SetSurface(material, 211, 72, 29, 0.64f); break;
+            case "Paper": SetSurface(material, 230, 234, 221, 0.02f); break;
+            case "StressLine": SetSurface(material, 34, 48, 53, 0.0f); break;
+            case "StressLight": SetSurface(material, 228, 247, 250, 0.14f); break;
+            case "FixtureWhite": SetSurface(material, 219, 224, 214, 0.25f); break;
+            case "SignalRed": SetSurface(material, 165, 48, 38, 0.49f); break;
+            case "Headform": SetSurface(material, 190, 176, 153, 0.14f); break;
+            case "ScreenTeal":
+                SetSurface(material, 37, 82, 86, 0.45f);
+                material.SetFloat("_Emission", 0.20f);
+                break;
+            case "LightDiffuser":
+                SetSurface(material, 235, 225, 196, 0.10f);
+                material.SetFloat("_Emission", 0.58f);
+                break;
+            case "OpticalClear": material.color = new Color32(148, 205, 215, 70); break;
+            default: SetSurface(material, 26, 37, 40, 0.36f); break;
+        }
+        finishes.Add(name, material);
+        return material;
+    }
+
+    private static void SetSurface(Material material, byte r, byte g, byte b, float gloss)
+    {
+        material.color = new Color32(r, g, b, 255);
+        material.SetFloat("_Gloss", gloss);
+    }
+}

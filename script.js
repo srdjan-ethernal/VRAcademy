@@ -577,6 +577,7 @@ const translations = {
       launchHint: "Simulacija ce se otvoriti u novom tabu.",
       localTitle: "Obuka je pokrenuta lokalno",
       localCopy: "Ostanite na ovoj strani tokom trajanja obuke.",
+      ppePractice: "PPE vezba je spremna. Rezultat u simulaciji nije zvanican rezultat kursa.",
       ready: "Obuka je spremna za pokretanje.",
       missingCourse: "ID kursa nije prosledjen. Vratite se na portal i ponovo pokrenite obuku.",
       notAssigned: "Ova obuka nije pronadjena medju vasim dodeljenim kursevima.",
@@ -597,6 +598,8 @@ const translations = {
       passedCopy: "Rezultat je evidentiran i sertifikat je kreiran.",
       failedTitle: "Obuka nije polozena",
       failedCopy: "Rezultat je evidentiran bez izdavanja sertifikata.",
+      pendingTitle: "Zvanican rezultat jos nije evidentiran",
+      pendingCopy: "PPE simulacija prikazuje rezultat vezbe. Ova provera ne evidentira prolaz i ne izdaje sertifikat.",
       openCertificate: "Otvori sertifikat",
       ready: "Provera je zavrsena.",
       missingCourse: "Nedostaje ID kursa ili obuke. Vratite se na portal i pokusajte ponovo.",
@@ -1227,6 +1230,7 @@ const translations = {
       launchHint: "The simulation will open in a new tab.",
       localTitle: "Training is running locally",
       localCopy: "Stay on this page for the duration of the training.",
+      ppePractice: "PPE practice is ready. The simulation score is not an official course result.",
       ready: "Training is ready to launch.",
       missingCourse: "The course ID is missing. Return to the portal and start the training again.",
       notAssigned: "This training was not found among your assigned courses.",
@@ -1247,6 +1251,8 @@ const translations = {
       passedCopy: "The result was recorded and a certificate was created.",
       failedTitle: "Training not passed",
       failedCopy: "The result was recorded without issuing a certificate.",
+      pendingTitle: "No official result has been recorded",
+      pendingCopy: "The PPE simulation displays a practice score. This check does not record a pass or issue a certificate.",
       openCertificate: "Open certificate",
       ready: "The check is complete.",
       missingCourse: "The course or training ID is missing. Return to the portal and try again.",
@@ -3672,13 +3678,18 @@ function findCourseForRecord(courses, courseId) {
   return courses.find((course) => String(getField(course, "id")) === String(courseId));
 }
 
+function getCourseCode(course) {
+  return String(getField(course, "code") || "").trim().toLowerCase();
+}
+
 function getUnityBuildPath(course) {
-  const courseCode = String(getField(course, "code") || "").trim().toLowerCase();
-  switch (courseCode) {
+  switch (getCourseCode(course)) {
     case "fire-protection":
       return "unity/index.html";
     case "radioactive-materials":
       return "unity/radioactive-materials/index.html";
+    case "personal-protective-equipment":
+      return "unity/ppe/index.html";
     default:
       return "unity/cpr/index.html";
   }
@@ -3853,9 +3864,11 @@ async function loadTrainingPage(language) {
 
   const title = getCourseTitle(course, language) || dictionary.title;
   const examId = getExamId(enrollment);
+  const isPpe = getCourseCode(course) === "personal-protective-equipment";
 
   trainingPageTitle.textContent = title;
   trainingPageCopy.textContent = getCourseDescription(course, language) || dictionary.copy;
+  trainingContent.classList.toggle("is-ppe-training", isPpe);
   if (trainingUnityFrame) {
     const unityParams = new URLSearchParams({
       ExamId: examId,
@@ -3876,7 +3889,7 @@ async function loadTrainingPage(language) {
   trainingStatus.textContent = getEnrollmentStatusLabel(getField(enrollment, "status"), language);
   trainingDueDate.textContent = formatShortDate(getField(enrollment, "dueAt"), language);
   trainingContent.hidden = false;
-  trainingMessage.textContent = dictionary.localTitle;
+  trainingMessage.textContent = isPpe ? dictionary.ppePractice : dictionary.localTitle;
 }
 
 function renderCheckPage(language) {
@@ -3889,6 +3902,9 @@ function renderCheckPage(language) {
   const title = getCourseTitle(course, language) || dictionary.title;
   const normalizedStatus = String(getField(enrollment, "status") || "").toLowerCase();
   const passed = normalizedStatus === "passed";
+  const ppePending = getCourseCode(course) === "personal-protective-equipment"
+    && !passed && normalizedStatus !== "failed";
+  const canShowCertificate = Boolean(certificate) && !ppePending;
   const score = getField(enrollment, "score");
 
   checkPageTitle.textContent = title;
@@ -3901,12 +3917,14 @@ function renderCheckPage(language) {
   checkExamId.textContent = getExamId(enrollment);
   checkStatus.textContent = getEnrollmentStatusLabel(getField(enrollment, "status"), language);
   checkScore.textContent = score == null ? "-" : `${score}%`;
-  checkResult.classList.toggle("is-failed", !passed);
-  checkResultTitle.textContent = passed ? dictionary.passedTitle : dictionary.failedTitle;
-  checkResultCopy.textContent = passed ? dictionary.passedCopy : dictionary.failedCopy;
-  checkCertificateLink.hidden = !certificate;
+  checkResult.classList.toggle("is-failed", !passed && !ppePending);
+  checkResult.classList.toggle("is-pending", ppePending);
+  checkResult.querySelector("[data-check-result-mark]").textContent = ppePending ? "..." : passed ? "OK" : "!";
+  checkResultTitle.textContent = ppePending ? dictionary.pendingTitle : passed ? dictionary.passedTitle : dictionary.failedTitle;
+  checkResultCopy.textContent = ppePending ? dictionary.pendingCopy : passed ? dictionary.passedCopy : dictionary.failedCopy;
+  checkCertificateLink.hidden = !canShowCertificate;
 
-  if (certificate) {
+  if (canShowCertificate) {
     checkCertificateLink.href = getCertificateDisplayUrl(certificate, getWorkerName(worker), title);
     checkCertificateLink.textContent = dictionary.openCertificate;
   } else {
@@ -3975,7 +3993,8 @@ async function loadCheckPage(language) {
       (item) => String(getField(item, "courseId")) === String(courseId),
     );
 
-    if (String(getField(enrollment, "status") || "").toLowerCase() === "inprogress") {
+    if (getCourseCode(course) !== "personal-protective-equipment" &&
+        String(getField(enrollment, "status") || "").toLowerCase() === "inprogress") {
       const completionResult = await apiRequest(
         `/api/worker-portal/enrollments/${encodeURIComponent(enrollmentId)}/complete`,
         {

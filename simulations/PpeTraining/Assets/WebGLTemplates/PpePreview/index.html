@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="vr-academy-icon.svg" type="image/svg+xml">
+  <title>VR Academy PPE</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #122026; color: #ecf6f2; font-family: system-ui, sans-serif; }
+    #unity-container { position: relative; width: 100%; height: 100vh; height: 100dvh; min-height: 530px; }
+    #unity-canvas { display: block; width: 100%; height: 100%; background: #122026; }
+    #unity-loading-bar { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 16px; background: #f4f8f6; color: #172c30; }
+    #unity-loading-title { margin: 0; font-size: 16px; font-weight: 650; }
+    #unity-progress { width: min(230px, 75vw); accent-color: #7ce5c1; }
+    #unity-warning { position: absolute; inset: auto 0 0; margin: 0; padding: 14px 20px; background: #ffc28a; color: #122026; }
+  </style>
+</head>
+<body>
+  <main id="unity-container">
+    <canvas id="unity-canvas" width="960" height="600" tabindex="0" aria-label="Personal Protective Equipment"></canvas>
+    <div id="unity-loading-bar">
+      <p id="unity-loading-title">Preparing workshop B-04</p>
+      <progress id="unity-progress" max="1" value="0" aria-label="Loading Personal Protective Equipment"></progress>
+    </div>
+    <p id="unity-warning" role="alert" hidden></p>
+  </main>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const trainingContext = Object.freeze({
+      examId: params.get("ExamId") || params.get("examId") || "",
+      courseId: params.get("CourseId") || params.get("courseId") || "",
+      enrollmentId: params.get("EnrollmentId") || params.get("enrollmentId") || "",
+      language: params.get("Language") || params.get("language") || "en",
+    });
+    window.vrAcademyTrainingContext = trainingContext;
+    window.vrAcademyUnityReady = false;
+    const serbian = trainingContext.language.toLowerCase() === "sr";
+    document.documentElement.lang = serbian ? "sr-Latn" : "en";
+    const canvas = document.querySelector("#unity-canvas");
+    const loading = document.querySelector("#unity-loading-bar");
+    const progress = document.querySelector("#unity-progress");
+    const warning = document.querySelector("#unity-warning");
+    const build = "Build/";
+    if (serbian) {
+      document.querySelector("#unity-loading-title").textContent = "Priprema radionice B-04";
+      canvas.setAttribute("aria-label", "Licna zastitna oprema");
+      progress.setAttribute("aria-label", "Ucitavanje obuke");
+    }
+
+    function showWarning(message) {
+      warning.textContent = message;
+      warning.hidden = false;
+    }
+
+    const script = document.createElement("script");
+    script.src = build + "{{{ LOADER_FILENAME }}}";
+    script.onload = () => {
+      createUnityInstance(canvas, {
+        arguments: Object.entries(trainingContext)
+          .filter(([, value]) => value)
+          .map(([key, value]) => `--${key}=${value}`),
+        dataUrl: build + "{{{ DATA_FILENAME }}}",
+        frameworkUrl: build + "{{{ FRAMEWORK_FILENAME }}}",
+        codeUrl: build + "{{{ CODE_FILENAME }}}",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "VR Academy",
+        productName: "VR Academy PPE",
+        productVersion: "{{{ PRODUCT_VERSION }}}",
+        devicePixelRatio: 1,
+        showBanner: showWarning,
+      }, value => { progress.value = value; }).then((instance) => {
+        loading.style.display = "none";
+        window.vrAcademyUnityInstance = instance;
+        window.vrAcademyUnityReady = true;
+        if (window.parent !== window) {
+          window.parent.postMessage({ type: "vr-academy-unity-ready", examId: trainingContext.examId }, location.origin);
+        }
+      }).catch(showWarning);
+    };
+    script.onerror = () => showWarning(serbian ? "Ucitavanje obuke nije uspelo." : "The training could not be loaded.");
+    document.body.append(script);
+  </script>
+</body>
+</html>

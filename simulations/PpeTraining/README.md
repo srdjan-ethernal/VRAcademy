@@ -1,0 +1,63 @@
+# VR Academy: Personal Protective Equipment
+
+A self-contained Unity 6 practice project for the existing catalog course
+`personal-protective-equipment`. The workshop is generated in Unity, and its
+equipment and fixtures are authored in Blender 5.3. The web build uses bundled
+assets and needs no remote services.
+
+## Run and build
+
+1. Activate an editor license in Unity Hub and open this folder with Unity
+   `6000.5.1f1` and the Web Build Support module.
+2. Open `Assets/PpeWorkshop.unity` and press Play to run the training. The
+   language toggle is available throughout the exercise; the web player also
+   accepts `?Language=sr`.
+3. Run **VR Academy > Build PPE browser preview** to export to `Builds/PpeWeb`.
+   Serve that directory over HTTP or HTTPS rather than opening its HTML as a file.
+4. Run **VR Academy > Build PPE for portal** to export Brotli files with
+   content-addressed names to `Builds/PpePortalWeb`. The portal serves the
+   generated `index.html`, icon and `Build/` under `unity/ppe/`.
+
+Run the assessment logic checks without Unity:
+
+```text
+dotnet run --project simulations/PpeTraining/Tests/PpeLessonChecks.csproj
+```
+
+Regenerate the Unity meshes and optional editable Blender masters from this
+project folder:
+
+```text
+blender --background --factory-startup --python-exit-code 2 --python Tools/build_ppe_models.py -- Assets/Resources/PpeModels Builds/ModelSources
+blender --background --factory-startup --python-exit-code 2 --python Tools/build_ppe_workshop.py -- Assets/Resources/PpeModels
+blender --background --factory-startup --python-exit-code 2 --python Tools/build_ppe_furnishings.py -- Assets/Resources/PpeModels
+```
+
+## Content and limits
+
+Five permanently stocked stations in workshop B-04 cover task assessment, collecting the correct
+combination of equipment, close inspection of a defective lens, an entry check,
+and equipment return. Select the 3D objects or use the matching controls. Drag
+on the scene to look around; in the lens close-up, dragging turns the goggles.
+The task panel can be collapsed without changing the current task. Each
+decision gives feedback in English and Serbian, and the result shows a
+breakdown by station. The room overview does not alter station progress. The
+pass mark is 80% (four correct decisions out of five).
+The design is informed by
+[OSHA's PPE training topics](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.132)
+and is not a claim of compliance in any jurisdiction. Employers must adapt the
+course to their actual equipment, risk assessment and required practical training.
+
+The floor, wall and worktop use bundled 1K CC0 color, normal and roughness maps
+from Poly Haven:
+[Concrete Floor Worn 001](https://polyhaven.com/a/concrete_floor_worn_001),
+[Plaster Grey 04](https://polyhaven.com/a/plaster_grey_04), and
+[Plywood](https://polyhaven.com/a/plywood). The filtered environment reflection
+uses [Industrial Workshop Foundry](https://polyhaven.com/a/industrial_workshop_foundry),
+also CC0. No textures are fetched at runtime.
+
+The portal starts the assigned course with its exam ID, enrollment ID and
+language, but this release is practice only. The worker's **Check** page reads
+the existing status without auto-passing this course. The worker completion
+endpoint does not accept practice scores for PPE. Official assessment and headset
+controls are separate from this browser release.

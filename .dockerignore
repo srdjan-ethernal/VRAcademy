@@ -9,6 +9,7 @@ VRSimulator-site.zip
 .server.out.log
 .agents
 outputs
+simulations
 _docx_render_aid4sme
 build_aid4sme_proposal_docx.py
 deploy/**/.env
