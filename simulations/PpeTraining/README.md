@@ -18,6 +18,12 @@ assets and needs no remote services.
    content-addressed names to `Builds/PpePortalWeb`. The portal serves the
    generated `index.html`, icon and `Build/` under `unity/ppe/`.
 
+The portal build also includes Unity's Brotli decompression fallback for static
+hosts such as GitHub Pages. The export retains the existing `.br` URLs so
+Hetzner and Azure can still supply native encoding and WASM headers. To test
+both serving modes, run `Tests/room-player.cjs <local-player-url>` with Node
+and Playwright; set `PPE_RAW_BUILD` to the portal player's `Build` directory.
+
 Run the assessment logic checks without Unity:
 
 ```text

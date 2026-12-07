@@ -84,13 +84,13 @@
     }
 
     const script = document.createElement("script");
-    script.src = build + "0c9ecb6e03a199cf8199c1ca86edeb9d.loader.js";
+    script.src = build + "8d7a1d7a3ee63c8400618dd733364347.loader.js";
     script.onload = () => {
       createUnityInstance(canvas, {
         arguments: Object.entries(trainingContext)
           .filter(([, value]) => value)
           .map(([key, value]) => `--${key}=${value}`),
-        dataUrl: build + "ac559dc73ba2d4056f9f2935ea6a62a4.data.br",
+        dataUrl: build + "01ba85c60777eae58ab4d0790b4b9572.data.br",
         frameworkUrl: build + "0d3d43b70f6f61c230670e0270952758.framework.js.br",
         codeUrl: build + "cf96d2a4c3429083b4a115c914a3cd0e.wasm.br",
         streamingAssetsUrl: "StreamingAssets",

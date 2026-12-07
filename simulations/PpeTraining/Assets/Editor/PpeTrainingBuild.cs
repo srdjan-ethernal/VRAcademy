@@ -35,7 +35,7 @@ public static class PpeTrainingBuild
         // The browser preview generates props and IMGUI controls at runtime.
         PlayerSettings.stripEngineCode = false;
         PlayerSettings.WebGL.compressionFormat = forPortal ? WebGLCompressionFormat.Brotli : WebGLCompressionFormat.Disabled;
-        PlayerSettings.WebGL.decompressionFallback = false;
+        PlayerSettings.WebGL.decompressionFallback = forPortal;
         PlayerSettings.WebGL.nameFilesAsHashes = forPortal;
         PlayerSettings.WebGL.template = "PROJECT:PpePreview";
         PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.WebGL, false);
@@ -49,5 +49,26 @@ public static class PpeTrainingBuild
         });
         if (report.summary.result != BuildResult.Succeeded)
             throw new InvalidOperationException("PPE Web build: " + report.summary.result);
+        if (forPortal) KeepBrotliRoutes(output);
+    }
+
+    // Keep the existing ASP.NET MIME/encoding rules. Unity's fallback detects the
+    // payload marker, not the suffix, when a static host omits Content-Encoding.
+    private static void KeepBrotliRoutes(string output)
+    {
+        var index = Path.Combine(output, "index.html");
+        var html = File.ReadAllText(index);
+        var build = Path.Combine(output, "Build");
+        foreach (var type in new[] { "data", "framework.js", "wasm" })
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(html,
+                @"[0-9a-f]{32}\." + System.Text.RegularExpressions.Regex.Escape(type) + @"\.unityweb");
+            if (!match.Success) throw new InvalidOperationException("Missing compressed PPE asset: " + type);
+            var name = Path.ChangeExtension(match.Value, ".br");
+            File.Copy(Path.Combine(build, match.Value), Path.Combine(build, name), true);
+            File.Delete(Path.Combine(build, match.Value));
+            html = html.Replace(match.Value, name);
+        }
+        File.WriteAllText(index, html);
     }
 }

@@ -12,6 +12,17 @@ async function run(browser, index) {
   const mobile = index === 1;
   const page = await browser.newPage(mobile ? devices["Pixel 7"] : {viewport: {width: 1200, height: 800}});
   const picks = [], errors = [];
+  const rawBuild = process.env.PPE_RAW_BUILD;
+  const rawResponses = new Set();
+  if (rawBuild && index > 0) {
+    // Reproduce a plain static host: Brotli bytes, no Content-Encoding or WASM MIME.
+    await page.route("**/Build/*.br", route => {
+      const name=path.posix.basename(new URL(route.request().url()).pathname);
+      assert.match(name,/^[a-f0-9]{32}\.(framework\.js|data|wasm)\.br$/);
+      rawResponses.add(name);
+      return route.fulfill({path:path.join(rawBuild,name),contentType:"application/octet-stream"});
+    });
+  }
   page.on("console", m => {
     const match = m.text().match(/PPE room: (Foundry|Precision|Fieldworks)/);
     if (match) picks.push(match[1]);
@@ -97,6 +108,7 @@ async function run(browser, index) {
   }
   await shot("result");
   assert.equal(picks.length,pickCount,"room unchanged across five stations");
+  if (rawBuild && index > 0) assert.equal(rawResponses.size,3,"all three raw Brotli payloads played");
   await tap(inset+82,477);
   await menu.waitFor({state:"visible"});
   assert.deepEqual(errors,[]);
