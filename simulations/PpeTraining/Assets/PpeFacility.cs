@@ -15,7 +15,6 @@ internal sealed partial class PpeWorkbench
     private static readonly Color32 Signal = new Color32(157, 51, 41, 255);
     private static readonly string[] RoomSigns = { "01  BRIEFING", "02  EQUIPMENT", "03  INSPECTION", "04  ENTRY CHECK", "05  RETURN" };
     private static readonly string[] RoomSignsSr = { "01  PRIPREMA", "02  OPREMA", "03  PREGLED", "04  ULAZ", "05  POVRAT" };
-    private static readonly string[] Furnishings = { "BriefingDesk", "IssueCounter", "RepairBench", "CheckCounter", "ReturnCounter" };
     private readonly List<(TextMesh Label, string English, string Serbian)> roomLabels =
         new List<(TextMesh Label, string English, string Serbian)>();
     private const float Worktop = 0.94f;
@@ -24,7 +23,7 @@ internal sealed partial class PpeWorkbench
 
     private Transform[] BuildRoom()
     {
-        var hall = new GameObject("Workshop B-04").transform;
+        hall = new GameObject(room + " B-04").transform;
         var yard = new GameObject("Service yard").transform;
         yard.SetParent(hall, false);
         Box(yard, new Vector3(0, -0.23f, 11), new Vector3(52, 0.4f, 23), Concrete);
@@ -67,6 +66,7 @@ internal sealed partial class PpeWorkbench
         }
 
         var windows = new Material(Resources.Load<Shader>("PpeOptics")) { color = new Color32(192, 213, 222, 35) };
+        owned.Add(windows);
         for (var i = -5; i <= 5; i++)
         {
             var x = i * 2.06f;
@@ -110,9 +110,9 @@ internal sealed partial class PpeWorkbench
             bay.SetParent(hall, false);
             bay.localPosition = ZonePosition(i);
             bays[i] = bay;
-            equipment.Place(Furnishings[i], bay, Vector3.zero, groundOnMat: false);
+            equipment.Place("Bench", bay, Vector3.zero, groundOnMat: false);
             BuildBayBackdrop(bay, i);
-            MakeSign(bay, new Vector3(i == 0 ? .33f : 0, 2.144f, 3.867f), RoomSigns[i],
+            MakeSign(bay, new Vector3(i == 0 ? .33f : 0, i == 1 ? 2.49f : 2.144f, i == 1 ? 3.04f : 3.867f), RoomSigns[i],
                 0.057f, Mat, 1.34f, 0.16f, RoomSignsSr[i]);
             AddOutlet(bay, i % 2 == 0 ? 1.53f : -1.67f);
         }
@@ -161,11 +161,9 @@ internal sealed partial class PpeWorkbench
                 BuildOffice(bay);
                 break;
             case 1:
-                equipment.Place("LockerBank", bay, new Vector3(-.53f, 0, 3.32f), groundOnMat: false);
-                Put(bay, "RealRack", new Vector3(1.43f, 0, 3.34f), 180, .97f);
+                equipment.Place("WallFittings", bay, new Vector3(0, 0, 3.69f), groundOnMat: false);
                 Put(bay, "RealCart", new Vector3(-1.24f, 0, 1.32f), 160, .77f);
                 Put(bay, "RealGloves", new Vector3(1.36f, Worktop, .26f), -22);
-                Put(bay, "Helmet", new Vector3(1.46f, 1.909f, 3.32f), -19, .207f);
                 break;
             case 2:
                 Rack(bay, -.47f, 3.49f, Signal);

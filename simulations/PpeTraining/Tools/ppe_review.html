@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="sr-Latn">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VR Academy | PPE studije</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f3;color:#171e21;font:16px/1.45 system-ui,sans-serif}
+main{max-width:1344px;margin:auto;padding:22px 28px 36px}header,nav,.caption,.views{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{justify-content:space-between;padding-bottom:14px;border-bottom:1px solid #b6c0bd}header strong{font-size:20px}header span,small{color:#495451}
+h1{font-size:30px;line-height:1.14;margin:22px 0 12px}.toolbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}nav,.views{gap:3px}
+button{font:inherit;border:1px solid #bbc3be;background:#fff;color:#263934;border-radius:3px;padding:7px 13px;cursor:pointer}
+button[aria-pressed=true]{background:#194c40;color:#fff;border-color:#194c40}button:focus-visible,a:focus-visible{outline:3px solid #bc640a;outline-offset:2px}
+figure{margin:16px 0 0}figure img{display:block;width:100%;max-height:74vh;object-fit:contain;background:#e5e8e4;aspect-ratio:16/10}
+.caption{justify-content:space-between;margin:10px 0;color:#394642}.caption a{color:#145540}footer{margin-top:18px;border-top:1px solid #bac3bf;padding-top:12px}
+.comparison{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.comparison button{padding:0;overflow:hidden;text-align:left}.comparison img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}.comparison span{display:block;padding:9px 12px}
+[hidden]{display:none!important}
+@media(max-width:600px){main{padding:15px 12px}button{font-size:14px;padding:7px 9px}.caption{align-items:start}h1{font-size:24px}}
+@media(max-width:750px){.comparison{grid-template-columns:1fr}}
+</style>
+<main>
+<header><strong>VR Academy</strong><span>PPE &nbsp;/&nbsp; B-04</span></header>
+<h1>Tri studije prostora i opreme</h1>
+<div class="toolbar">
+<nav aria-label="Varijanta"><button data-id="all" aria-pressed="true">Sve tri</button><button data-id="A" aria-pressed="false">A · Radionica</button><button data-id="B" aria-pressed="false">B · Laboratorija</button><button data-id="C" aria-pressed="false">C · Servisni depo</button></nav>
+<div class="views" role="group" aria-label="Kadar"><button data-view="room" aria-pressed="true">Prostor</button><button data-view="kit" aria-pressed="false">Oprema izbliza</button><button data-view="office" aria-pressed="false">Kancelarija</button></div>
+</div>
+<section class="comparison" aria-label="Uporedni pregled"></section>
+<figure hidden><a id="full" href="A-room.jpg"><img id="photo" src="A-room.jpg" alt="Industrijska radionica, pogled na prostor"></a>
+<figcaption class="caption"><span id="desc" aria-live="polite">A · Industrijska radionica</span><a id="master" href="A-Foundry.blend">Blender scena (.blend)</a></figcaption></figure>
+<footer><small>Studije dizajna za izbor izgleda obuke. Renderi nisu snimci iz pregledača.</small></footer>
+</main>
+<script>
+const designs={A:["Industrijska radionica","Foundry"],B:["Precizna laboratorija","Precision"],C:["Servisni depo","Fieldworks"]};
+let id="all",view="room";
+const grid=document.querySelector(".comparison");
+for(const [key,[name]] of Object.entries(designs)){
+ const b=document.createElement("button"),img=document.createElement("img"),caption=document.createElement("span");
+ b.type="button";img.alt="";caption.textContent=key+" · "+name;img.dataset.key=key;
+ b.append(img,caption);grid.append(b);b.onclick=()=>{id=key;update()};
+}
+function update(){
+ const all=id==="all";grid.hidden=!all;document.querySelector("figure").hidden=all;
+ grid.querySelectorAll("img").forEach(img=>img.src=img.dataset.key+"-"+view+".jpg");
+ if(!all){
+ const [name,file]=designs[id],src=id+"-"+view+".jpg",shot={room:"pogled na prostor",kit:"oprema izbliza",office:"kancelarija"}[view];
+ document.querySelector("#photo").src=src;document.querySelector("#photo").alt=name+", "+shot;
+ document.querySelector("#full").href=src;document.querySelector("#master").href=id+"-"+file+".blend";
+ document.querySelector("#desc").textContent=id+" · "+name+" / "+shot;
+ }
+ document.querySelectorAll("[data-id]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.id===id)));
+ document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.view===view)));
+}
+document.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{id=b.dataset.id;update()});
+document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{view=b.dataset.view;update()});
+update();
+</script>
+</html>

@@ -18,6 +18,8 @@ public sealed class PpeTraining : MonoBehaviour
 
     private PpeAttempt attempt = new PpeAttempt();
     private PpeWorkbench workbench;
+    private PpeRoom room;
+    private bool roomPicker;
     private Camera view;
     private bool serbian;
     private int choices;
@@ -69,11 +71,51 @@ public sealed class PpeTraining : MonoBehaviour
         key.transform.rotation = Quaternion.LookRotation(new Vector3(-0.44f, -0.74f, -0.48f));
         RenderSettings.sun = key;
         QualitySettings.shadowDistance = 24;
-        workbench = new PpeWorkbench();
+        view.aspect = (float)Screen.width / Mathf.Max(Screen.height, 1);
+        SelectRoom(PpeRooms.OnLoad(Application.absoluteURL));
+        SyncRoomControl();
+        UpdateCamera(1);
+    }
+
+    private void SelectRoom(PpeRoom next)
+    {
+        roomPicker = false;
+        if (workbench != null && room == next) return;
+        workbench?.Dispose();
+        room = next;
+        RenderSettings.sun.color = room.Tint(new Color32(255,239,215,255),
+            new Color32(232,246,255,255), new Color32(255,230,201,255));
+        workbench = new PpeWorkbench(room);
         workbench.SetLanguage(serbian);
         workbench.Show(attempt.StepIndex);
-        view.aspect = (float)Screen.width / Mathf.Max(Screen.height, 1);
-        UpdateCamera(1);
+        hovered = -1;
+        Debug.Log("PPE room: " + room);
+    }
+
+    private bool CanChooseRoom => attempt.StepIndex == 0 && !attempt.Answer.HasValue && !attempt.Finished;
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+    [System.Runtime.InteropServices.DllImport("__Internal")]
+    private static extern void PpeRoomState(int selected, int editable, int sr);
+#endif
+    private void SyncRoomControl()
+    {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        PpeRoomState((int)room, CanChooseRoom ? 1 : 0, serbian ? 1 : 0);
+#endif
+    }
+
+    [UnityEngine.Scripting.Preserve]
+    public void ChooseRoom(string value)
+    {
+        if (!CanChooseRoom) return;
+        foreach (var option in PpeRooms.All)
+            if (value == option.ToString())
+            {
+                SelectRoom(option);
+                break;
+            }
+        SyncRoomControl();
     }
 
     private string Say(string english, string sr) => serbian ? sr : english;
@@ -129,19 +171,31 @@ public sealed class PpeTraining : MonoBehaviour
         bool compact = width < 630 && height > 510;
         var step = attempt.Current;
         string heading = step == null ? Say("Assessment complete", "Provera je zavrsena") : overview
-            ? Say("Workshop B-04", "Radionica B-04") : Say(step.Title, step.SerbianTitle);
+            ? room.Label(serbian) : Say(step.Title, step.SerbianTitle);
         var textWidth = width - inset * 2;
         upperBand = attempt.Finished ? 88 : 63;
         lowerBand = attempt.Finished ? 0 : overview ? 66 : compact ? 226 : 119;
 
         Paint(new Rect(0, 0, width, upperBand), attempt.Finished ? Background : TopTint);
         Paint(new Rect(0, upperBand - 1, width, 1), Divider);
-        GUI.Label(new Rect(inset, 12, width - 186, 24), width < 400 ? "VR ACADEMY / PPE" : "VR ACADEMY  /  PPE  /  B-04",
-            attempt.Finished ? smallStyle : hudStyle);
+        var roomRect = new Rect(inset, 10, Mathf.Min(262, textWidth - 170), 33);
+        var canChooseRoom = CanChooseRoom;
+        if (canChooseRoom)
+        {
+#if !UNITY_WEBGL || UNITY_EDITOR
+            if (DrawButton(roomRect, (width >= 540 ? Say("Room: ", "Prostor: ") : "") + room.Label(serbian) + "  +"))
+            {
+                roomPicker = !roomPicker;
+                sceneDragging = false;
+            }
+#endif
+        }
+        else GUI.Label(roomRect, width < 500 ? "PPE / B-04" : "B-04  /  " + room.Label(serbian), attempt.Finished ? smallStyle : hudStyle);
         if (!attempt.Finished && DrawButton(new Rect(width - inset - 158, 12, 90, 28),
             overview ? Say("Station", "Stanica") : Say("Workshop", "Radionica")))
         {
             overview = !overview;
+            roomPicker = false;
             inspecting = false;
             look = Vector2.zero;
         }
@@ -149,9 +203,26 @@ public sealed class PpeTraining : MonoBehaviour
         {
             serbian = !serbian;
             workbench.SetLanguage(serbian);
+            SyncRoomControl();
         }
 
         DrawProgress(inset, upperBand - 7, textWidth);
+
+        if (roomPicker && canChooseRoom)
+        {
+            var w = Mathf.Min(322, textWidth);
+            Paint(new Rect(inset, upperBand + 6, w, 192), Panel);
+            GUI.Label(new Rect(inset + 12, upperBand + 14, w - 24, 26),
+                Say("Training environment", "Prostor za obuku"), smallStyle);
+            for (var i = 0; i < PpeRooms.All.Length; i++)
+            {
+                var choice = PpeRooms.All[i];
+                if (DrawButton(new Rect(inset + 10, upperBand + 47 + i * 48, w - 20, 40),
+                    ((char)('A' + i)) + "  /  " + choice.Label(serbian), primary: choice == room))
+                    SelectRoom(choice);
+            }
+            return;
+        }
 
         if (attempt.Finished)
         {
@@ -236,6 +307,7 @@ public sealed class PpeTraining : MonoBehaviour
         {
             hovered = -1;
             if (choices == step.CorrectMask) reviewedStations |= 1 << attempt.StepIndex;
+            SyncRoomControl();
         }
     }
 
@@ -364,6 +436,8 @@ public sealed class PpeTraining : MonoBehaviour
         {
             attempt = new PpeAttempt();
             reviewedStations = 0;
+            SelectRoom(PpeRooms.OnLoad(Application.absoluteURL));
+            SyncRoomControl();
             workbench.Show(attempt.StepIndex);
             UpdateCamera(1);
         }

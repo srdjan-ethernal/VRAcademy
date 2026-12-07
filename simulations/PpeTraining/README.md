@@ -77,6 +77,42 @@ with the downloaded 1K glTF source directory and `Assets/Resources` as
 arguments. The imported meshes and maps are bundled, so this step is not
 needed to build the course.
 
+## Training environments
+
+The browser course picks **A / Foundry** (industrial workshop), **B / Precision**
+(materials lab), or **C / Fieldworks** (service depot) at random on each load.
+The upper-left room button allows an optional change before confirming the
+first answer. All five stations keep the same environment. Practice again
+starts a new attempt. Scoring, portal identifiers and language are independent
+of this choice. For a reproducible preview add `?Room=Foundry`,
+`?Room=Precision` or `?Room=Fieldworks` to the Unity player's URL.
+
+Each room uses equipment, workbenches, wall fittings and office details from
+its approved Blender scene; the larger five-station layout and interactive
+targets are shared. Runtime meshes are bundled in `Assets/Resources/PpeRooms`;
+Blender is not required to play or build the Unity course.
+
+To regenerate the comparison with Blender 5.3, run the following from this
+project directory in PowerShell (use your Blender executable in place of
+`blender` when it is not on PATH):
+
+```powershell
+foreach ($design in 'A','B','C') {
+    blender --background --factory-startup --python-exit-code 2 --python Tools/render_ppe_review.py -- $design Builds/DesignReview
+    if ($LASTEXITCODE -ne 0) { break }
+}
+```
+
+Open `Builds/DesignReview/index.html` directly to compare all three rooms or
+switch to the equipment close-ups and dispatch office. Each single-design view links to the
+full-resolution image and the Blender scene with its textures packed inside.
+These offline renders are art references, not Unity screenshots. To regenerate
+the runtime meshes from the editable scenes before a Unity build:
+
+```text
+blender -b --factory-startup --python-exit-code 2 -P Tools/export_ppe_rooms.py -- Builds/DesignReview Assets/Resources/PpeRooms
+```
+
 The portal starts the assigned course with its exam ID, enrollment ID and
 language, but this release is practice only. The worker's **Check** page reads
 the existing status without auto-passing this course. The worker completion

@@ -9,12 +9,24 @@ internal sealed class PpeModelLibrary
     private readonly Shader surface = Resources.Load<Shader>("PpeSurface");
     private readonly Shader optics = Resources.Load<Shader>("PpeOptics");
     private readonly PpeUvMaterials photographed = new PpeUvMaterials();
+    private readonly PpeRoom room;
+
+    public PpeModelLibrary(PpeRoom room) => this.room = room;
+
+    private static bool IsRoomModel(string name) => name is "Helmet" or "Goggles" or "GogglesDamaged"
+        or "Earmuffs" or "SafetyGlasses" or "ToolCase" or "Clipboard" or "Bench" or "WallFittings"
+        or "OfficeBoard" or "DeskAccents";
+
+    public void Dispose()
+    {
+        foreach (var mat in finishes.Values) UnityEngine.Object.Destroy(mat);
+    }
 
     public Transform Place(string name, Transform parent, Vector3 center, bool groundOnMat = true, float scale = 1)
     {
         if (!models.TryGetValue(name, out var asset))
         {
-            asset = Resources.Load<GameObject>("PpeModels/" + name);
+            asset = Resources.Load<GameObject>((IsRoomModel(name) ? "PpeRooms/" + room + "/" : "PpeModels/") + name);
             if (asset == null) throw new InvalidOperationException("Missing PPE model: " + name);
             models.Add(name, asset);
         }
@@ -66,7 +78,7 @@ internal sealed class PpeModelLibrary
                 break;
             case "BenchWood":
                 SetSurface(material, 193, 158, 123, 0.3f);
-                PpeWorkbench.UseTexture(material, "Bench", 1.13f, 0.86f, 0.33f);
+                if (room == PpeRoom.Foundry) PpeWorkbench.UseTexture(material, "Bench", 1.13f, 0.86f, 0.33f);
                 break;
             case "PowderCoat": SetSurface(material, 67, 76, 78, 0.24f); break;
             case "EnamelBlue": SetSurface(material, 47, 79, 102, 0.58f); break;
@@ -89,6 +101,11 @@ internal sealed class PpeModelLibrary
             case "OpticalClear": material.color = new Color32(190, 206, 210, 37); break;
             default: SetSurface(material, 26, 37, 40, 0.36f); break;
         }
+        if (name == "SafetyAmber") material.color = room.Tint(new Color32(242,171,56,255), new Color32(237,240,233,255), new Color32(230,81,45,255));
+        if (name == "AmberEdge") material.color = room.Tint(new Color32(185,120,41,255), new Color32(175,184,184,255), new Color32(162,53,32,255));
+        if (name == "EnamelBlue" || name == "FormedTeal") material.color = room.Tint(new Color32(65,100,85,255), new Color32(72,145,170,255), new Color32(85,96,68,255));
+        if (name == "SignalOrange") material.color = room.Tint(new Color32(204,94,43,255), new Color32(100,169,195,255), new Color32(226,177,53,255));
+        if (name == "BenchWood" && room != PpeRoom.Foundry) material.color = room == PpeRoom.Precision ? new Color32(211,226,230,255) : new Color32(67,76,65,255);
         finishes.Add(name, material);
         return material;
     }

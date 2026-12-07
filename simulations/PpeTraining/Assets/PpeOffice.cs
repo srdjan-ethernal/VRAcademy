@@ -26,7 +26,8 @@ internal sealed partial class PpeWorkbench
         Put(office, "RealClock", new Vector3(-1.98f, 1.36f, 3.85f));
         Put(office, "RealNotebook", new Vector3(-1.43f, .952f, .22f), -7, .56f);
 
-        AddOfficeWallBoard(office);
+        equipment.Place("OfficeBoard", office, new Vector3(.25f, 0, 3.67f), groundOnMat: false);
+        equipment.Place("DeskAccents", office, new Vector3(-.45f, .813f, 2.68f), groundOnMat: false);
         for (var i = 0; i < 10; i++)
             Box(office, new Vector3(-1.95f, 2.34f + i * .066f, 3.765f), new Vector3(1.45f, .012f, .09f), CeilingTile)
                 .transform.localRotation = Quaternion.Euler(22, 0, 0);
@@ -50,6 +51,7 @@ internal sealed partial class PpeWorkbench
     {
         const float edge = 1.785f;
         var glazing = new Material(Resources.Load<Shader>("PpeOptics")) { color = new Color32(201, 218, 223, 32) };
+        owned.Add(glazing);
         Box(office, new Vector3(edge, .336f, 1.41f), new Vector3(.105f, .672f, 4.73f), OfficePaint);
         for (var i = 0; i < 4; i++)
         {

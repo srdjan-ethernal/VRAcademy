@@ -15,19 +15,26 @@ internal sealed partial class PpeWorkbench
     private int stationIndex;
     private readonly Dictionary<Color32, Material> materials = new Dictionary<Color32, Material>();
     private readonly Shader shader = Resources.Load<Shader>("PpeSurface");
-    private readonly PpeModelLibrary equipment = new PpeModelLibrary();
+    private readonly PpeModelLibrary equipment;
+    private readonly PpeRoom room;
+    private Transform hall;
+    private readonly List<Object> owned = new List<Object>();
     private readonly Dictionary<PrimitiveType, Mesh> primitives = new Dictionary<PrimitiveType, Mesh>();
     public Vector3 Zone => ZonePosition(stationIndex);
     public Vector3 LensFocus => Zone + RestPosition(stationIndex, 0) + new Vector3(0, .04f, -.09f);
 
-    public PpeWorkbench()
+    public PpeWorkbench(PpeRoom room)
     {
+        this.room = room;
+        equipment = new PpeModelLibrary(room);
         var bays = BuildRoom();
         var shadowMesh = new Mesh { name = "Equipment contact shadow" };
         shadowMesh.vertices = new[] { new Vector3(-1, 0, -1), new Vector3(-1, 0, 1), new Vector3(1, 0, 1), new Vector3(1, 0, -1) };
         shadowMesh.uv = new[] { Vector2.zero, Vector2.up, Vector2.one, Vector2.right };
         shadowMesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
         var contactMaterial = new Material(Resources.Load<Shader>("PpeContact"));
+        owned.Add(shadowMesh);
+        owned.Add(contactMaterial);
         for (var bayIndex = 0; bayIndex < bays.Length; bayIndex++)
         {
             var bay = bays[bayIndex];
@@ -56,6 +63,15 @@ internal sealed partial class PpeWorkbench
                 options[bayIndex, i] = pivot;
             }
         }
+    }
+
+    public void Dispose()
+    {
+        hall.gameObject.SetActive(false);
+        Object.Destroy(hall.gameObject);
+        equipment.Dispose();
+        foreach (var material in materials.Values) Object.Destroy(material);
+        foreach (var value in owned) Object.Destroy(value);
     }
 
     private static void AddContactShadow(Transform bay, Mesh mesh, Material material, Vector3 position, Vector3 scale)
@@ -195,6 +211,13 @@ internal sealed partial class PpeWorkbench
                 mat.SetFloat("_Metal", color.Equals(Zinc) ? 0.68f : 0.08f);
             }
             if (color.Equals(White)) mat.SetFloat("_Emission", 0.46f);
+            if (color.Equals(OfficeBlue) || color.Equals(Steel))
+                mat.color = room.Tint(color, new Color32(82,135,151,255), new Color32(86,94,73,255));
+            if (color.Equals(Wall) && room == PpeRoom.Precision)
+            {
+                mat.color = new Color32(234,239,237,255);
+                mat.SetFloat("_TextureMix", .05f);
+            }
             materials.Add(color, mat);
         }
         return mat;

@@ -13,11 +13,20 @@
     #unity-loading-title { margin: 0; font-size: 16px; font-weight: 650; }
     #unity-progress { width: min(230px, 75vw); accent-color: #7ce5c1; }
     #unity-warning { position: absolute; inset: auto 0 0; margin: 0; padding: 14px 20px; background: #ffc28a; color: #122026; }
+    #ppe-room { position: absolute; top: 7px; left: 24px; width: min(262px, calc(100% - 218px)); height: 44px;
+      border: 1px solid #9ab3aa; border-radius: 3px; padding: 0 8px; background: #f1f6f4; color: #172c30; font: 600 15px system-ui,sans-serif; }
+    #ppe-room:focus-visible { outline: 3px solid #50c39c; outline-offset: 1px; }
+    @media (max-width: 559px) { #ppe-room { left: 14px; width: calc(100% - 198px); } }
   </style>
 </head>
 <body>
   <main id="unity-container">
     <canvas id="unity-canvas" width="960" height="600" tabindex="0" aria-label="Personal Protective Equipment"></canvas>
+    <select id="ppe-room" aria-label="Training environment" hidden>
+      <option value="Foundry">A · Industrial workshop</option>
+      <option value="Precision">B · Materials laboratory</option>
+      <option value="Fieldworks">C · Field service depot</option>
+    </select>
     <div id="unity-loading-bar">
       <p id="unity-loading-title">Preparing workshop B-04</p>
       <progress id="unity-progress" max="1" value="0" aria-label="Loading Personal Protective Equipment"></progress>
@@ -40,6 +49,28 @@
     const loading = document.querySelector("#unity-loading-bar");
     const progress = document.querySelector("#unity-progress");
     const warning = document.querySelector("#unity-warning");
+    const roomControl = document.querySelector("#ppe-room");
+    const roomLabels = [
+      ["Industrial workshop","Materials laboratory","Field service depot"],
+      ["Industrijska radionica","Laboratorija","Servisni depo"],
+    ];
+    let roomEditable = false;
+    window.vrAcademySetRoom = (selected, editable, sr) => {
+      roomEditable = editable;
+      roomControl.selectedIndex = selected;
+      roomControl.lang = sr ? "sr-Latn" : "en";
+      roomControl.setAttribute("aria-label", sr ? "Prostor za obuku" : "Training environment");
+      Array.from(roomControl.options).forEach((o,i) => {
+        o.textContent = String.fromCharCode(65+i) + " · " + roomLabels[sr ? 1 : 0][i];
+      });
+      roomControl.hidden = !window.vrAcademyUnityReady || !roomEditable;
+    };
+    roomControl.addEventListener("change", () => {
+      if (roomEditable && window.vrAcademyUnityReady) {
+        window.vrAcademyUnityInstance.SendMessage("PPE Training","ChooseRoom",roomControl.value);
+        canvas.focus();
+      }
+    });
     const build = "Build/";
     if (serbian) {
       document.querySelector("#unity-loading-title").textContent = "Priprema radionice B-04";
@@ -72,6 +103,7 @@
         loading.style.display = "none";
         window.vrAcademyUnityInstance = instance;
         window.vrAcademyUnityReady = true;
+        roomControl.hidden = !roomEditable;
         if (window.parent !== window) {
           window.parent.postMessage({ type: "vr-academy-unity-ready", examId: trainingContext.examId }, location.origin);
         }
