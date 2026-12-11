@@ -60,6 +60,35 @@ The `.env` file is ignored by Git. Do not commit it.
 
 Before DNS is moved, the application is also available at `http://SERVER_IP`. This temporary IP endpoint uses plain HTTP, so use it only for visual checks. Do not enter production passwords or sensitive data until the domain is using HTTPS.
 
+### Private testing and demo requests
+
+The public navigation opens Request Demo. A normal submission creates a row in
+`dbo.DemoRequests`, not a user. No email notification is sent. Authorized database
+operators can read recent requests in the training database with:
+
+```sql
+SELECT TOP (50) CreatedAtUtc, FirstName, LastName, Email, Industry, Company
+FROM dbo.DemoRequests ORDER BY CreatedAtUtc DESC;
+```
+
+In the server's existing `deploy/hetzner/.env` (do not replace it), set
+`TESTER_EMAILS` to **exact** tester and administrator addresses separated by commas.
+An empty list denies all accounts, including existing sessions. For new password
+registrations, set `TESTER_REGISTRATION_CODE` to a secret generated locally with
+`openssl rand -hex 24`; share it privately with testers. Existing accounts
+only need their own password. Google requires a verified, listed email.
+Submitting `test@test.com` opens the existing login/register panel without
+sending a demo request; it is not an account, invitation code, or credential.
+
+For testing before moving DNS, configure a temporary HTTPS hostname that
+resolves to `2.31.31.39` (for example `2-31-31-39.sslip.io`) as `APP_DOMAIN`,
+with a distinct `WWW_DOMAIN` pointing to the same IP. Port 443 must be reachable.
+The HTTP IP entry redirects the form to that HTTPS host; HTTP authentication
+and lead submissions are rejected. Before changing DNS, verify a demo request
+appears in SQL, a listed tester can sign in, and an unlisted account cannot.
+At cutover use `APP_DOMAIN=vracademy.io` and `WWW_DOMAIN=www.vracademy.io`.
+Never commit the server's .env file.
+
 When importing the existing Azure database, leave `BOOTSTRAP_ADMIN_ENABLED=false` because the existing administrator will be imported with the data. For a completely fresh database, set the bootstrap values and enable them only for the first deployment:
 
 ```text

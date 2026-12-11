@@ -306,13 +306,11 @@ const translations = {
       password: "Lozinka",
       firstName: "Ime",
       lastName: "Prezime",
-      company: "Kompanija",
       loginButton: "Prijavi se",
       registerButton: "Kreiraj nalog",
       or: "ili",
       googleLoginButton: "Prijava preko Google naloga",
       googleRegisterButton: "Registracija preko Google naloga",
-      googleCompanyRequired: "Unesite naziv kompanije pre Google registracije.",
       googleWorking: "Preusmeravanje na Google...",
       changePasswordLabel: "Moj nalog",
       changePasswordTitle: "Promena lozinke",
@@ -960,13 +958,11 @@ const translations = {
       password: "Password",
       firstName: "First name",
       lastName: "Last name",
-      company: "Company",
       loginButton: "Sign in",
       registerButton: "Create account",
       or: "or",
       googleLoginButton: "Sign in with Google",
       googleRegisterButton: "Register with Google",
-      googleCompanyRequired: "Enter the company name before Google registration.",
       googleWorking: "Redirecting to Google...",
       changePasswordLabel: "My account",
       changePasswordTitle: "Change password",
@@ -1326,6 +1322,22 @@ const globalLanguageSettings = window.VRAcademyLanguages || { names: { sr: "Srps
 Object.entries(globalLanguageSettings.packs).forEach(([language, pack]) => {
   translations[language] = mergeLanguagePack(translations.en, pack);
 });
+
+const demoCopy = {
+  sr: ["Zatražite demo", "Upoznajte VR obuke za svoju industriju. Javićemo vam se da dogovorimo demonstraciju.", "Industrija", "Kompanija", "Pozivni kod za testere", "Hvala! Primili smo vaš zahtev.", "Zahtev nije poslat. Pokušajte ponovo ili nas kontaktirajte."],
+  en: ["Request Demo", "Explore VR training for your industry. We will contact you to arrange a demonstration.", "Industry", "Company", "Tester invitation code", "Thank you! We have received your request.", "Your request was not sent. Please try again or contact us."],
+  es: ["Solicitar demo", "Conozca la formación en RV para su sector. Le contactaremos para organizar una demostración.", "Sector", "Empresa", "Código de invitación para pruebas", "Gracias. Hemos recibido su solicitud.", "No se ha enviado la solicitud. Inténtelo de nuevo o contáctenos."],
+  fr: ["Demander une démo", "Découvrez la formation en réalité virtuelle pour votre secteur. Nous vous contacterons pour organiser une démonstration.", "Secteur", "Entreprise", "Code d’invitation testeur", "Merci ! Votre demande a bien été reçue.", "La demande n’a pas été envoyée. Réessayez ou contactez-nous."],
+  de: ["Demo anfragen", "Entdecken Sie VR-Schulungen für Ihre Branche. Wir melden uns, um eine Vorführung zu vereinbaren.", "Branche", "Unternehmen", "Einladungscode für Tester", "Danke! Ihre Anfrage ist eingegangen.", "Die Anfrage wurde nicht gesendet. Versuchen Sie es erneut oder kontaktieren Sie uns."],
+  pt: ["Solicitar demonstração", "Conheça a formação em RV para o seu setor. Entraremos em contacto para marcar uma demonstração.", "Setor", "Empresa", "Código de convite de teste", "Obrigado! Recebemos o seu pedido.", "O pedido não foi enviado. Tente novamente ou contacte-nos."],
+  ar: ["طلب عرض توضيحي", "اكتشف التدريب بالواقع الافتراضي لقطاعك. سنتواصل معك لترتيب عرض توضيحي.", "القطاع", "الشركة", "رمز دعوة المختبر", "شكرًا! لقد استلمنا طلبك.", "لم يتم إرسال الطلب. حاول مرة أخرى أو اتصل بنا."],
+  zh: ["申请演示", "了解适合您所在行业的虚拟现实培训。我们将与您联系安排演示。", "行业", "公司", "测试人员邀请码", "谢谢！我们已收到您的申请。", "申请未发送。请重试或联系我们。"],
+  ja: ["デモを申し込む", "業種に合わせたVR研修をご紹介します。デモの日程について担当者からご連絡します。", "業種", "会社名", "テスター招待コード", "デモのお申し込みを受け付けました。", "送信できませんでした。再度お試しいただくか、お問い合わせください。"],
+  hi: ["डेमो का अनुरोध करें", "अपने उद्योग के लिए वीआर प्रशिक्षण देखें। डेमो तय करने के लिए हम आपसे संपर्क करेंगे।", "उद्योग", "कंपनी", "परीक्षक आमंत्रण कोड", "धन्यवाद! आपका अनुरोध मिल गया है।", "अनुरोध नहीं भेजा गया। फिर से प्रयास करें या हमसे संपर्क करें।"],
+};
+for (const [lang, [title, copy, industry, company, code, received, failed]] of Object.entries(demoCopy)) {
+  if (translations[lang]) translations[lang].demo = {title, copy, industry, company, code, received, failed};
+}
 
 const scenarios = [
   {
@@ -2102,8 +2114,8 @@ function updateNavigationVisibility() {
 
   headerActionLink.href = "login.html";
   delete headerActionLink.dataset.authLogout;
-  headerActionLink.dataset.i18n = "nav.login";
-  headerActionLink.textContent = translations[currentLanguage].nav.login;
+  headerActionLink.dataset.i18n = "demo.title";
+  headerActionLink.textContent = translations[currentLanguage].demo.title;
 }
 
 function enforcePageAccess() {
@@ -4560,6 +4572,10 @@ function applyTranslations(language) {
   document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
   document.title = pageMeta?.metaTitle || dictionary.metaTitle;
   metaDescription.setAttribute("content", pageMeta?.metaDescription || dictionary.metaDescription);
+  if (pageName === "login" && document.querySelector("[data-tester-panel]")?.hidden) {
+    document.title = dictionary.demo.title + " | VR Academy";
+    metaDescription.content = dictionary.demo.copy;
+  }
 
   document.querySelectorAll("[data-i18n]").forEach((element) => {
     const translatedText = getNestedValue(dictionary, element.dataset.i18n);
@@ -4602,6 +4618,45 @@ function applyTranslations(language) {
   }
 }
 
+const demoForm = document.querySelector("[data-demo-request]");
+function revealTesterPanel() {
+  if (demoForm.elements.email.value.trim().toLowerCase() !== "test@test.com") return false;
+  demoForm.reset();
+  document.querySelector("[data-demo-panel]").hidden = true;
+  document.querySelector("[data-tester-panel]").hidden = false;
+  const title = document.getElementById("login-title");
+  title.dataset.i18n = "auth.title";
+  title.textContent = translations[currentLanguage].auth.title;
+  const intro = title.nextElementSibling;
+  intro.dataset.i18n = "auth.copy";
+  intro.textContent = translations[currentLanguage].auth.copy;
+  document.title = title.textContent + " | VR Academy";
+  document.querySelector('[data-auth-panel="login"] input[name="email"]').focus();
+  return true;
+}
+demoForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (revealTesterPanel()) return;
+  if (!demoForm.reportValidity()) return;
+  const button = demoForm.querySelector("button");
+  if (button.disabled) return;
+  button.disabled = true;
+  const message = document.querySelector("[data-demo-message]");
+  message.textContent = "";
+  // Only the intake API's 204 confirms durable storage, not a static host's 200 fallback.
+  let saved = false;
+  try {
+    const response = await fetch("/api/demo-requests", {method: "POST", mode: "same-origin", redirect: "error",
+      headers: {"Content-Type": "application/json"}, body: JSON.stringify(Object.fromEntries(new FormData(demoForm)))});
+    saved = response.status === 204;
+  } catch { /* Keep the visitor's entries available to retry. */ }
+  message.dataset.i18n = saved ? "demo.received" : "demo.failed";
+  message.textContent = saved ? translations[currentLanguage].demo.received : translations[currentLanguage].demo.failed;
+  message.classList.toggle("is-error", !saved);
+  if (saved) demoForm.reset();
+  button.disabled = false;
+});
+
 authTabs.forEach((tab) => {
   tab.addEventListener("click", () => {
     const selectedPanel = tab.dataset.authTab;
@@ -4631,7 +4686,7 @@ authPanels.forEach((form) => {
           password: formData.get("password")?.toString(),
           firstName: formData.get("firstName")?.toString().trim(),
           lastName: formData.get("lastName")?.toString().trim(),
-          companyName: formData.get("companyName")?.toString().trim(),
+          invitationCode: formData.get("invitationCode")?.toString(),
         }
       : {
           email: formData.get("email")?.toString().trim(),
@@ -4662,22 +4717,10 @@ authPanels.forEach((form) => {
 googleAuthButtons.forEach((button) => {
   button.addEventListener("click", () => {
     const mode = button.dataset.googleAuth === "register" ? "register" : "login";
-    const form = button.closest("[data-auth-panel]");
-    const formData = form ? new FormData(form) : new FormData();
     const params = new URLSearchParams({
       mode,
       returnUrl: "login.html",
     });
-
-    if (mode === "register") {
-      const companyName = formData.get("companyName")?.toString().trim();
-      if (!companyName) {
-        setAuthMessage(translations[currentLanguage].auth.googleCompanyRequired, "error");
-        return;
-      }
-
-      params.set("companyName", companyName);
-    }
 
     setAuthMessage(translations[currentLanguage].auth.googleWorking);
     window.location.href = `${apiBaseUrl}/api/auth/google/start?${params.toString()}`;

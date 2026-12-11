@@ -17,9 +17,14 @@ public sealed class InMemoryAuthService : IAuthService
     private readonly List<AuthSession> _sessions = new();
     private readonly ITrainingRepository _trainingRepository;
 
-    public InMemoryAuthService(ITrainingRepository trainingRepository)
+    private readonly TesterAccess _testers;
+
+    public InMemoryAuthService(ITrainingRepository trainingRepository, TesterAccess testers)
     {
         _trainingRepository = trainingRepository;
+        _testers = testers;
+        _companies.Add(new Company(Guid.NewGuid(), PublicRegistration.CompanyName,
+            SubscriptionLevel.SmallBusiness, DateTimeOffset.UtcNow));
     }
 
     public Result<AuthResponse> Register(RegisterUserRequest request)
@@ -31,7 +36,6 @@ public sealed class InMemoryAuthService : IAuthService
         }
 
         var normalizedEmail = NormalizeEmail(request.Email);
-        var normalizedCompanyName = request.CompanyName.Trim();
 
         lock (_lock)
         {
@@ -40,35 +44,7 @@ public sealed class InMemoryAuthService : IAuthService
                 return Result<AuthResponse>.Failure("Korisnik sa ovom email adresom vec postoji.");
             }
 
-            var company = _companies.SingleOrDefault(existingCompany =>
-                existingCompany.Name.Equals(normalizedCompanyName, StringComparison.OrdinalIgnoreCase));
-
-            if (company is null)
-            {
-                company = new Company(
-                    Guid.NewGuid(),
-                    normalizedCompanyName,
-                    SubscriptionLevel.SmallBusiness,
-                    DateTimeOffset.UtcNow);
-
-                _companies.Add(company);
-            }
-
-            var password = HashPassword(request.Password);
-            var account = new UserAccount(
-                Guid.NewGuid(),
-                company.Id,
-                normalizedEmail,
-                request.FirstName.Trim(),
-                request.LastName.Trim(),
-                UserRole.User,
-                DateTimeOffset.UtcNow);
-
-            var storedUser = new StoredUser(account, password.Hash, password.Salt);
-            _users.Add(storedUser);
-            EnsureWorker(storedUser);
-
-            return Result<AuthResponse>.Success(CreateAuthResponse(storedUser, company));
+            return RegisterWorker(normalizedEmail, request.FirstName, request.LastName, request.Password);
         }
     }
 
@@ -115,39 +91,43 @@ public sealed class InMemoryAuthService : IAuthService
                 return Result<AuthResponse>.Success(CreateAuthResponse(storedUser, existingCompany));
             }
 
-            if (string.IsNullOrWhiteSpace(request.CompanyName))
+            if (!request.AllowRegistration)
             {
-                return Result<AuthResponse>.Failure("Google nalog nije registrovan. Otvorite tab Registracija i unesite naziv kompanije.");
+                return Result<AuthResponse>.Failure("Google nalog nije registrovan. Otvorite tab Registracija.");
             }
 
-            var companyName = request.CompanyName.Trim();
-            var company = _companies.SingleOrDefault(existingCompany =>
-                existingCompany.Name.Equals(companyName, StringComparison.OrdinalIgnoreCase));
-            if (company is null)
-            {
-                company = new Company(
-                    Guid.NewGuid(),
-                    companyName,
-                    SubscriptionLevel.SmallBusiness,
-                    DateTimeOffset.UtcNow);
-                _companies.Add(company);
-            }
-
-            var password = HashPassword(CreateTemporaryPassword());
-            var account = new UserAccount(
-                Guid.NewGuid(),
-                company.Id,
-                normalizedEmail,
-                request.FirstName.Trim(),
-                request.LastName.Trim(),
-                UserRole.User,
-                DateTimeOffset.UtcNow);
-            storedUser = new StoredUser(account, password.Hash, password.Salt);
-            _users.Add(storedUser);
-            EnsureWorker(storedUser);
-
-            return Result<AuthResponse>.Success(CreateAuthResponse(storedUser, company));
+            return RegisterWorker(normalizedEmail, request.FirstName, request.LastName, CreateTemporaryPassword());
         }
+    }
+
+    private Result<AuthResponse> RegisterWorker(string email, string firstName, string lastName, string plainTextPassword)
+    {
+        var company = _companies.SingleOrDefault(existingCompany =>
+            existingCompany.Name.Equals(PublicRegistration.CompanyName, StringComparison.OrdinalIgnoreCase));
+        if (company is null)
+        {
+            return Result<AuthResponse>.Failure(PublicRegistration.Unavailable);
+        }
+
+        if (_trainingRepository.GetWorkerByEmail(company.Id, email) is not null)
+        {
+            return Result<AuthResponse>.Failure(PublicRegistration.WorkerAlreadyExists);
+        }
+
+        var password = HashPassword(plainTextPassword);
+        var account = new UserAccount(
+            Guid.NewGuid(),
+            company.Id,
+            email,
+            firstName.Trim(),
+            lastName.Trim(),
+            UserRole.User,
+            DateTimeOffset.UtcNow);
+        var storedUser = new StoredUser(account, password.Hash, password.Salt);
+        _users.Add(storedUser);
+        EnsureWorker(storedUser);
+
+        return Result<AuthResponse>.Success(CreateAuthResponse(storedUser, company));
     }
 
     public Result<UserProfileResponse> GetCurrentUser(string accessToken)
@@ -165,7 +145,7 @@ public sealed class InMemoryAuthService : IAuthService
             }
 
             var storedUser = _users.SingleOrDefault(user => user.Id == session.UserId);
-            if (storedUser is null)
+            if (storedUser is null || !_testers.Allows(storedUser.Email))
             {
                 return Result<UserProfileResponse>.Failure("Korisnik nije pronadjen.");
             }
@@ -204,6 +184,8 @@ public sealed class InMemoryAuthService : IAuthService
             }
 
             var storedUser = _users[userIndex];
+            if (!_testers.Allows(storedUser.Email))
+                return Result<AuthResponse>.Failure(TesterAccess.Restricted);
             if (!VerifyPassword(request.CurrentPassword, storedUser.PasswordHash, storedUser.PasswordSalt))
             {
                 return Result<AuthResponse>.Failure("Trenutna lozinka nije ispravna.");
@@ -569,10 +551,9 @@ public sealed class InMemoryAuthService : IAuthService
         if (string.IsNullOrWhiteSpace(request.Email) ||
             string.IsNullOrWhiteSpace(request.Password) ||
             string.IsNullOrWhiteSpace(request.FirstName) ||
-            string.IsNullOrWhiteSpace(request.LastName) ||
-            string.IsNullOrWhiteSpace(request.CompanyName))
+            string.IsNullOrWhiteSpace(request.LastName))
         {
-            return "Email, lozinka, ime, prezime i kompanija su obavezni.";
+            return "Email, lozinka, ime i prezime su obavezni.";
         }
 
         if (!request.Email.Contains('@') || request.Email.Length > 254)

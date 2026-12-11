@@ -16,9 +16,12 @@ public sealed class EfAuthService : IAuthService
 
     private readonly TrainingDbContext _dbContext;
 
-    public EfAuthService(TrainingDbContext dbContext)
+    private readonly TesterAccess _testers;
+
+    public EfAuthService(TrainingDbContext dbContext, TesterAccess testers)
     {
         _dbContext = dbContext;
+        _testers = testers;
     }
 
     public Result<AuthResponse> Register(RegisterUserRequest request)
@@ -30,48 +33,13 @@ public sealed class EfAuthService : IAuthService
         }
 
         var normalizedEmail = NormalizeEmail(request.Email);
-        var normalizedCompanyName = request.CompanyName.Trim();
 
         if (_dbContext.Users.Any(user => user.Email == normalizedEmail))
         {
             return Result<AuthResponse>.Failure("Korisnik sa ovom email adresom vec postoji.");
         }
 
-        var company = _dbContext.Companies.SingleOrDefault(existingCompany =>
-            existingCompany.Name == normalizedCompanyName);
-
-        if (company is null)
-        {
-            company = new CompanyEntity
-            {
-                Id = Guid.NewGuid(),
-                Name = normalizedCompanyName,
-                SubscriptionLevel = SubscriptionLevel.SmallBusiness,
-                CreatedAt = DateTimeOffset.UtcNow
-            };
-
-            _dbContext.Companies.Add(company);
-        }
-
-        var password = HashPassword(request.Password);
-        var user = new UserEntity
-        {
-            Id = Guid.NewGuid(),
-            CompanyId = company.Id,
-            Email = normalizedEmail,
-            FirstName = request.FirstName.Trim(),
-            LastName = request.LastName.Trim(),
-            Role = UserRole.User,
-            CreatedAt = DateTimeOffset.UtcNow,
-            PasswordHash = password.Hash,
-            PasswordSalt = password.Salt
-        };
-
-        _dbContext.Users.Add(user);
-        UserWorkerProvisioner.EnsureWorker(_dbContext, user);
-        _dbContext.SaveChanges();
-
-        return Result<AuthResponse>.Success(CreateAuthResponse(user, company));
+        return RegisterWorker(normalizedEmail, request.FirstName, request.LastName, request.Password);
     }
 
     public Result<AuthResponse> Login(LoginRequest request)
@@ -112,33 +80,37 @@ public sealed class EfAuthService : IAuthService
             return Result<AuthResponse>.Success(CreateAuthResponse(user, user.Company));
         }
 
-        if (string.IsNullOrWhiteSpace(request.CompanyName))
+        if (!request.AllowRegistration)
         {
-            return Result<AuthResponse>.Failure("Google nalog nije registrovan. Otvorite tab Registracija i unesite naziv kompanije.");
+            return Result<AuthResponse>.Failure("Google nalog nije registrovan. Otvorite tab Registracija.");
         }
 
-        var companyName = request.CompanyName.Trim();
-        var company = _dbContext.Companies.SingleOrDefault(existingCompany => existingCompany.Name == companyName);
+        return RegisterWorker(normalizedEmail, request.FirstName, request.LastName, CreateTemporaryPassword());
+    }
+
+    private Result<AuthResponse> RegisterWorker(string email, string firstName, string lastName, string plainTextPassword)
+    {
+        var company = _dbContext.Companies.SingleOrDefault(existingCompany =>
+            existingCompany.Name == PublicRegistration.CompanyName);
         if (company is null)
         {
-            company = new CompanyEntity
-            {
-                Id = Guid.NewGuid(),
-                Name = companyName,
-                SubscriptionLevel = SubscriptionLevel.SmallBusiness,
-                CreatedAt = DateTimeOffset.UtcNow
-            };
-            _dbContext.Companies.Add(company);
+            return Result<AuthResponse>.Failure(PublicRegistration.Unavailable);
         }
 
-        var password = HashPassword(CreateTemporaryPassword());
-        user = new UserEntity
+        // A public signup must not inherit a worker's existing training records.
+        if (_dbContext.Workers.Any(worker => worker.CompanyId == company.Id && worker.Email.ToLower() == email))
+        {
+            return Result<AuthResponse>.Failure(PublicRegistration.WorkerAlreadyExists);
+        }
+
+        var password = HashPassword(plainTextPassword);
+        var user = new UserEntity
         {
             Id = Guid.NewGuid(),
             CompanyId = company.Id,
-            Email = normalizedEmail,
-            FirstName = request.FirstName.Trim(),
-            LastName = request.LastName.Trim(),
+            Email = email,
+            FirstName = firstName.Trim(),
+            LastName = lastName.Trim(),
             Role = UserRole.User,
             CreatedAt = DateTimeOffset.UtcNow,
             PasswordHash = password.Hash,
@@ -160,7 +132,7 @@ public sealed class EfAuthService : IAuthService
             .ThenInclude(user => user!.Company)
             .SingleOrDefault(existingSession => existingSession.AccessToken == accessToken);
 
-        if (session?.User?.Company is null)
+        if (session?.User?.Company is null || !_testers.Allows(session.User.Email))
         {
             return Result<UserProfileResponse>.Failure("Sesija nije pronadjena.");
         }
@@ -187,7 +159,7 @@ public sealed class EfAuthService : IAuthService
             .ThenInclude(user => user!.Company)
             .SingleOrDefault(existingSession => existingSession.AccessToken == accessToken);
 
-        if (session?.User?.Company is null)
+        if (session?.User?.Company is null || !_testers.Allows(session.User.Email))
         {
             return Result<AuthResponse>.Failure("Sesija nije pronadjena.");
         }
@@ -529,10 +501,9 @@ public sealed class EfAuthService : IAuthService
         if (string.IsNullOrWhiteSpace(request.Email) ||
             string.IsNullOrWhiteSpace(request.Password) ||
             string.IsNullOrWhiteSpace(request.FirstName) ||
-            string.IsNullOrWhiteSpace(request.LastName) ||
-            string.IsNullOrWhiteSpace(request.CompanyName))
+            string.IsNullOrWhiteSpace(request.LastName))
         {
-            return "Email, lozinka, ime, prezime i kompanija su obavezni.";
+            return "Email, lozinka, ime i prezime su obavezni.";
         }
 
         if (!request.Email.Contains('@') || request.Email.Length > 254)

@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Http.Json;
+using Microsoft.AspNetCore.RateLimiting;
 using VRAcademy.Api.Domain;
 using VRAcademy.Api.Models;
 using VRAcademy.Api.Persistence;
@@ -127,6 +128,16 @@ builder.Services.AddScoped<IEmailNotificationService, SmtpEmailNotificationServi
 builder.Services.Configure<StripePaymentOptions>(builder.Configuration.GetSection(StripePaymentOptions.SectionName));
 builder.Services.Configure<BillingOptions>(builder.Configuration.GetSection(BillingOptions.SectionName));
 builder.Services.AddHttpClient();
+builder.Services.AddSingleton<TesterAccess>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddFixedWindowLimiter("demo-intake", limits =>
+    {
+        limits.Window = TimeSpan.FromMinutes(1);
+        limits.PermitLimit = 60;
+    });
+});
 builder.Services.Configure<JsonOptions>(options =>
 {
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
@@ -174,6 +185,7 @@ if (!useInMemoryServices)
 }
 
 app.UseCors(frontendCorsPolicy);
+app.UseRateLimiter();
 app.UseDefaultFiles();
 var staticFileContentTypeProvider = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
 staticFileContentTypeProvider.Mappings[".br"] = "application/octet-stream";
@@ -316,16 +328,32 @@ app.MapGet("/api/diagnostics/database", (IServiceProvider serviceProvider) =>
     }
 });
 
-app.MapPost("/api/auth/register", (RegisterUserRequest request, IAuthService authService) =>
+app.MapPost("/api/demo-requests", async (CreateDemoRequest request, HttpContext context, CancellationToken ct) =>
 {
+    var lead = request.ToEntity();
+    if (lead is null) return Results.BadRequest(new ProblemResponse("Invalid demo request."));
+    var db = context.RequestServices.GetService<TrainingDbContext>();
+    if (db is null) return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+    db.DemoRequests.Add(lead);
+    await db.SaveChangesAsync(ct);
+    return Results.NoContent();
+}).RequireRateLimiting("demo-intake")
+  .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(8192));
+
+app.MapPost("/api/auth/register", (RegisterUserRequest request, IAuthService authService, TesterAccess testers) =>
+{
+    if (!testers.Allows(request.Email) || !testers.AcceptsInvitation(request.InvitationCode))
+        return Results.Json(new ProblemResponse(TesterAccess.Restricted), statusCode: 403);
     var result = authService.Register(request);
     return result.Match(
         auth => Results.Created($"/api/users/{auth.User.Id}", auth),
         error => Results.BadRequest(new ProblemResponse(error)));
 });
 
-app.MapPost("/api/auth/login", (LoginRequest request, IAuthService authService) =>
+app.MapPost("/api/auth/login", (LoginRequest request, IAuthService authService, TesterAccess testers) =>
 {
+    if (!testers.Allows(request.Email))
+        return Results.Json(new ProblemResponse(TesterAccess.Restricted), statusCode: 403);
     var result = authService.Login(request);
     return result.Match(
         auth => Results.Ok(auth),
@@ -337,7 +365,6 @@ app.MapGet("/api/auth/google/start", (
     HttpResponse response,
     IConfiguration configuration,
     string? mode,
-    string? companyName,
     string? returnUrl) =>
 {
     var googleClientId = GetGoogleClientId(configuration);
@@ -349,16 +376,11 @@ app.MapGet("/api/auth/google/start", (
     var normalizedMode = string.Equals(mode, "register", StringComparison.OrdinalIgnoreCase)
         ? "register"
         : "login";
-    if (normalizedMode == "register" && string.IsNullOrWhiteSpace(companyName))
-    {
-        return RedirectToLoginWithError("Naziv kompanije je obavezan za Google registraciju.");
-    }
 
     var nonce = CreateBase64Url(RandomNumberGenerator.GetBytes(32));
     var state = EncodeGoogleOAuthState(new GoogleOAuthState(
         nonce,
         normalizedMode,
-        normalizedMode == "register" ? companyName?.Trim() : null,
         NormalizeLocalReturnUrl(returnUrl)));
     response.Cookies.Append(GoogleOAuthStateCookieName, nonce, new CookieOptions
     {
@@ -388,6 +410,7 @@ app.MapGet("/api/auth/google/callback", async (
     IConfiguration configuration,
     IHttpClientFactory httpClientFactory,
     IAuthService authService,
+    TesterAccess testers,
     string? code,
     string? state,
     string? error) =>
@@ -457,11 +480,14 @@ app.MapGet("/api/auth/google/callback", async (
         return RedirectToLoginWithError("Google nalog nije vratio validan email.");
     }
 
+    if (!testers.Allows(googleProfile.Email))
+        return RedirectToLoginWithError(TesterAccess.Restricted);
+
     var authResult = authService.LoginWithExternalProvider(new ExternalLoginRequest(
         googleProfile.Email,
         googleProfile.FirstName,
         googleProfile.LastName,
-        oauthState.Mode == "register" ? oauthState.CompanyName : null));
+        AllowRegistration: oauthState.Mode == "register"));
 
     return authResult.Match(
         auth => Results.Content(BuildGoogleAuthSuccessHtml(auth), "text/html", Encoding.UTF8),
@@ -1314,7 +1340,7 @@ static string EncodeGoogleOAuthState(GoogleOAuthState state)
 
 static bool TryDecodeGoogleOAuthState(string value, out GoogleOAuthState state)
 {
-    state = new GoogleOAuthState(string.Empty, "login", null, "login.html");
+    state = new GoogleOAuthState(string.Empty, "login", "login.html");
     try
     {
         var bytes = DecodeBase64Url(value);
@@ -1368,7 +1394,7 @@ static string? GetJsonString(JsonElement element, string propertyName)
 
 static IResult RedirectToLoginWithError(string message)
 {
-    return Results.Redirect($"login.html?authError={Uri.EscapeDataString(message)}");
+    return Results.Redirect($"/login.html?authError={Uri.EscapeDataString(message)}");
 }
 
 static string BuildGoogleAuthSuccessHtml(AuthResponse auth)
@@ -1393,7 +1419,7 @@ static string BuildGoogleAuthSuccessHtml(AuthResponse auth)
   <body>
     <script>
       localStorage.setItem("safetySimAuth", JSON.stringify({{authJson}}));
-      window.location.replace("{{redirectUrl}}");
+      window.location.replace("/{{redirectUrl}}");
     </script>
   </body>
 </html>
@@ -1518,6 +1544,6 @@ static Dictionary<string, string> ParseQuery(string query)
 
 public sealed record ConnectionStringCandidate(string Source, string? Value);
 
-public sealed record GoogleOAuthState(string Nonce, string Mode, string? CompanyName, string ReturnUrl);
+public sealed record GoogleOAuthState(string Nonce, string Mode, string ReturnUrl);
 
 public sealed record GoogleProfile(string Email, string FirstName, string LastName);

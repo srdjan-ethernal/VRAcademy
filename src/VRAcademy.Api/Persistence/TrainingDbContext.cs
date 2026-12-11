@@ -13,6 +13,7 @@ public sealed class TrainingDbContext : DbContext
     }
 
     public DbSet<AuthSessionEntity> AuthSessions => Set<AuthSessionEntity>();
+    public DbSet<DemoRequestEntity> DemoRequests => Set<DemoRequestEntity>();
 
     public DbSet<CertificateEntity> Certificates => Set<CertificateEntity>();
 

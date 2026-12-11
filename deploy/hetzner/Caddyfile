@@ -19,6 +19,10 @@
 }
 
 http://{$SERVER_IP} {
+    @demoPage path /login.html
+    redir @demoPage https://{$APP_DOMAIN}{uri} 302
+    @credentials path /api/auth/* /api/demo-requests
+    respond @credentials "Use the HTTPS site." 403
     import vracademy
 }
 
