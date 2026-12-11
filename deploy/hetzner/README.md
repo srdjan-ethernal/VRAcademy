@@ -63,29 +63,29 @@ Before DNS is moved, the application is also available at `http://SERVER_IP`. Th
 ### Private testing and demo requests
 
 The public navigation opens Request Demo. A normal submission creates a row in
-`dbo.DemoRequests`, not a user. No email notification is sent. Authorized database
-operators can read recent requests in the training database with:
+`dbo.DemoRequests`, not a user. No email notification is sent. Sign in as a
+System Administrator and open **Admin > Demo requests** to see the latest
+submissions first. Refresh returns to the first page. Company administrators
+and workers cannot access these contacts. Authorized database operators can also query:
 
 ```sql
 SELECT TOP (50) CreatedAtUtc, FirstName, LastName, Email, Industry, Company
 FROM dbo.DemoRequests ORDER BY CreatedAtUtc DESC;
 ```
 
-In the server's existing `deploy/hetzner/.env` (do not replace it), set
-`TESTER_EMAILS` to **exact** tester and administrator addresses separated by commas.
-An empty list denies all accounts, including existing sessions. For new password
-registrations, set `TESTER_REGISTRATION_CODE` to a secret generated locally with
-`openssl rand -hex 24`; share it privately with testers. Existing accounts
-only need their own password. Google requires a verified, listed email.
-Submitting `test@test.com` opens the existing login/register panel without
-sending a demo request; it is not an account, invitation code, or credential.
+Submitting `tester@test.com` on Request Demo opens the login/register panel for
+30 minutes without storing a demo request. This is a shared entry step, not
+employee verification: anyone who knows it can register. Existing accounts use
+their own credentials and keep their roles. There is no email allowlist or
+invitation code; former tester settings in the server's .env are unused.
 
 For testing before moving DNS, configure a temporary HTTPS hostname that
 resolves to `2.31.31.39` (for example `2-31-31-39.sslip.io`) as `APP_DOMAIN`,
 with a distinct `WWW_DOMAIN` pointing to the same IP. Port 443 must be reachable.
 The HTTP IP entry redirects the form to that HTTPS host; HTTP authentication
 and lead submissions are rejected. Before changing DNS, verify a demo request
-appears in SQL, a listed tester can sign in, and an unlisted account cannot.
+appears in SQL, an existing account can sign in, and a new visitor can register
+after the entry step but not before it.
 At cutover use `APP_DOMAIN=vracademy.io` and `WWW_DOMAIN=www.vracademy.io`.
 Never commit the server's .env file.
 

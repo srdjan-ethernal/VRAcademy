@@ -1324,19 +1324,35 @@ Object.entries(globalLanguageSettings.packs).forEach(([language, pack]) => {
 });
 
 const demoCopy = {
-  sr: ["Zatražite demo", "Upoznajte VR obuke za svoju industriju. Javićemo vam se da dogovorimo demonstraciju.", "Industrija", "Kompanija", "Pozivni kod za testere", "Hvala! Primili smo vaš zahtev.", "Zahtev nije poslat. Pokušajte ponovo ili nas kontaktirajte."],
-  en: ["Request Demo", "Explore VR training for your industry. We will contact you to arrange a demonstration.", "Industry", "Company", "Tester invitation code", "Thank you! We have received your request.", "Your request was not sent. Please try again or contact us."],
-  es: ["Solicitar demo", "Conozca la formación en RV para su sector. Le contactaremos para organizar una demostración.", "Sector", "Empresa", "Código de invitación para pruebas", "Gracias. Hemos recibido su solicitud.", "No se ha enviado la solicitud. Inténtelo de nuevo o contáctenos."],
-  fr: ["Demander une démo", "Découvrez la formation en réalité virtuelle pour votre secteur. Nous vous contacterons pour organiser une démonstration.", "Secteur", "Entreprise", "Code d’invitation testeur", "Merci ! Votre demande a bien été reçue.", "La demande n’a pas été envoyée. Réessayez ou contactez-nous."],
-  de: ["Demo anfragen", "Entdecken Sie VR-Schulungen für Ihre Branche. Wir melden uns, um eine Vorführung zu vereinbaren.", "Branche", "Unternehmen", "Einladungscode für Tester", "Danke! Ihre Anfrage ist eingegangen.", "Die Anfrage wurde nicht gesendet. Versuchen Sie es erneut oder kontaktieren Sie uns."],
-  pt: ["Solicitar demonstração", "Conheça a formação em RV para o seu setor. Entraremos em contacto para marcar uma demonstração.", "Setor", "Empresa", "Código de convite de teste", "Obrigado! Recebemos o seu pedido.", "O pedido não foi enviado. Tente novamente ou contacte-nos."],
-  ar: ["طلب عرض توضيحي", "اكتشف التدريب بالواقع الافتراضي لقطاعك. سنتواصل معك لترتيب عرض توضيحي.", "القطاع", "الشركة", "رمز دعوة المختبر", "شكرًا! لقد استلمنا طلبك.", "لم يتم إرسال الطلب. حاول مرة أخرى أو اتصل بنا."],
-  zh: ["申请演示", "了解适合您所在行业的虚拟现实培训。我们将与您联系安排演示。", "行业", "公司", "测试人员邀请码", "谢谢！我们已收到您的申请。", "申请未发送。请重试或联系我们。"],
-  ja: ["デモを申し込む", "業種に合わせたVR研修をご紹介します。デモの日程について担当者からご連絡します。", "業種", "会社名", "テスター招待コード", "デモのお申し込みを受け付けました。", "送信できませんでした。再度お試しいただくか、お問い合わせください。"],
-  hi: ["डेमो का अनुरोध करें", "अपने उद्योग के लिए वीआर प्रशिक्षण देखें। डेमो तय करने के लिए हम आपसे संपर्क करेंगे।", "उद्योग", "कंपनी", "परीक्षक आमंत्रण कोड", "धन्यवाद! आपका अनुरोध मिल गया है।", "अनुरोध नहीं भेजा गया। फिर से प्रयास करें या हमसे संपर्क करें।"],
+  sr: ["Zatražite demo", "Upoznajte VR obuke za svoju industriju. Javićemo vam se da dogovorimo demonstraciju.", "Industrija", "Kompanija", "Hvala! Primili smo vaš zahtev.", "Zahtev nije poslat. Pokušajte ponovo ili nas kontaktirajte."],
+  en: ["Request Demo", "Explore VR training for your industry. We will contact you to arrange a demonstration.", "Industry", "Company", "Thank you! We have received your request.", "Your request was not sent. Please try again or contact us."],
+  es: ["Solicitar demo", "Conozca la formación en RV para su sector. Le contactaremos para organizar una demostración.", "Sector", "Empresa", "Gracias. Hemos recibido su solicitud.", "No se ha enviado la solicitud. Inténtelo de nuevo o contáctenos."],
+  fr: ["Demander une démo", "Découvrez la formation en réalité virtuelle pour votre secteur. Nous vous contacterons pour organiser une démonstration.", "Secteur", "Entreprise", "Merci ! Votre demande a bien été reçue.", "La demande n’a pas été envoyée. Réessayez ou contactez-nous."],
+  de: ["Demo anfragen", "Entdecken Sie VR-Schulungen für Ihre Branche. Wir melden uns, um eine Vorführung zu vereinbaren.", "Branche", "Unternehmen", "Danke! Ihre Anfrage ist eingegangen.", "Die Anfrage wurde nicht gesendet. Versuchen Sie es erneut oder kontaktieren Sie uns."],
+  pt: ["Solicitar demonstração", "Conheça a formação em RV para o seu setor. Entraremos em contacto para marcar uma demonstração.", "Setor", "Empresa", "Obrigado! Recebemos o seu pedido.", "O pedido não foi enviado. Tente novamente ou contacte-nos."],
+  ar: ["طلب عرض توضيحي", "اكتشف التدريب بالواقع الافتراضي لقطاعك. سنتواصل معك لترتيب عرض توضيحي.", "القطاع", "الشركة", "شكرًا! لقد استلمنا طلبك.", "لم يتم إرسال الطلب. حاول مرة أخرى أو اتصل بنا."],
+  zh: ["申请演示", "了解适合您所在行业的虚拟现实培训。我们将与您联系安排演示。", "行业", "公司", "谢谢！我们已收到您的申请。", "申请未发送。请重试或联系我们。"],
+  ja: ["デモを申し込む", "業種に合わせたVR研修をご紹介します。デモの日程について担当者からご連絡します。", "業種", "会社名", "デモのお申し込みを受け付けました。", "送信できませんでした。再度お試しいただくか、お問い合わせください。"],
+  hi: ["डेमो का अनुरोध करें", "अपने उद्योग के लिए वीआर प्रशिक्षण देखें। डेमो तय करने के लिए हम आपसे संपर्क करेंगे।", "उद्योग", "कंपनी", "धन्यवाद! आपका अनुरोध मिल गया है।", "अनुरोध नहीं भेजा गया। फिर से प्रयास करें या हमसे संपर्क करें।"],
 };
-for (const [lang, [title, copy, industry, company, code, received, failed]] of Object.entries(demoCopy)) {
-  if (translations[lang]) translations[lang].demo = {title, copy, industry, company, code, received, failed};
+for (const [lang, [title, copy, industry, company, received, failed]] of Object.entries(demoCopy)) {
+  if (translations[lang]) translations[lang].demo = {title, copy, industry, company, received, failed};
+}
+
+const demoInboxCopy = {
+  sr: ["Demo zahtevi", "Primljeno", "Osveži", "Učitavanje zahteva…", "Još nema demo zahteva.", "Zahtevi nisu učitani. Pokušajte ponovo.", "Strana"],
+  en: ["Demo requests", "Received", "Refresh", "Loading requests…", "No demo requests yet.", "Could not load requests. Please try again.", "Page"],
+  es: ["Solicitudes de demo", "Fecha de recepción", "Actualizar", "Cargando solicitudes…", "Todavía no hay solicitudes.", "No se pudieron cargar las solicitudes.", "Página"],
+  fr: ["Demandes de démo", "Reçue le", "Actualiser", "Chargement des demandes…", "Aucune demande pour le moment.", "Impossible de charger les demandes.", "Page"],
+  de: ["Demo-Anfragen", "Eingang", "Aktualisieren", "Anfragen werden geladen…", "Noch keine Anfragen.", "Anfragen konnten nicht geladen werden.", "Seite"],
+  pt: ["Pedidos de demonstração", "Recebido em", "Atualizar", "A carregar pedidos…", "Ainda não há pedidos.", "Não foi possível carregar os pedidos.", "Página"],
+  ar: ["طلبات العرض التوضيحي", "تاريخ الاستلام", "تحديث", "جارٍ تحميل الطلبات…", "لا توجد طلبات بعد.", "تعذر تحميل الطلبات.", "الصفحة"],
+  zh: ["演示申请", "收到时间", "刷新", "正在加载申请…", "暂无演示申请。", "无法加载申请，请重试。", "页"],
+  ja: ["デモ申込一覧", "受付日時", "更新", "読み込み中…", "まだ申し込みはありません。", "申し込みを読み込めませんでした。", "ページ"],
+  hi: ["डेमो अनुरोध", "प्राप्ति समय", "रीफ़्रेश करें", "अनुरोध लोड हो रहे हैं…", "अभी कोई डेमो अनुरोध नहीं है।", "अनुरोध लोड नहीं किए जा सके।", "पृष्ठ"],
+};
+for (const [lang, [title, received, refresh, loading, empty, error, page]] of Object.entries(demoInboxCopy)) {
+  if (translations[lang]) translations[lang].demoInbox = {title, received, refresh, loading, empty, error, page};
 }
 
 const scenarios = [
@@ -2127,7 +2143,7 @@ function enforcePageAccess() {
     return false;
   }
 
-  if (pageName === "systemCompany" && (!isLoggedIn || !isSystemAdministratorRole(role))) {
+  if (["systemCompany", "systemDemoRequests"].includes(pageName) && (!isLoggedIn || !isSystemAdministratorRole(role))) {
     window.location.href = isLoggedIn ? getDefaultPageForRole(role) : "login.html";
     return false;
   }
@@ -3564,6 +3580,51 @@ async function loadSystemAdminData(language) {
   renderSystemAdmin(language, currentSystemCompanies);
 }
 
+const demoInbox = document.querySelector("[data-demo-inbox]");
+let inboxPage = 1;
+let inboxLoad = 0;
+async function loadDemoInbox(language, number = inboxPage) {
+  if (!demoInbox || !isSystemAdministratorRole(getStoredUserRole()) || !getAccessToken()) return;
+  const load = ++inboxLoad;
+  const token = getAccessToken();
+  const copy = translations[language].demoInbox;
+  const rows = demoInbox.querySelector("[data-inbox-rows]");
+  const status = demoInbox.querySelector("[data-inbox-status]");
+  const pager = demoInbox.querySelector("[data-inbox-pagination]");
+  rows.replaceChildren();
+  pager.hidden = true;
+  status.textContent = copy.loading;
+  const result = await apiRequest("/api/system/demo-requests?page=" + number, {auth:true});
+  if (load !== inboxLoad || token !== getAccessToken()) return;
+  if (result.status === 401) {
+    clearAuth();
+    window.location.replace("login.html");
+    return;
+  }
+  if (!result.ok || !Array.isArray(result.data?.items)) {
+    status.textContent = copy.error;
+    return;
+  }
+  inboxPage = number;
+  const date = new Intl.DateTimeFormat(language, {dateStyle:"medium", timeStyle:"short"});
+  for (const item of result.data.items) {
+    const row = rows.insertRow();
+    for (const value of [date.format(new Date(item.createdAtUtc)), item.firstName, item.lastName, item.email, item.industry, item.company])
+      row.insertCell().textContent = value;
+  }
+  status.textContent = rows.rows.length ? "" : copy.empty;
+  pager.hidden = number === 1 && !result.data.hasMore;
+  demoInbox.querySelector("[data-inbox-page]").textContent = copy.page + " " + number;
+  demoInbox.querySelector("[data-inbox-previous]").disabled = number === 1;
+  demoInbox.querySelector("[data-inbox-next]").disabled = !result.data.hasMore;
+}
+demoInbox?.querySelector("[data-inbox-previous]").addEventListener("click", () => loadDemoInbox(currentLanguage, inboxPage - 1));
+demoInbox?.querySelector("[data-inbox-next]").addEventListener("click", () => loadDemoInbox(currentLanguage, inboxPage + 1));
+demoInbox?.querySelector("[data-inbox-refresh]").addEventListener("click", () => loadDemoInbox(currentLanguage, 1));
+if (demoInbox) window.addEventListener("pageshow", e => {
+  if (e.persisted && enforcePageAccess()) loadDemoInbox(currentLanguage, 1);
+});
+
 async function loadSystemCompanyData(language) {
   if (!systemCompanyPeopleList) {
     return;
@@ -4571,6 +4632,7 @@ function applyTranslations(language) {
   document.documentElement.lang = language;
   document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
   document.title = pageMeta?.metaTitle || dictionary.metaTitle;
+  if (pageName === "systemDemoRequests") document.title = dictionary.demoInbox.title + " | VR Academy";
   metaDescription.setAttribute("content", pageMeta?.metaDescription || dictionary.metaDescription);
   if (pageName === "login" && document.querySelector("[data-tester-panel]")?.hidden) {
     document.title = dictionary.demo.title + " | VR Academy";
@@ -4610,6 +4672,7 @@ function applyTranslations(language) {
   loadTrainingPage(language);
   loadCheckPage(language);
   loadSystemAdminData(language);
+  loadDemoInbox(language);
   loadSystemCompanyData(language);
   applyCertificateViewParams();
   updateCertificate(language);
@@ -4620,7 +4683,6 @@ function applyTranslations(language) {
 
 const demoForm = document.querySelector("[data-demo-request]");
 function revealTesterPanel() {
-  if (demoForm.elements.email.value.trim().toLowerCase() !== "test@test.com") return false;
   demoForm.reset();
   document.querySelector("[data-demo-panel]").hidden = true;
   document.querySelector("[data-tester-panel]").hidden = false;
@@ -4632,29 +4694,34 @@ function revealTesterPanel() {
   intro.textContent = translations[currentLanguage].auth.copy;
   document.title = title.textContent + " | VR Academy";
   document.querySelector('[data-auth-panel="login"] input[name="email"]').focus();
-  return true;
 }
 demoForm?.addEventListener("submit", async event => {
   event.preventDefault();
-  if (revealTesterPanel()) return;
-  if (!demoForm.reportValidity()) return;
+  const email = demoForm.elements.email.value.trim();
+  const enteringPanel = email.toLowerCase() === "tester@test.com";
+  if (!enteringPanel && !demoForm.reportValidity()) return;
   const button = demoForm.querySelector("button");
   if (button.disabled) return;
   button.disabled = true;
   const message = document.querySelector("[data-demo-message]");
   message.textContent = "";
-  // Only the intake API's 204 confirms durable storage, not a static host's 200 fallback.
+  delete message.dataset.i18n;
   let saved = false;
   try {
-    const response = await fetch("/api/demo-requests", {method: "POST", mode: "same-origin", redirect: "error",
-      headers: {"Content-Type": "application/json"}, body: JSON.stringify(Object.fromEntries(new FormData(demoForm)))});
+    const url = enteringPanel ? `${apiBaseUrl}/api/auth/panel` : "/api/demo-requests";
+    const response = await fetch(url, {method: "POST", mode: "same-origin", redirect: "error",
+      headers: {"Content-Type": "application/json"}, body: JSON.stringify(enteringPanel ? {email} : Object.fromEntries(new FormData(demoForm)))});
     saved = response.status === 204;
   } catch { /* Keep the visitor's entries available to retry. */ }
+  button.disabled = false;
+  if (enteringPanel && saved) {
+    revealTesterPanel();
+    return;
+  }
   message.dataset.i18n = saved ? "demo.received" : "demo.failed";
   message.textContent = saved ? translations[currentLanguage].demo.received : translations[currentLanguage].demo.failed;
   message.classList.toggle("is-error", !saved);
   if (saved) demoForm.reset();
-  button.disabled = false;
 });
 
 authTabs.forEach((tab) => {
@@ -4686,7 +4753,6 @@ authPanels.forEach((form) => {
           password: formData.get("password")?.toString(),
           firstName: formData.get("firstName")?.toString().trim(),
           lastName: formData.get("lastName")?.toString().trim(),
-          invitationCode: formData.get("invitationCode")?.toString(),
         }
       : {
           email: formData.get("email")?.toString().trim(),

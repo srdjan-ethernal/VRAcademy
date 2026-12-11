@@ -2213,6 +2213,15 @@ h1 {
   font-size: 12px;
 }
 
+.demo-inbox-scroll { max-width: 100%; overflow-x: auto; }
+.demo-inbox-table { width: 100%; border-collapse: collapse; text-align: start; }
+.demo-inbox-table th, .demo-inbox-table td {
+  padding: 12px; border-bottom: 1px solid var(--line); text-align: start;
+  overflow-wrap: anywhere; min-width: 8rem; vertical-align: top;
+}
+.demo-inbox-table th { background: var(--surface); color: var(--muted); }
+.demo-inbox-table td:first-child { white-space: nowrap; }
+
 .table-pagination {
   display: flex;
   align-items: center;

@@ -16,12 +16,9 @@ public sealed class EfAuthService : IAuthService
 
     private readonly TrainingDbContext _dbContext;
 
-    private readonly TesterAccess _testers;
-
-    public EfAuthService(TrainingDbContext dbContext, TesterAccess testers)
+    public EfAuthService(TrainingDbContext dbContext)
     {
         _dbContext = dbContext;
-        _testers = testers;
     }
 
     public Result<AuthResponse> Register(RegisterUserRequest request)
@@ -132,7 +129,7 @@ public sealed class EfAuthService : IAuthService
             .ThenInclude(user => user!.Company)
             .SingleOrDefault(existingSession => existingSession.AccessToken == accessToken);
 
-        if (session?.User?.Company is null || !_testers.Allows(session.User.Email))
+        if (session?.User?.Company is null)
         {
             return Result<UserProfileResponse>.Failure("Sesija nije pronadjena.");
         }
@@ -159,7 +156,7 @@ public sealed class EfAuthService : IAuthService
             .ThenInclude(user => user!.Company)
             .SingleOrDefault(existingSession => existingSession.AccessToken == accessToken);
 
-        if (session?.User?.Company is null || !_testers.Allows(session.User.Email))
+        if (session?.User?.Company is null)
         {
             return Result<AuthResponse>.Failure("Sesija nije pronadjena.");
         }

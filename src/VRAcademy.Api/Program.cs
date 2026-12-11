@@ -128,7 +128,8 @@ builder.Services.AddScoped<IEmailNotificationService, SmtpEmailNotificationServi
 builder.Services.Configure<StripePaymentOptions>(builder.Configuration.GetSection(StripePaymentOptions.SectionName));
 builder.Services.Configure<BillingOptions>(builder.Configuration.GetSection(BillingOptions.SectionName));
 builder.Services.AddHttpClient();
-builder.Services.AddSingleton<TesterAccess>();
+builder.Services.AddDataProtection();
+builder.Services.AddSingleton<AuthPanelGate>();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -238,12 +239,15 @@ app.MapGet("/api", () => Results.Ok(new
     endpoints = new[]
     {
         "GET /api/health",
+        "POST /api/auth/panel",
         "POST /api/auth/register",
         "POST /api/auth/login",
         "GET /api/auth/google/start",
         "GET /api/auth/google/callback",
         "GET /api/auth/me",
         "POST /api/auth/change-password",
+        "POST /api/demo-requests",
+        "GET /api/system/demo-requests",
         "GET /api/system/companies",
         "POST /api/system/companies",
         "GET /api/system/companies/{companyId}/users",
@@ -340,27 +344,38 @@ app.MapPost("/api/demo-requests", async (CreateDemoRequest request, HttpContext 
 }).RequireRateLimiting("demo-intake")
   .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(8192));
 
-app.MapPost("/api/auth/register", (RegisterUserRequest request, IAuthService authService, TesterAccess testers) =>
+app.MapPost("/api/auth/panel", (AuthPanelEntry entry, AuthPanelGate gate, HttpContext context) =>
 {
-    if (!testers.Allows(request.Email) || !testers.AcceptsInvitation(request.InvitationCode))
-        return Results.Json(new ProblemResponse(TesterAccess.Restricted), statusCode: 403);
+    if (!AuthPanelGate.IsMarker(entry.Email)) return Results.BadRequest();
+    gate.Open(context);
+    return Results.NoContent();
+});
+
+var gatedAuth = app.MapGroup("/api/auth").AddEndpointFilter(async (invocation, next) =>
+{
+    var context = invocation.HttpContext;
+    if (!context.RequestServices.GetRequiredService<AuthPanelGate>().IsOpen(context.Request))
+        return Results.Json(new ProblemResponse("Open the sign-in panel from Request Demo."), statusCode: 403);
+    return await next(invocation);
+});
+
+gatedAuth.MapPost("/register", (RegisterUserRequest request, IAuthService authService) =>
+{
     var result = authService.Register(request);
     return result.Match(
         auth => Results.Created($"/api/users/{auth.User.Id}", auth),
         error => Results.BadRequest(new ProblemResponse(error)));
 });
 
-app.MapPost("/api/auth/login", (LoginRequest request, IAuthService authService, TesterAccess testers) =>
+gatedAuth.MapPost("/login", (LoginRequest request, IAuthService authService) =>
 {
-    if (!testers.Allows(request.Email))
-        return Results.Json(new ProblemResponse(TesterAccess.Restricted), statusCode: 403);
     var result = authService.Login(request);
     return result.Match(
         auth => Results.Ok(auth),
         error => Results.BadRequest(new ProblemResponse(error)));
 });
 
-app.MapGet("/api/auth/google/start", (
+gatedAuth.MapGet("/google/start", (
     HttpRequest request,
     HttpResponse response,
     IConfiguration configuration,
@@ -404,13 +419,12 @@ app.MapGet("/api/auth/google/start", (
     return Results.Redirect(authorizationUrl);
 });
 
-app.MapGet("/api/auth/google/callback", async (
+gatedAuth.MapGet("/google/callback", async (
     HttpRequest request,
     HttpResponse response,
     IConfiguration configuration,
     IHttpClientFactory httpClientFactory,
     IAuthService authService,
-    TesterAccess testers,
     string? code,
     string? state,
     string? error) =>
@@ -480,9 +494,6 @@ app.MapGet("/api/auth/google/callback", async (
         return RedirectToLoginWithError("Google nalog nije vratio validan email.");
     }
 
-    if (!testers.Allows(googleProfile.Email))
-        return RedirectToLoginWithError(TesterAccess.Restricted);
-
     var authResult = authService.LoginWithExternalProvider(new ExternalLoginRequest(
         googleProfile.Email,
         googleProfile.FirstName,
@@ -520,6 +531,25 @@ app.MapPost("/api/auth/change-password", (ChangePasswordRequest request, HttpReq
     return result.Match(
         auth => Results.Ok(auth),
         error => Results.BadRequest(new ProblemResponse(error)));
+});
+
+app.MapGet("/api/system/demo-requests", async (HttpContext context, IAuthService authService, int? page, CancellationToken ct) =>
+{
+    context.Response.Headers.CacheControl = "no-store";
+    var current = ResolveCurrentUser(context.Request, authService);
+    if (current.Value is null) return Results.Unauthorized();
+    if (!IsSystemAdministrator(current.Value)) return Results.StatusCode(StatusCodes.Status403Forbidden);
+    const int pageSize = 25;
+    var number = page ?? 1;
+    if (number < 1 || number > int.MaxValue / pageSize) return Results.BadRequest();
+    var db = context.RequestServices.GetService<TrainingDbContext>();
+    if (db is null) return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+    var rows = await db.DemoRequests.AsNoTracking()
+        .OrderByDescending(r => r.CreatedAtUtc).ThenByDescending(r => r.Id)
+        .Skip((number - 1) * pageSize).Take(pageSize + 1)
+        .Select(r => new { r.CreatedAtUtc, r.FirstName, r.LastName, r.Email, r.Industry, r.Company })
+        .ToListAsync(ct);
+    return Results.Ok(new { items = rows.Take(pageSize), hasMore = rows.Count > pageSize });
 });
 
 app.MapGet("/api/system/companies", (HttpRequest request, IAuthService authService) =>

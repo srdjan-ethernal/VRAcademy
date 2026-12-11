@@ -13,7 +13,7 @@ public sealed record CreateDemoRequest(string? FirstName, string? LastName, stri
             && value.Trim().Length <= max && !value.Any(char.IsControl);
         if (!Valid(FirstName, 100) || !Valid(LastName, 100) || !Valid(Industry, 150)
             || !Valid(Company, 200) || !Valid(email, 254) || !new EmailAddressAttribute().IsValid(email)
-            || string.Equals(email, TesterAccess.PanelMarker, StringComparison.OrdinalIgnoreCase))
+            || AuthPanelGate.IsMarker(email))
             return null;
         return new DemoRequestEntity { Id = Guid.NewGuid(), FirstName = FirstName!.Trim(), LastName = LastName!.Trim(),
             Email = email!, Industry = Industry!.Trim(), Company = Company!.Trim(), CreatedAtUtc = DateTimeOffset.UtcNow };

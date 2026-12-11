@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="sr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Demo zahtevi | VR Academy</title>
+    <meta name="description" content="Pregled primljenih zahteva za demonstraciju." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="icon" href="assets/vr-academy-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css?v=20261211-demo-inbox" />
+  </head>
+  <body data-page="systemDemoRequests">
+    <header class="site-header" data-header>
+      <a class="brand" href="index.html#top" aria-label="Pocetak" data-i18n-aria-label="brand.home">
+        <img class="brand-icon" src="assets/vr-academy-icon.svg" alt="" />
+        <span class="brand-text">VR Academy</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Glavna navigacija" data-i18n-aria-label="nav.label">
+        <a href="index.html#scenariji" data-i18n="nav.scenarios">Scenariji</a>
+        <a href="system-admin.html" aria-current="page" data-i18n="nav.systemAdmin">Admin</a>
+        <a href="platform.html" data-i18n="nav.platform">Platforma</a>
+        <a href="worker.html" data-i18n="nav.workerPortal">Moj portal</a>
+        <a href="pricing.html" data-i18n="nav.pricing">Cene</a>
+        <a href="certificates.html" data-i18n="nav.certificates">Sertifikati</a>
+        <a href="verify.html" data-i18n="nav.verify">Provera</a>
+        <a href="index.html#kontakt" data-i18n="nav.contact">Kontakt</a>
+      </nav>
+
+      <a class="header-action" href="login.html" data-i18n="demo.title">Zatražite demo</a>
+
+      <div class="language-switch" aria-label="Izbor jezika" data-i18n-aria-label="language.label">
+        <button type="button" data-language-option="sr" aria-pressed="true">SR</button>
+        <button type="button" data-language-option="en" aria-pressed="false">EN</button>
+      </div>
+
+      <button class="nav-toggle" type="button" aria-label="Otvori navigaciju" data-i18n-aria-label="nav.open" data-nav-toggle>
+        <span></span>
+        <span></span>
+      </button>
+    </header>
+
+    <main id="top">
+      <section class="platform-shell" aria-labelledby="demo-inbox-title">
+        <div class="platform-topbar">
+          <div>
+            <p class="eyebrow" data-i18n="systemAdmin.eyebrow">System admin</p>
+            <h1 id="demo-inbox-title" data-i18n="demoInbox.title">Demo zahtevi</h1>
+          </div>
+          <div class="platform-actions">
+            <a class="button secondary" href="system-admin.html" data-i18n="systemAdmin.companyUsersBack">Nazad na kompanije</a>
+            <button class="button secondary" type="button" data-system-admin-logout data-i18n="platform.logout">Odjava</button>
+          </div>
+        </div>
+        <div class="dashboard-panel" data-demo-inbox>
+          <div class="panel-heading">
+            <p role="status" data-inbox-status></p>
+            <button type="button" class="button secondary" data-inbox-refresh data-i18n="demoInbox.refresh">Osveži</button>
+          </div>
+          <div class="demo-inbox-scroll" tabindex="0" role="region" aria-labelledby="demo-inbox-title">
+            <table class="demo-inbox-table" aria-labelledby="demo-inbox-title">
+              <thead><tr>
+                <th scope="col" aria-sort="descending" data-i18n="demoInbox.received">Primljeno</th>
+                <th scope="col" data-i18n="auth.firstName">Ime</th>
+                <th scope="col" data-i18n="auth.lastName">Prezime</th>
+                <th scope="col" data-i18n="auth.email">Email</th>
+                <th scope="col" data-i18n="demo.industry">Industrija</th>
+                <th scope="col" data-i18n="demo.company">Kompanija</th>
+              </tr></thead>
+              <tbody data-inbox-rows></tbody>
+            </table>
+          </div>
+          <div class="table-pagination" data-inbox-pagination hidden>
+            <span data-inbox-page></span>
+            <div class="table-pagination-actions">
+              <button class="button secondary" type="button" data-inbox-previous data-i18n="platform.paginationPrevious">Prethodna</button>
+              <button class="button secondary" type="button" data-inbox-next data-i18n="platform.paginationNext">Sledeća</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>VR Academy</span>
+      <span data-i18n="footer.copy">Profesionalne VR simulacije za bezbednosne obuke.</span>
+    </footer>
+
+    <script src="global-languages.js?v=20261007-new-pages-i18n"></script>
+    <script src="script.js?v=20261211-demo-inbox"></script>
+  </body>
+</html>

@@ -51,8 +51,6 @@ services:
       DemoAccount__LastName: ${BOOTSTRAP_ADMIN_LAST_NAME:-Administrator}
       Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
       Authentication__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
-      TesterAccess__Emails: ${TESTER_EMAILS:-}
-      TesterAccess__RegistrationCode: ${TESTER_REGISTRATION_CODE:-}
       Billing__CoursePriceCents: ${COURSE_PRICE_CENTS:-2999}
       Billing__Currency: ${BILLING_CURRENCY:-eur}
       Stripe__Enabled: ${STRIPE_ENABLED:-false}

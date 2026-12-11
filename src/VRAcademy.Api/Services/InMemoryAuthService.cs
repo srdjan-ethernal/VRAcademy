@@ -17,12 +17,9 @@ public sealed class InMemoryAuthService : IAuthService
     private readonly List<AuthSession> _sessions = new();
     private readonly ITrainingRepository _trainingRepository;
 
-    private readonly TesterAccess _testers;
-
-    public InMemoryAuthService(ITrainingRepository trainingRepository, TesterAccess testers)
+    public InMemoryAuthService(ITrainingRepository trainingRepository)
     {
         _trainingRepository = trainingRepository;
-        _testers = testers;
         _companies.Add(new Company(Guid.NewGuid(), PublicRegistration.CompanyName,
             SubscriptionLevel.SmallBusiness, DateTimeOffset.UtcNow));
     }
@@ -145,7 +142,7 @@ public sealed class InMemoryAuthService : IAuthService
             }
 
             var storedUser = _users.SingleOrDefault(user => user.Id == session.UserId);
-            if (storedUser is null || !_testers.Allows(storedUser.Email))
+            if (storedUser is null)
             {
                 return Result<UserProfileResponse>.Failure("Korisnik nije pronadjen.");
             }
@@ -184,8 +181,6 @@ public sealed class InMemoryAuthService : IAuthService
             }
 
             var storedUser = _users[userIndex];
-            if (!_testers.Allows(storedUser.Email))
-                return Result<AuthResponse>.Failure(TesterAccess.Restricted);
             if (!VerifyPassword(request.CurrentPassword, storedUser.PasswordHash, storedUser.PasswordSalt))
             {
                 return Result<AuthResponse>.Failure("Trenutna lozinka nije ispravna.");
