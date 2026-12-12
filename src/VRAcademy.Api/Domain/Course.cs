@@ -9,5 +9,8 @@ public sealed record Course(
     string DescriptionEn,
     int ValidityMonths,
     int PassScore,
-    IReadOnlyCollection<Guid> ScenarioIds);
+    IReadOnlyCollection<Guid> ScenarioIds)
+{
+    public bool IsAvailable => UnityCourses.IsReleased(Code);
+}
 

@@ -576,6 +576,10 @@ h1 {
   line-height: 1.22;
 }
 
+.scenario-body > .course-coming-soon {
+  margin-bottom: 8px;
+}
+
 .scenario-card p {
   display: -webkit-box;
   overflow: hidden;
@@ -1929,6 +1933,21 @@ h1 {
   margin: 0;
   padding: 0;
   accent-color: var(--teal);
+}
+
+.course-coming-soon {
+  display: inline-block;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid #dfc58a;
+  border-radius: 4px;
+  background: #fff5db;
+  color: #674505;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.4;
+  vertical-align: middle;
 }
 
 .course-multiselect-badge {

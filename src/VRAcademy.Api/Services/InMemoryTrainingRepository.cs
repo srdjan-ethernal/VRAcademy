@@ -105,10 +105,14 @@ public sealed class InMemoryTrainingRepository : ITrainingRepository
                 return Result<Enrollment>.Failure("Radnik nije pronadjen.");
             }
 
-            if (_courses.All(course => course.Id != request.CourseId))
+            var course = _courses.SingleOrDefault(item => item.Id == request.CourseId);
+            if (course is null)
             {
                 return Result<Enrollment>.Failure("Kurs nije pronadjen.");
             }
+
+            if (!UnityCourses.IsReleased(course.Code))
+                return Result<Enrollment>.Failure(UnityCourses.ComingSoon);
 
             var existingOpenEnrollment = _enrollments.Any(enrollment =>
                 enrollment.WorkerId == request.WorkerId &&
@@ -159,6 +163,8 @@ public sealed class InMemoryTrainingRepository : ITrainingRepository
             }
 
             var enrollment = _enrollments[enrollmentIndex];
+            if (!UnityCourses.IsReleased(_courses.Single(course => course.Id == enrollment.CourseId).Code))
+                return Result<Enrollment>.Failure(UnityCourses.ComingSoon);
             if (enrollment.Status == EnrollmentStatus.Passed)
             {
                 return Result<Enrollment>.Failure("Polozena obuka ne moze ponovo da se pokrene.");
@@ -197,6 +203,8 @@ public sealed class InMemoryTrainingRepository : ITrainingRepository
             }
 
             var course = _courses.Single(course => course.Id == enrollment.CourseId);
+            if (!UnityCourses.IsReleased(course.Code))
+                return Result<EnrollmentCompletionResponse>.Failure(UnityCourses.ComingSoon);
             var passed = request.Score >= course.PassScore;
 
             var completedEnrollment = enrollment with
@@ -311,6 +319,8 @@ public sealed class InMemoryTrainingRepository : ITrainingRepository
             }
 
             var course = _courses.Single(existingCourse => existingCourse.Id == enrollment.CourseId);
+            if (!UnityCourses.IsReleased(course.Code))
+                return Result<EnrollmentCompletionResponse>.Failure(UnityCourses.ComingSoon);
             var completedEnrollment = enrollment with
             {
                 Status = passed ? EnrollmentStatus.Passed : EnrollmentStatus.Failed,

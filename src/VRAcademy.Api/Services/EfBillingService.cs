@@ -266,6 +266,7 @@ public sealed class EfBillingService : IBillingService
             enrollment.WorkerId,
             workerName,
             enrollment.CourseId,
+            enrollment.Course?.Code ?? "",
             enrollment.Course?.NameSr ?? "-",
             enrollment.Course?.NameEn ?? "-",
             enrollment.EnrolledAt,

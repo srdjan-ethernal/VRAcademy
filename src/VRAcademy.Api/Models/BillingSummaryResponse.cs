@@ -18,6 +18,7 @@ public sealed record BillingItemResponse(
     Guid WorkerId,
     string WorkerName,
     Guid CourseId,
+    string CourseCode,
     string CourseNameSr,
     string CourseNameEn,
     DateTimeOffset AssignedAt,

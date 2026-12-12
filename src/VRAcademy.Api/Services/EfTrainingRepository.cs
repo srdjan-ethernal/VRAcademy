@@ -121,11 +121,15 @@ public sealed class EfTrainingRepository : ITrainingRepository
             return Result<Enrollment>.Failure("Radnik nije pronadjen.");
         }
 
-        var courseExists = _dbContext.Courses.Any(course => course.Id == request.CourseId);
-        if (!courseExists)
+        var courseCode = _dbContext.Courses.Where(course => course.Id == request.CourseId)
+            .Select(course => course.Code).SingleOrDefault();
+        if (courseCode is null)
         {
             return Result<Enrollment>.Failure("Kurs nije pronadjen.");
         }
+
+        if (!UnityCourses.IsReleased(courseCode))
+            return Result<Enrollment>.Failure(UnityCourses.ComingSoon);
 
         var existingOpenEnrollment = _dbContext.Enrollments.Any(enrollment =>
             enrollment.WorkerId == request.WorkerId &&
@@ -159,6 +163,7 @@ public sealed class EfTrainingRepository : ITrainingRepository
     public Result<Enrollment> StartEnrollment(Guid companyId, Guid workerId, Guid enrollmentId)
     {
         var enrollment = _dbContext.Enrollments
+            .Include(existingEnrollment => existingEnrollment.Course)
             .Include(existingEnrollment => existingEnrollment.Worker)
             .SingleOrDefault(existingEnrollment =>
                 existingEnrollment.Id == enrollmentId &&
@@ -170,6 +175,9 @@ public sealed class EfTrainingRepository : ITrainingRepository
         {
             return Result<Enrollment>.Failure("Upis na kurs nije pronadjen.");
         }
+
+        if (!UnityCourses.IsReleased(enrollment.Course?.Code))
+            return Result<Enrollment>.Failure(UnityCourses.ComingSoon);
 
         if (enrollment.Status == EnrollmentStatus.Passed)
         {
@@ -205,6 +213,8 @@ public sealed class EfTrainingRepository : ITrainingRepository
         }
 
         var course = _dbContext.Courses.Single(course => course.Id == enrollment.CourseId);
+        if (!UnityCourses.IsReleased(course.Code))
+            return Result<EnrollmentCompletionResponse>.Failure(UnityCourses.ComingSoon);
         var passed = request.Score >= course.PassScore;
 
         enrollment.Status = passed ? EnrollmentStatus.Passed : EnrollmentStatus.Failed;
@@ -274,6 +284,8 @@ public sealed class EfTrainingRepository : ITrainingRepository
         }
 
         var course = _dbContext.Courses.Single(course => course.Id == enrollment.CourseId);
+        if (!UnityCourses.IsReleased(course.Code))
+            return Result<EnrollmentCompletionResponse>.Failure(UnityCourses.ComingSoon);
         enrollment.Status = passed ? EnrollmentStatus.Passed : EnrollmentStatus.Failed;
         enrollment.CompletedAt = DateTimeOffset.UtcNow;
         enrollment.Score = request.Score;

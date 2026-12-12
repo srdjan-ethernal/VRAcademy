@@ -1370,6 +1370,7 @@ for (const [lang, [title, received, refresh, loading, empty, error, page]] of Ob
 
 const scenarios = [
   {
+    code: "fire-protection",
     image: "assets/fire-protection-vr.png",
     variant: "is-warning",
     demoUrl: "https://www.youtube.com/watch?v=J9PR-glKDrQ",
@@ -1401,6 +1402,7 @@ const scenarios = [
     },
   },
   {
+    code: "radioactive-materials",
     image: "assets/radioactive-materials-vr.png",
     variant: "is-lab",
     demoUrl: "https://www.youtube.com/watch?v=mw_4WdcQAeY",
@@ -1432,6 +1434,7 @@ const scenarios = [
     },
   },
   {
+    code: "chemical-waste",
     image: "assets/chemical-waste-vr.png",
     variant: "is-chemical",
     content: {
@@ -1462,6 +1465,7 @@ const scenarios = [
     },
   },
   {
+    code: "construction-waste",
     image: "assets/construction-waste-vr.png",
     variant: "is-construction",
     content: {
@@ -1492,6 +1496,7 @@ const scenarios = [
     },
   },
   {
+    code: "electronic-waste",
     image: "assets/electronic-waste-vr.png",
     variant: "is-electronic",
     content: {
@@ -1522,6 +1527,7 @@ const scenarios = [
     },
   },
   {
+    code: "biomedical-waste",
     image: "assets/biomedical-waste-vr.png",
     variant: "is-biomedical",
     content: {
@@ -1759,6 +1765,7 @@ scenarios.push(
     );
 
     return {
+      code: course.code,
       image: catalogCourseImages[course.code],
       variant: "is-catalog",
       content: {
@@ -2481,7 +2488,7 @@ function renderScenarios(language) {
     return;
   }
 
-  scenarioCount.textContent = scenarios.length;
+  scenarioCount.textContent = scenarios.filter(getUnityBuildPath).length;
 
   scenarioGrid.innerHTML = scenarios
     .map((scenario) => {
@@ -2497,6 +2504,7 @@ function renderScenarios(language) {
           <div class="scenario-body">
             <span class="scenario-kicker">${content.label}</span>
             <h3>${content.title}</h3>
+            ${availabilityBadge(scenario, language)}
             <p>${content.description}</p>
             ${demoLink}
           </div>
@@ -2557,12 +2565,11 @@ window.addEventListener("resize", () => {
 });
 
 function getScenarioContentByCode(code, language) {
-  const scenario = scenarios.find((item) => item.content.sr.title && item.image.includes(code));
-  return scenario?.content[language];
+  return getScenarioByCode(code)?.content[language];
 }
 
 function getScenarioByCode(code) {
-  return scenarios.find((item) => item.image.includes(code));
+  return scenarios.find((item) => item.code === code);
 }
 
 function getCourseTitle(course, language) {
@@ -2579,6 +2586,11 @@ function getCourseDescription(course, language) {
   return language === "sr"
     ? getField(course, "descriptionSr") || getField(course, "descriptionEn")
     : getField(course, "descriptionEn") || getField(course, "descriptionSr");
+}
+
+function getCourseDisplayTitle(course, language) {
+  const title = getCourseTitle(course, language) || "-";
+  return getUnityBuildPath(course) ? title : `${title} (${comingSoonLabels[language]})`;
 }
 
 function getCourseLabel(course, language) {
@@ -2742,7 +2754,7 @@ function renderBilling(language, summary = currentBillingData) {
           return `
             <div role="row" class="record-row finance-row">
               <span role="cell">${escapeAttribute(getField(item, "workerName") || "-")}</span>
-              <span role="cell">${escapeAttribute(courseTitle || "-")}</span>
+              <span role="cell">${escapeAttribute(courseTitle || "-")} ${availabilityBadge({ code: getField(item, "courseCode") }, language)}</span>
               <span role="cell">${formatShortDate(getField(item, "assignedAt"), language)}</span>
               <span role="cell">${formatShortDate(getField(item, "dueAt"), language)}</span>
               <span role="cell">${formatBillingAmount(getField(item, "amountCents"), currency, language)}</span>
@@ -2838,7 +2850,7 @@ function buildNotifications({ workers, courses, certificates, enrollments, langu
       const worker = workerMap.get(String(getField(certificate, "workerId")));
       const course = getCourseById(courseMap, getField(certificate, "courseId"));
       const workerName = getWorkerName(worker);
-      const courseTitle = getCourseTitle(course, language) || "-";
+      const courseTitle = getCourseDisplayTitle(course, language);
       const validDate = formatShortDate(validUntil, language);
       notifications.push({
         tone: "warning",
@@ -2864,7 +2876,7 @@ function buildNotifications({ workers, courses, certificates, enrollments, langu
       const worker = workerMap.get(String(getField(enrollment, "workerId")));
       const course = getCourseById(courseMap, getField(enrollment, "courseId"));
       const workerName = getWorkerName(worker);
-      const courseTitle = getCourseTitle(course, language) || "-";
+      const courseTitle = getCourseDisplayTitle(course, language);
       const score = `${getField(enrollment, "score") ?? "-"}%`;
       notifications.push({
         tone: "danger",
@@ -2988,7 +3000,7 @@ function exportEnrollmentsReport() {
 
       return [
         getWorkerName(worker),
-        getCourseTitle(course, currentLanguage) || "",
+        getCourseDisplayTitle(course, currentLanguage),
         getExamId(enrollment),
         getEnrollmentStatusLabel(getField(enrollment, "status"), currentLanguage),
         getField(enrollment, "score") ?? "",
@@ -3014,7 +3026,7 @@ function exportCertificatesReport() {
       return [
         getField(certificate, "certificateNumber") || "",
         getWorkerName(worker),
-        getCourseTitle(course, currentLanguage),
+        getCourseDisplayTitle(course, currentLanguage),
         formatShortDate(getField(certificate, "issuedAt"), currentLanguage),
         formatShortDate(getField(certificate, "validUntil"), currentLanguage),
         getField(certificate, "status") || "Active",
@@ -3133,9 +3145,9 @@ function renderEnrollmentCourseOptions(workerId, courses, enrollments, language)
                 type="checkbox"
                 name="courseIds"
                 value="${escapeAttribute(courseId)}"
-                ${isScheduled ? "checked disabled" : ""}
+                ${isScheduled ? "checked disabled" : getUnityBuildPath(course) ? "" : "disabled"}
               />
-              <span>${escapeAttribute(getCourseTitle(course, language))}</span>
+              <span>${escapeAttribute(getCourseTitle(course, language))} ${availabilityBadge(course, language)}</span>
               ${scheduledBadge}
             </label>
           `;
@@ -3178,7 +3190,8 @@ function renderCompletionSelector(enrollments, workerMap, courseMap, language) {
     .map((enrollment) => {
       const worker = workerMap.get(String(getField(enrollment, "workerId")));
       const course = courseMap.get(String(getField(enrollment, "courseId")));
-      return `<option value="${getField(enrollment, "id")}">${getWorkerName(worker)} - ${getCourseTitle(course, language)} (${getExamId(enrollment)})</option>`;
+      const available = Boolean(getUnityBuildPath(course));
+      return `<option value="${getField(enrollment, "id")}" ${available ? "" : "disabled"}>${getWorkerName(worker)} - ${getCourseTitle(course, language)} (${getExamId(enrollment)})${available ? "" : " · " + comingSoonLabels[language]}</option>`;
     })
     .join("");
 }
@@ -3238,7 +3251,7 @@ function renderPlatform(language, apiData = null) {
   });
   const summary = apiData?.summary;
 
-  setPlatformMetric("courses", getField(summary, "courseCount") ?? courses.length);
+  setPlatformMetric("courses", courses.filter(getUnityBuildPath).length);
   setPlatformMetric("workers", getField(summary, "workerCount") ?? workers.length);
   setPlatformMetric("certificates", getField(summary, "activeCertificateCount") ?? certificates.length);
   setPlatformMetric(
@@ -3264,7 +3277,6 @@ function renderPlatform(language, apiData = null) {
   if (platformCourses) {
     platformCourses.innerHTML = courses
     .map((course, index) => {
-      const status = index < 2 ? dictionary.statusActive : dictionary.statusReady;
       const duration = getField(course, "validityMonths") ? getField(course, "validityMonths") : index % 2 === 0 ? 35 : 40;
       const durationLabel = getField(course, "validityMonths") ? dictionary.validityMonthsShort : dictionary.duration;
 
@@ -3275,7 +3287,7 @@ function renderPlatform(language, apiData = null) {
             <h3>${getCourseTitle(course, language)}</h3>
             <p>${duration} ${durationLabel} · ${getCourseLabel(course, language)}</p>
           </div>
-          <span class="status-pill">${status}</span>
+          ${availabilityBadge(course, language) || `<span class="status-pill">${dictionary.statusActive}</span>`}
         </article>
       `;
     })
@@ -3307,7 +3319,7 @@ function renderPlatform(language, apiData = null) {
             ${workerEnrollments
               .map((enrollment) => {
                 const course = courseMap.get(String(getField(enrollment, "courseId")));
-                return `<span>${getCourseTitle(course, language) || "-"}: ${getEnrollmentStatusLabel(getField(enrollment, "status"), language)}</span>`;
+                return `<span>${getCourseTitle(course, language) || "-"}: ${getEnrollmentStatusLabel(getField(enrollment, "status"), language)} ${availabilityBadge(course, language)}</span>`;
               })
               .join("")}
           </div>`
@@ -3344,7 +3356,7 @@ function renderPlatform(language, apiData = null) {
       return `
         <div role="row" class="record-row">
           <span role="cell">${workerName}</span>
-          <span role="cell">${courseTitle || ""}</span>
+          <span role="cell">${courseTitle || ""} ${availabilityBadge(course, language)}</span>
           <span role="cell">${issued}</span>
           <span role="cell">${validUntil}</span>
           <span role="cell"><a href="${escapeAttribute(certificateUrl)}" target="_blank" rel="noopener noreferrer">${certificateNumber}</a></span>
@@ -3370,7 +3382,7 @@ function renderPlatform(language, apiData = null) {
             return `
               <div role="row" class="record-row enrollment-row">
                 <span role="cell">${getWorkerName(worker)}</span>
-                <span role="cell">${getCourseTitle(course, language) || "-"}</span>
+                <span role="cell">${getCourseTitle(course, language) || "-"} ${availabilityBadge(course, language)}</span>
                 <span role="cell">${examId}</span>
                 <span role="cell">${dueAt}</span>
                 <span role="cell">${getEnrollmentStatusLabel(getField(enrollment, "status"), language)}</span>
@@ -3771,6 +3783,7 @@ function getCourseCode(course) {
 }
 
 function getUnityBuildPath(course) {
+  if (getField(course, "isAvailable") === false) return null;
   switch (getCourseCode(course)) {
     case "fire-protection":
       return "unity/index.html";
@@ -3778,9 +3791,21 @@ function getUnityBuildPath(course) {
       return "unity/radioactive-materials/index.html";
     case "personal-protective-equipment":
       return "unity/ppe/index.html";
-    default:
+    case "first-aid":
       return "unity/cpr/index.html";
+    default:
+      return null;
   }
+}
+
+const comingSoonLabels = {
+  sr: "Uskoro", en: "Coming soon", de: "Demnächst", fr: "Bientôt disponible",
+  es: "Próximamente", pt: "Em breve", ar: "قريبًا", zh: "即将推出",
+  ja: "近日公開", hi: "जल्द उपलब्ध होगा",
+};
+
+function availabilityBadge(course, language) {
+  return getUnityBuildPath(course) ? "" : `<span class="course-coming-soon">${comingSoonLabels[language]}</span>`;
 }
 
 function setWorkerPortalMessage(message) {
@@ -3829,7 +3854,7 @@ function renderWorkerPortal(language, apiData = null, message = "") {
           const canStart =
             normalizedStatus === "enrolled" || normalizedStatus === "inprogress" || normalizedStatus === "failed";
           const canCheck = normalizedStatus === "inprogress";
-          const actionMarkup = canStart || canCheck
+          const actionMarkup = !getUnityBuildPath(course) ? availabilityBadge(course, language) : canStart || canCheck
             ? `
               <div class="worker-course-actions">
                 ${
@@ -3872,7 +3897,7 @@ function renderWorkerPortal(language, apiData = null, message = "") {
           return `
             <div role="row" class="record-row">
               <span role="cell">${workerName}</span>
-              <span role="cell">${courseTitle}</span>
+              <span role="cell">${courseTitle} ${availabilityBadge(course, language)}</span>
               <span role="cell">${formatShortDate(getField(certificate, "issuedAt"), language)}</span>
               <span role="cell">${formatShortDate(getField(certificate, "validUntil"), language)}</span>
               <span role="cell"><a href="${escapeAttribute(certificateUrl)}" target="_blank" rel="noopener noreferrer">${certificateNumber || "-"}</a></span>
@@ -3956,6 +3981,12 @@ async function loadTrainingPage(language) {
 
   trainingPageTitle.textContent = title;
   trainingPageCopy.textContent = getCourseDescription(course, language) || dictionary.copy;
+  const buildPath = getUnityBuildPath(course);
+  if (!buildPath) {
+    trainingUnityFrame?.removeAttribute("src");
+    trainingMessage.textContent = comingSoonLabels[language];
+    return;
+  }
   trainingContent.classList.toggle("is-ppe-training", isPpe);
   if (trainingUnityFrame) {
     const unityParams = new URLSearchParams({
@@ -3964,7 +3995,7 @@ async function loadTrainingPage(language) {
       EnrollmentId: String(getField(enrollment, "id") || enrollmentId || ""),
       Language: language,
     });
-    const unityUrl = `${getUnityBuildPath(course)}?${unityParams.toString()}`;
+    const unityUrl = `${buildPath}?${unityParams.toString()}`;
     if (trainingUnityFrame.getAttribute("src") !== unityUrl) {
       trainingUnityFrame.src = unityUrl;
     }
@@ -4021,7 +4052,7 @@ function renderCheckPage(language) {
 
   checkResult.hidden = false;
   checkContent.hidden = false;
-  checkMessage.textContent = dictionary.ready;
+  checkMessage.textContent = getUnityBuildPath(course) ? dictionary.ready : comingSoonLabels[language];
 }
 
 async function loadCheckPage(language) {
@@ -4074,6 +4105,12 @@ async function loadCheckPage(language) {
 
     if (!course || !enrollment) {
       checkMessage.textContent = dictionary.notAssigned;
+      return;
+    }
+
+    if (!getUnityBuildPath(course) && !["passed", "failed"].includes(String(getField(enrollment, "status")).toLowerCase())) {
+      checkPageTitle.textContent = getCourseTitle(course, language);
+      checkMessage.textContent = comingSoonLabels[language];
       return;
     }
 

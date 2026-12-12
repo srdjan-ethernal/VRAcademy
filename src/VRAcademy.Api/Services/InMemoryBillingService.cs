@@ -32,6 +32,7 @@ public sealed class InMemoryBillingService : IBillingService
                     enrollment.WorkerId,
                     worker is null ? "-" : $"{worker.FirstName} {worker.LastName}".Trim(),
                     enrollment.CourseId,
+                    course?.Code ?? "",
                     course?.NameSr ?? "-",
                     course?.NameEn ?? "-",
                     enrollment.EnrolledAt,
