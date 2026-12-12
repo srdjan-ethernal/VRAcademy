@@ -28,6 +28,16 @@ const words = {
   }
 };
 const $=id=>document.getElementById(id);
+selectFieldLesson();
+if(window.fieldLesson){
+  for(const l of ["en","sr"]){
+    const {title,scene,intro}=fieldLesson[l];
+    Object.assign(words[l],{title,scene,intro,
+      loading:l==="sr"?"Učitavanje zone: "+scene:"Loading zone: "+scene,
+      source:l==="sr"?"Izvor za bezbednost":"Safety reference",
+      readTag:l==="sr"?"Očitaj oznaku iz simuliranog zapisa na ekranu. Nije potrebno prilaziti opasnoj zoni.":"Read the ID from the simulated record on screen. Do not approach a hazard to obtain it."});
+  }
+}
 const assigned=parent!==window && new URLSearchParams(location.search).has("EnrollmentId");
 const officialCopy={
   en:{foot:"Assigned training · Official assessment",saving:"Saving your test result…",error:"Your result could not be confirmed. Keep this page open and try again.",retry:"Retry saving",saved:"Your result is recorded in My Portal.",cert:"Open certificate",check:"View recorded result"},
@@ -48,7 +58,7 @@ async function submitTest(){
 let saved;try{saved=localStorage.getItem("siteLanguage");}catch{}
 let lang=(new URLSearchParams(location.search).get("Language")||saved||navigator.language).toLowerCase().startsWith("sr")?"sr":"en";
 let view=null, chosen=-1, failure=false;
-const txt=()=>words[lang], bank=()=>heightsContent[lang];
+const txt=()=>words[lang], bank=()=>(window.fieldLesson||heightsContent)[lang];
 const node=(tag,cls,text)=>{const el=document.createElement(tag); if(cls)el.className=cls;if(text!=null)el.textContent=text;return el;};
 function command(s){if(window.heightsPlayer)window.heightsPlayer.SendMessage("HeightsTraining","Command",s);}
 function btn(label,action,cls="primary"){const b=node("button",cls,label);b.type="button";b.addEventListener("click",action);return b;}
@@ -135,7 +145,7 @@ function render(){
     $("trail").append(node("h2","eyebrow",t.sequence),route);
   }
   if(phase==="Brief"||phase==="Result"){
-    const a=node("a","source",t.source);a.href="https://www.hse.gov.uk/work-at-height/step-by-step-guide.htm";a.target="_blank";a.rel="noopener noreferrer";
+    const a=node("a","source",t.source);a.href=window.fieldLesson?.source||"https://www.hse.gov.uk/work-at-height/step-by-step-guide.htm";a.target="_blank";a.rel="noopener noreferrer";
     $("trail").append(node("p","note",t.safety),a);
   }
   document.querySelectorAll(".camera-tools button").forEach(el=>el.disabled=!view);

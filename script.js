@@ -3782,8 +3782,14 @@ function getCourseCode(course) {
   return String(getField(course, "code") || "").trim().toLowerCase();
 }
 
+const fieldCourseCodes = new Set(["forklift-safety", "confined-space-entry", "gas-leak-response"]);
+function hasFieldTest(course) {
+  const code = getCourseCode(course);
+  return code === "working-at-heights" || fieldCourseCodes.has(code);
+}
 function getUnityBuildPath(course) {
   if (getField(course, "isAvailable") === false) return null;
+  if (fieldCourseCodes.has(getCourseCode(course))) return "unity/field-training/index.html";
   switch (getCourseCode(course)) {
     case "fire-protection":
       return "unity/index.html";
@@ -3855,7 +3861,7 @@ function renderWorkerPortal(language, apiData = null, message = "") {
           const normalizedStatus = String(getField(enrollment, "status") || "").toLowerCase();
           const canStart =
             normalizedStatus === "enrolled" || normalizedStatus === "inprogress" || normalizedStatus === "failed";
-          const canCheck = normalizedStatus === "inprogress" || (getCourseCode(course) === "working-at-heights" && ["passed", "failed"].includes(normalizedStatus));
+          const canCheck = normalizedStatus === "inprogress" || (hasFieldTest(course) && ["passed", "failed"].includes(normalizedStatus));
           const actionMarkup = !getUnityBuildPath(course) ? availabilityBadge(course, language) : canStart || canCheck
             ? `
               <div class="worker-course-actions">
@@ -3980,10 +3986,10 @@ async function loadTrainingPage(language) {
   const title = getCourseTitle(course, language) || dictionary.title;
   const examId = getExamId(enrollment);
   const isPpe = getCourseCode(course) === "personal-protective-equipment";
-  const isHeights = getCourseCode(course) === "working-at-heights";
+  const graded = hasFieldTest(course);
   const assignment = String(getField(enrollment, "id"));
   const status = String(getField(enrollment, "status")).toLowerCase();
-  if (isHeights && status !== "inprogress") {
+  if (graded && status !== "inprogress") {
     window.location.replace(["passed", "failed"].includes(status) ? getCheckPageUrl(courseId, assignment) : "worker.html");
     return;
   }
@@ -3996,7 +4002,7 @@ async function loadTrainingPage(language) {
     trainingMessage.textContent = comingSoonLabels[language];
     return;
   }
-  trainingContent.classList.toggle("is-ppe-training", isPpe || isHeights);
+  trainingContent.classList.toggle("is-ppe-training", isPpe || graded);
   if (trainingUnityFrame) {
     const unityParams = new URLSearchParams({
       ExamId: examId,
@@ -4004,13 +4010,16 @@ async function loadTrainingPage(language) {
       EnrollmentId: String(getField(enrollment, "id") || enrollmentId || ""),
       Language: language,
     });
+    const code = getCourseCode(course);
+    if (fieldCourseCodes.has(code)) unityParams.set("Scenario", code);
     const unityUrl = `${buildPath}?${unityParams.toString()}`;
-    if (isHeights) {
+    if (graded) {
       const launch = new URL(unityUrl, location.href).href;
       window.submitHeightsAssessment = async (source, answers, durationMinutes) => {
         if (source !== trainingUnityFrame.contentWindow || source.location.href !== launch)
           throw new Error("Invalid training session.");
-        const reply = await apiRequest(`/api/worker-portal/enrollments/${encodeURIComponent(assignment)}/heights-test`, {
+        const endpoint = code === "working-at-heights" ? "heights-test" : `field-test/${encodeURIComponent(code)}`;
+        const reply = await apiRequest(`/api/worker-portal/enrollments/${encodeURIComponent(assignment)}/${endpoint}`, {
           method: "POST", auth: true, body: { examId, answers, durationMinutes },
         });
         if (!reply.ok || !reply.data?.enrollment) throw new Error(reply.error || "Result not saved.");
@@ -4047,8 +4056,8 @@ function renderCheckPage(language) {
   const title = getCourseTitle(course, language) || dictionary.title;
   const normalizedStatus = String(getField(enrollment, "status") || "").toLowerCase();
   const passed = normalizedStatus === "passed";
-  const isHeights = getCourseCode(course) === "working-at-heights";
-  const pending = (isHeights || getCourseCode(course) === "personal-protective-equipment")
+  const graded = hasFieldTest(course);
+  const pending = (graded || getCourseCode(course) === "personal-protective-equipment")
     && !passed && normalizedStatus !== "failed";
   const canShowCertificate = Boolean(certificate) && passed;
   const score = getField(enrollment, "score");
@@ -4067,7 +4076,7 @@ function renderCheckPage(language) {
   checkResult.classList.toggle("is-pending", pending);
   checkResult.querySelector("[data-check-result-mark]").textContent = pending ? "..." : passed ? "OK" : "!";
   checkResultTitle.textContent = pending ? dictionary.pendingTitle : passed ? dictionary.passedTitle : dictionary.failedTitle;
-  checkResultCopy.textContent = pending ? (isHeights ? "" : dictionary.pendingCopy) : passed ? dictionary.passedCopy : dictionary.failedCopy;
+  checkResultCopy.textContent = pending ? (graded ? "" : dictionary.pendingCopy) : passed ? dictionary.passedCopy : dictionary.failedCopy;
   checkCertificateLink.hidden = !canShowCertificate;
 
   if (canShowCertificate) {
@@ -4141,11 +4150,11 @@ async function loadCheckPage(language) {
       return;
     }
 
-    const isHeights = getCourseCode(course) === "working-at-heights";
+    const graded = hasFieldTest(course);
     let certificate = certificates.find(item => String(getField(item, "courseId")) === String(courseId)
-      && (!isHeights || String(getField(item, "id")) === enrollmentId));
+      && (!graded || String(getField(item, "id")) === enrollmentId));
 
-    if (!isHeights && getCourseCode(course) !== "personal-protective-equipment" &&
+    if (!graded && getCourseCode(course) !== "personal-protective-equipment" &&
         String(getField(enrollment, "status") || "").toLowerCase() === "inprogress") {
       const completionResult = await apiRequest(
         `/api/worker-portal/enrollments/${encodeURIComponent(enrollmentId)}/complete`,

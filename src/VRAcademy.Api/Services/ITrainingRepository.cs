@@ -25,7 +25,7 @@ public interface ITrainingRepository
 
     Result<EnrollmentCompletionResponse> CompleteEnrollment(Guid companyId, Guid enrollmentId, CompleteTrainingRequest request);
 
-    Result<EnrollmentCompletionResponse> SubmitHeightsTest(Guid companyId, Guid workerId, Guid enrollmentId, HeightsTestSubmission submission);
+    Result<EnrollmentCompletionResponse> SubmitFieldTest(Guid companyId, Guid workerId, Guid enrollmentId, string courseCode, FieldTestSubmission submission);
 
     Result<EnrollmentCompletionResponse> CompleteExternalExam(string examId, ExternalExamResultRequest request);
 

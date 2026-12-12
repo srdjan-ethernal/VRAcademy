@@ -32,6 +32,9 @@ namespace VRAcademy.Heights
         static readonly float[] Width = {4.5f,5.2f,2.0f,2.9f,2.2f,2.4f};
         [DllImport("__Internal")] static extern void HeightsPublish(string json);
         [DllImport("__Internal")] static extern void HeightsPin(float x,float y,int visible);
+        [DllImport("__Internal")] static extern int FieldStationIndex();
+        int fieldZone;
+        GameObject[] recordMarkers;
         Vector3 P(float x,float y,float z) => origin+east*x+north*y+Up*z;
         Transform Named(string name) => Facility.GetComponentsInChildren<Transform>(true).First(t=>t.name==name);
         Material Paint(string name, string hex, float metallic=0)
@@ -60,6 +63,35 @@ namespace VRAcademy.Heights
             origin=z[0].Zone.position;
             east=Vector3.ProjectOnPlane(z[3].Zone.position-z[1].Zone.position,Up).normalized;
             north=Vector3.ProjectOnPlane(Vector3.ProjectOnPlane(z[0].Zone.position-z[1].Zone.position,Up),east).normalized;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            fieldZone=FieldStationIndex();
+#endif
+            if(fieldZone>0) PrepareFieldStation();
+            else PrepareHeights();
+            ResetProps();
+            cam.orthographic=true; cam.allowHDR=false;
+            QualitySettings.shadows=ShadowQuality.All;
+            Application.targetFrameRate=30;
+            SetShot(true);
+            Publish();
+        }
+        void PrepareFieldStation()
+        {
+            string[][] landmarks={
+                new[]{"Hook_OperatorSeat","Hook_Forks","FreightPallet","PedestrianBarrier","PalletRacking","Forklift"},
+                new[]{"AttendantStation","Hook_Manway","Hook_PortableGasMonitor","Hook_Ventilator","Hook_RetrievalWinch","AttendantStation"},
+                new[]{"Hook_GasDetector","AlarmPanel","AccessProtection","MusterPoint","MusterPoint","AccessProtection"}
+            };
+            float[][] offsets={ new[]{0f,.1f,.6f,.8f,1.6f,.95f}, new[]{1.45f,0f,0f,0f,0f,.93f}, new[]{0f,1.55f,.8f,1.85f,1.2f,.50f} };
+            origin=Facility.Stations[fieldZone].Zone.position;
+            var names=landmarks[fieldZone-1];
+            targets=names.Select((n,i)=>Named(n).position+Up*offsets[fieldZone-1][i]).ToArray();
+            var recorded=Paint("Inspection record","126B61");
+            recordMarkers=targets.Select((p,i)=>Part("Station record "+(i+1),p+Up*.22f-east*.18f,
+                new Vector3(.24f,.17f,.025f),recorded)).ToArray();
+        }
+        void PrepareHeights()
+        {
             gate=Named("SwingGate"); gateClosed=gate.rotation;
             ink=Paint("Graphite","24383C"); amber=Paint("Warning enamel","F2BD41");
             cream=Paint("Paper","EFECD7"); metal=Paint("Tool steel","ACBAB9",.68f);
@@ -92,20 +124,16 @@ namespace VRAcademy.Heights
             acknowledgement=Part("Alarm acknowledged lamp",radio.transform.position-north*.08f+Up*.13f,new Vector3(.04f,.03f,.018f),amber);
             targets=new[]{workOrder.transform.position,cordonPost.transform.position,damaged.transform.position,
                 gate.position-north*.53f+Up*.05f,tool.transform.position,radio.transform.position};
-            ResetProps();
-            cam.orthographic=true; cam.allowHDR=false;
-            QualitySettings.shadows=ShadowQuality.All;
-            Application.targetFrameRate=30;
-            SetShot(true);
-            Publish();
         }
         void ResetProps()
         {
+            if(fieldZone>0){foreach(var g in recordMarkers)g.SetActive(false);return;}
             barrier.SetActive(false); lockTag.SetActive(false); tool.SetActive(true); acknowledgement.SetActive(false);
             gate.rotation=Quaternion.AngleAxis(65,Up)*gateClosed;
         }
         void ResolveProp()
         {
+            if(fieldZone>0){recordMarkers[lesson.Step].SetActive(true);return;}
             switch(lesson.Step) {
                 case 1: barrier.SetActive(true); break;
                 case 2: lockTag.SetActive(true); break;
@@ -125,7 +153,7 @@ namespace VRAcademy.Heights
             if(snap) { focus=focusGoal; cam.transform.position=focus+eyeGoal; cam.transform.LookAt(focus); }
             if(snap) cam.orthographicSize=ShotSize();
         }
-        Vector3 Point() => lesson.Phase==Stage.Record && lesson.Step==4 ? assetPlate.transform.position : targets[lesson.Step];
+        Vector3 Point() => fieldZone==0 && lesson.Phase==Stage.Record && lesson.Step==4 ? assetPlate.transform.position : targets[lesson.Step];
         float ShotSize()
         {
             float width=Practical ? Width[lesson.Step] : 7.7f;

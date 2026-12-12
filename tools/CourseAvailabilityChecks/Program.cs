@@ -16,7 +16,7 @@ var company = Guid.NewGuid();
 db.Companies.Add(new CompanyEntity { Id = company, Name = "Course availability check" });
 db.SaveChanges();
 var ef = new EfTrainingRepository(db);
-var released = new HashSet<string> { "first-aid", "fire-protection", "radioactive-materials", "personal-protective-equipment", UnityCourses.Heights };
+var released = new HashSet<string> { "first-aid", "fire-protection", "radioactive-materials", "personal-protective-equipment", UnityCourses.Heights, "forklift-safety", "confined-space-entry", "gas-leak-response" };
 foreach (var repo in new ITrainingRepository[] { ef, new InMemoryTrainingRepository() })
 {
     var worker = repo.CreateWorker(company, new("Test", "Worker", null, "T01", "Testing")).Value!;
@@ -32,28 +32,29 @@ foreach (var repo in new ITrainingRepository[] { ef, new InMemoryTrainingReposit
             continue;
         }
         Check(result.IsSuccess && repo.StartEnrollment(company, worker.Id, result.Value!.Id).IsSuccess, "Start: " + course.Code);
-        if (course.Code == UnityCourses.Heights)
+        if (UnityCourses.HasFieldTest(course.Code))
         {
             var id = result.Value!.Id;
             var started = repo.StartEnrollment(company, worker.Id, id).Value!;
-            HeightsTestSubmission Answers(string exam, int correct) => new(exam,
-                Enumerable.Range(0, 5).Select(i => new HeightsAnswer(i * 2, i < correct ? 0 : 2)).ToArray(), 12);
+            FieldTestSubmission Answers(string exam, int correct) => new(exam,
+                Enumerable.Range(0, 5).Select(i => new FieldAnswer(i * 2, i < correct ? 0 : 2)).ToArray(), 12);
             var failedPaper = Answers(started.ExamId, 3);
             Check(!repo.CompleteEnrollment(company, id, new(100, 1)).IsSuccess, "No generic score for Heights");
             Check(!repo.CompleteExternalExam(started.ExamId, new("passed", 100, 1)).IsSuccess, "No legacy exam callback");
-            Check(!repo.SubmitHeightsTest(Guid.NewGuid(), worker.Id, id, failedPaper).IsSuccess, "Wrong organization");
-            Check(!repo.SubmitHeightsTest(company, Guid.NewGuid(), id, failedPaper).IsSuccess, "Wrong worker");
-            Check(!repo.SubmitHeightsTest(company, worker.Id, id, failedPaper with { Answers = [new(1,0)] }).IsSuccess, "Incomplete test");
-            Check(!repo.SubmitHeightsTest(company, worker.Id, id, failedPaper with { Answers = [new(1,0),new(0,0),new(4,0),new(6,0),new(8,0)] }).IsSuccess, "Repeated topic");
-            var fail = repo.SubmitHeightsTest(company, worker.Id, id, failedPaper).Value!;
+            Check(!repo.SubmitFieldTest(Guid.NewGuid(), worker.Id, id, course.Code, failedPaper).IsSuccess, "Wrong organization");
+            Check(!repo.SubmitFieldTest(company, Guid.NewGuid(), id, course.Code, failedPaper).IsSuccess, "Wrong worker");
+            Check(!repo.SubmitFieldTest(company, worker.Id, id, course.Code, failedPaper with { Answers = [new(1,0)] }).IsSuccess, "Incomplete test");
+            Check(!repo.SubmitFieldTest(company, worker.Id, id, course.Code, failedPaper with { Answers = [new(1,0),new(0,0),new(4,0),new(6,0),new(8,0)] }).IsSuccess, "Repeated topic");
+            Check(!repo.SubmitFieldTest(company, worker.Id, id, course.Code == UnityCourses.Heights ? "forklift-safety" : UnityCourses.Heights, failedPaper).IsSuccess, "Wrong course cannot submit");
+            var fail = repo.SubmitFieldTest(company, worker.Id, id, course.Code, failedPaper).Value!;
             Check(fail.Enrollment.Score == 60 && fail.Enrollment.Status == EnrollmentStatus.Failed && fail.Certificate is null, "Failure recorded without certificate");
             var retake = repo.StartEnrollment(company, worker.Id, id).Value!;
-            Check(retake.ExamId != started.ExamId && !repo.SubmitHeightsTest(company, worker.Id, id, failedPaper).IsSuccess, "Discard stale attempt after restart");
-            var pass = repo.SubmitHeightsTest(company, worker.Id, id, Answers(retake.ExamId, 4)).Value!;
-            var retry = repo.SubmitHeightsTest(company, worker.Id, id, Answers(retake.ExamId, 4)).Value!;
+            Check(retake.ExamId != started.ExamId && !repo.SubmitFieldTest(company, worker.Id, id, course.Code, failedPaper).IsSuccess, "Discard stale attempt after restart");
+            var pass = repo.SubmitFieldTest(company, worker.Id, id, course.Code, Answers(retake.ExamId, 4)).Value!;
+            var retry = repo.SubmitFieldTest(company, worker.Id, id, course.Code, Answers(retake.ExamId, 4)).Value!;
             Check(pass.Enrollment.Status == EnrollmentStatus.Passed && pass.Enrollment.Score == 80 && pass.Enrollment.DurationMinutes == 12, "Actual Unity grade");
             Check(pass.Certificate?.WorkerId == worker.Id && pass.Certificate.CourseId == course.Id && pass.Certificate.Id == id &&
-                pass.Certificate == retry.Certificate && repo.GetCertificatesForWorker(company, worker.Id).Count == 1, "Exactly one certificate for this assignment");
+                pass.Certificate == retry.Certificate && repo.GetCertificatesForWorker(company, worker.Id).Count(c => c.CourseId == course.Id) == 1, "Exactly one certificate for this assignment");
             Check(repo.VerifyCertificate(pass.Certificate!.CertificateNumber) is not null, "Public verification");
         }
     }

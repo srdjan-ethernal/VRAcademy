@@ -1188,8 +1188,11 @@ app.MapPost("/api/worker-portal/enrollments/{enrollmentId:guid}/start", (
         _ => Results.Unauthorized());
 });
 
-app.MapPost("/api/worker-portal/enrollments/{enrollmentId:guid}/heights-test", (
-    Guid enrollmentId, HeightsTestSubmission submission, HttpRequest request,
+app.MapPost("/api/worker-portal/enrollments/{enrollmentId:guid}/heights-test", SubmitFieldTest);
+app.MapPost("/api/worker-portal/enrollments/{enrollmentId:guid}/field-test/{courseCode}", SubmitFieldTest);
+
+static IResult SubmitFieldTest(
+    Guid enrollmentId, FieldTestSubmission submission, HttpRequest request,
     IAuthService authService, ITrainingRepository repository) =>
     ResolveCurrentUser(request, authService).Match(
         user =>
@@ -1197,11 +1200,12 @@ app.MapPost("/api/worker-portal/enrollments/{enrollmentId:guid}/heights-test", (
             if (!IsWorkerUser(user)) return Results.StatusCode(StatusCodes.Status403Forbidden);
             var worker = repository.GetWorkerByEmail(user.CompanyId, user.Email);
             if (worker is null) return Results.NotFound();
-            return repository.SubmitHeightsTest(user.CompanyId, worker.Id, enrollmentId, submission).Match(
+            var courseCode = request.RouteValues["courseCode"] as string ?? UnityCourses.Heights;
+            return repository.SubmitFieldTest(user.CompanyId, worker.Id, enrollmentId, courseCode, submission).Match(
                 completion => Results.Ok(completion),
                 error => Results.BadRequest(new ProblemResponse(error)));
         },
-        _ => Results.Unauthorized()));
+        _ => Results.Unauthorized());
 
 app.MapPost("/api/worker-portal/enrollments/{enrollmentId:guid}/complete", (
     Guid enrollmentId,

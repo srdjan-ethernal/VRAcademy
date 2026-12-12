@@ -1,8 +1,8 @@
 namespace VRAcademy.Api.Models;
 
-public sealed record HeightsAnswer(int? Question, int? Choice);
+public sealed record FieldAnswer(int? Question, int? Choice);
 
-public sealed record HeightsTestSubmission(string ExamId, HeightsAnswer?[]? Answers, int DurationMinutes)
+public sealed record FieldTestSubmission(string ExamId, FieldAnswer?[]? Answers, int DurationMinutes)
 {
     // Unity draws one question from each of five pairs. Choice is the stable
     // content index, not the randomized position of the button on screen.

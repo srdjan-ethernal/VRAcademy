@@ -179,7 +179,7 @@ public sealed class EfTrainingRepository : ITrainingRepository
         if (!UnityCourses.IsReleased(enrollment.Course?.Code))
             return Result<Enrollment>.Failure(UnityCourses.ComingSoon);
 
-        if (enrollment.Course?.Code == UnityCourses.Heights)
+        if (UnityCourses.HasFieldTest(enrollment.Course?.Code))
         {
             var attempt = _dbContext.Enrollments.Where(e => e.Id == enrollmentId && e.WorkerId == workerId && e.Worker!.CompanyId == companyId);
             var nextExamId = CreateExamId();
@@ -229,8 +229,8 @@ public sealed class EfTrainingRepository : ITrainingRepository
         var course = _dbContext.Courses.Single(course => course.Id == enrollment.CourseId);
         if (!UnityCourses.IsReleased(course.Code))
             return Result<EnrollmentCompletionResponse>.Failure(UnityCourses.ComingSoon);
-        if (course.Code == UnityCourses.Heights)
-            return Result<EnrollmentCompletionResponse>.Failure(UnityCourses.HeightsTestRequired);
+        if (UnityCourses.HasFieldTest(course.Code))
+            return Result<EnrollmentCompletionResponse>.Failure(UnityCourses.FieldTestRequired);
         var passed = request.Score >= course.PassScore;
 
         enrollment.Status = passed ? EnrollmentStatus.Passed : EnrollmentStatus.Failed;
@@ -262,17 +262,17 @@ public sealed class EfTrainingRepository : ITrainingRepository
             certificate is null ? null : ToDomain(certificate)));
     }
 
-    public Result<EnrollmentCompletionResponse> SubmitHeightsTest(Guid companyId, Guid workerId, Guid enrollmentId, HeightsTestSubmission submission)
+    public Result<EnrollmentCompletionResponse> SubmitFieldTest(Guid companyId, Guid workerId, Guid enrollmentId, string courseCode, FieldTestSubmission submission)
     {
-        if (submission.Grade() is not int score)
-            return Result<EnrollmentCompletionResponse>.Failure("Invalid Working at Heights assessment.");
+        if (!UnityCourses.HasFieldTest(courseCode) || submission.Grade() is not int score)
+            return Result<EnrollmentCompletionResponse>.Failure("Invalid field assessment.");
 
         return _dbContext.Database.CreateExecutionStrategy().Execute(() =>
         {
             using var tx = _dbContext.Database.BeginTransaction();
             var attempt = _dbContext.Enrollments.AsNoTracking().Where(e =>
                 e.Id == enrollmentId && e.WorkerId == workerId && e.Worker!.CompanyId == companyId &&
-                e.ExamId == submission.ExamId && e.Course!.Code == UnityCourses.Heights);
+                e.ExamId == submission.ExamId && e.Course!.Code == courseCode);
             var course = attempt.Select(e => new { e.CourseId, e.Course!.PassScore, e.Course.ValidityMonths }).SingleOrDefault();
             if (course is null) return Result<EnrollmentCompletionResponse>.Failure("Training attempt not found.");
 
@@ -287,7 +287,7 @@ public sealed class EfTrainingRepository : ITrainingRepository
             if (changed == 1 && passed)
             {
                 _dbContext.Certificates.Add(new CertificateEntity { Id = enrollmentId,
-                    CertificateNumber = $"SS-WAH-{Guid.NewGuid():N}",
+                    CertificateNumber = $"SS-{UnityCourses.CertificatePrefix(courseCode)}-{Guid.NewGuid():N}",
                     WorkerId = workerId, CourseId = course.CourseId, IssuedAt = now,
                     ValidUntil = now.AddMonths(course.ValidityMonths), Status = CertificateStatus.Active });
                 _dbContext.SaveChanges();
@@ -342,8 +342,8 @@ public sealed class EfTrainingRepository : ITrainingRepository
         var course = _dbContext.Courses.Single(course => course.Id == enrollment.CourseId);
         if (!UnityCourses.IsReleased(course.Code))
             return Result<EnrollmentCompletionResponse>.Failure(UnityCourses.ComingSoon);
-        if (course.Code == UnityCourses.Heights)
-            return Result<EnrollmentCompletionResponse>.Failure(UnityCourses.HeightsTestRequired);
+        if (UnityCourses.HasFieldTest(course.Code))
+            return Result<EnrollmentCompletionResponse>.Failure(UnityCourses.FieldTestRequired);
         enrollment.Status = passed ? EnrollmentStatus.Passed : EnrollmentStatus.Failed;
         enrollment.CompletedAt = DateTimeOffset.UtcNow;
         enrollment.Score = request.Score;

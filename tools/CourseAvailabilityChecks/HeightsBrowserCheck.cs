@@ -17,7 +17,8 @@ internal static class HeightsBrowserCheck
         {
             foreach (var file in new[] { "worker.html", "training.html", "check.html", "certificate-view.html",
                 "script.js", "global-languages.js", "styles.css", "assets/vr-academy-icon.svg" }
-                .Concat(Directory.EnumerateFiles("unity/working-at-heights", "*", SearchOption.AllDirectories)))
+                .Concat(Directory.EnumerateFiles("unity/working-at-heights", "*", SearchOption.AllDirectories))
+                .Concat(Directory.EnumerateFiles("unity/field-training", "*", SearchOption.AllDirectories)))
             {
                 var target = Path.Combine(web.FullName, file);
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
@@ -34,16 +35,17 @@ internal static class HeightsBrowserCheck
             const string email = "heights@example.invalid";
             var user = auth.Register(new(email, password, "Test", "Worker", "Ethernal")).Value!.User;
             var worker = repo.GetWorkerByEmail(user.CompanyId, email)!;
-            var course = repo.GetCourses().Single(c => c.Code == UnityCourses.Heights);
-            var enrollment = repo.CreateEnrollment(user.CompanyId, new(worker.Id, course.Id, null)).Value!;
+            var courses = repo.GetCourses().Where(c => UnityCourses.HasFieldTest(c.Code)).ToArray();
+            foreach(var course in courses)
+                if(!repo.CreateEnrollment(user.CompanyId, new(worker.Id, course.Id, null)).IsSuccess) throw new Exception(course.Code);
             var driver = new ProcessStartInfo("node") { UseShellExecute = false };
             driver.ArgumentList.Add("tests/heights-portal.cjs");
             driver.ArgumentList.Add(http.BaseAddress!.GetLeftPart(UriPartial.Authority));
             driver.Environment["HEIGHTS_FIXTURE_PASSWORD"] = password;
             using var child = Process.Start(driver)!;
             await child.WaitForExitAsync();
-            if (child.ExitCode != 0 || repo.GetEnrollments(user.CompanyId).Single(e => e.Id == enrollment.Id).Score != 80 ||
-                repo.GetCertificatesForWorker(user.CompanyId, worker.Id).Count != 1)
+            if (child.ExitCode != 0 || repo.GetEnrollments(user.CompanyId).Any(e => e.Score != 80) ||
+                repo.GetCertificatesForWorker(user.CompanyId, worker.Id).Count != courses.Length)
                 throw new Exception("Portal browser check failed.");
         }
         finally { web.Delete(recursive: true); }

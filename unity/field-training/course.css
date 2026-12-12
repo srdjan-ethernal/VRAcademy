@@ -1,0 +1,33 @@
+:root{font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#182d30;background:#f7f8f4;--green:#146c60;--line:#d4dcd5;--quiet:#4c6261}
+*{box-sizing:border-box}body{margin:0}button,select,input{font:inherit}button,select{cursor:pointer}button:disabled{cursor:default;opacity:.55}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #cd7822;outline-offset:3px}[hidden]{display:none!important}
+header,footer,.rail-top,.brand,.language{display:flex;align-items:center}header{min-height:67px;gap:24px;padding:10px 26px;background:#fff;border-bottom:1px solid var(--line)}
+.brand{gap:10px;font-size:21px;font-weight:750}.brand img{border-radius:7px}.head-detail,.code,.eyebrow,.scene-tag,footer{font:650 12px/1.45 ui-monospace,Consolas,monospace}
+.head-detail{border-left:1px solid var(--line);padding-left:24px;color:var(--quiet)}.head-detail span{color:#829693;padding:0 8px}
+.language{gap:9px;margin-left:auto;color:var(--quiet);font-size:14px}.language select{color:#183638;background:#fff;border:1px solid #acbcb6;border-radius:4px;padding:6px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(345px,390px);align-items:start}
+.viewport{position:sticky;top:0;height:calc(100dvh - 67px);min-height:430px;background:#becdc8;overflow:hidden}
+canvas{display:block;width:100%;height:100%;outline:0}.scene-tag{position:absolute;top:20px;left:20px;background:#f8fbf7ed;border:1px solid #a8b9b1;border-radius:4px;padding:6px 10px;display:flex;gap:8px;align-items:center;color:#23453e;pointer-events:none}
+.scene-tag i{display:block;width:8px;height:8px;background:#197a64;border-radius:50%}.camera-tools{position:absolute;bottom:18px;left:18px;display:flex;gap:4px}
+.camera-tools button{width:44px;height:44px;padding:0;color:#183c36;background:#fafffaed;border:1px solid #9fb2a7;border-radius:4px;font-size:24px;line-height:1}
+#pin{position:absolute;transform:translate(-50%,-100%);display:flex;max-width:70%;align-items:center;gap:6px;padding:5px 8px 5px 5px;border:1px solid #1b4740;border-radius:5px;color:#fff;background:#153d37;box-shadow:0 2px 8px #001c262b;font-size:13px}
+#pin::after{content:"";position:absolute;top:100%;left:50%;border:6px solid transparent;border-top-color:#153d37}
+#pin-num{background:#f7c74b;color:#242c23;font-weight:750;padding:3px 5px;border-radius:2px}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:white;background:#243f3b url("mezzanine.jpg") center/cover;z-index:2}
+.load-box{background:#14332eef;padding:18px 24px;min-width:min(280px,90%);border-left:4px solid #e8b947}.load-box p{margin:6px 0 10px}.load-box progress{width:100%;accent-color:#e8b947}
+aside{min-height:calc(100dvh - 67px);padding:28px 24px 25px;background:#fbfcf9;border-left:1px solid var(--line)}
+.rail-top{justify-content:space-between;gap:7px;margin-bottom:20px;color:var(--quiet);font-size:13px}.code{color:var(--green);border:1px solid #a6c1b5;border-radius:3px;padding:3px 6px}
+h1{font-size:32px;line-height:1.12;margin:0 0 15px;text-wrap:balance;color:#142d30}h1:focus{outline:none}.lead{color:#3b4f50;margin:0 0 18px;font-size:16px}
+.eyebrow{color:var(--green);text-transform:uppercase;margin:0 0 10px}.facts{display:flex;border-block:1px solid var(--line);margin:18px 0;gap:0}.facts div{display:flex;flex-direction:column-reverse;flex:1;padding:10px 3px}.facts dt{color:var(--quiet);font-size:12px}.facts dd{font-size:22px;font-weight:700;margin:0}
+.primary,.secondary,.option,.radio{display:block;width:100%;border-radius:4px;padding:11px 13px;text-align:start;color:#1e3332;border:1px solid #afbeb4;line-height:1.4;background:#fff}
+.primary{background:var(--green);color:white;border-color:var(--green);text-align:center;font-weight:680}.primary:not(:disabled):hover{background:#0c5349}.secondary{margin-top:8px;text-align:center}
+.options,.exam-form fieldset{display:grid;gap:8px}.option:hover,.secondary:hover,.radio:has(input:checked){border-color:var(--green);background:#e5f1eb}
+.feedback,.result{padding:12px 14px;margin:0 0 14px;border-inline-start:3px solid}.feedback p{margin:4px 0 0}.warn{background:#fcf0d8;border-color:#bb7a16}.ok{background:#e1eee4;border-color:#398362}
+#trail{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}.route{padding:0;margin:0;list-style:none}.route li{display:flex;align-items:center;gap:10px;padding:4px 0;color:var(--quiet);font-size:14px}.route-number{font:600 12px/1.5 ui-monospace,monospace;padding:0 4px}.route li.active{color:#123c35;font-weight:720}.active .route-number{background:#f5d680;color:#433510}.complete .route-number{background:#d7e8dc;color:#205141}
+.note,.muted,.source{color:var(--quiet);font-size:13px}.note{margin:17px 0 3px}.source{color:var(--green)}.exam-progress{width:100%;accent-color:var(--green);height:7px}
+.exam-form fieldset{border:0;padding:0;margin:0 0 12px}.exam-form legend{padding:0;margin:14px 0 12px;font-weight:650}.radio{display:flex;gap:9px;align-items:flex-start;cursor:pointer}.radio input{margin:4px 0 0;accent-color:var(--green)}
+#tag-label{position:absolute;transform:translate(-50%,-50%);padding:5px 10px;background:#fcf5dc;color:#222d29;border:2px solid #2f433c;border-radius:3px;font:bold 17px/1.2 ui-monospace,monospace;pointer-events:none}.record-form{display:grid;gap:8px}.record-form label{font-weight:650}.record-form input{width:100%;border:1px solid #96aca3;border-radius:4px;padding:9px 12px}
+.result{display:flex;gap:14px;align-items:center}.result strong{font-size:30px}.review summary{color:var(--green);cursor:pointer;font-weight:650}.review-item{padding:12px 0;border-bottom:1px solid var(--line)}.review-item p{font-size:14px;margin:4px 0}.positive{color:#165742}.negative{color:#974221}
+footer{padding:10px 25px;gap:12px;justify-content:space-between;border-top:1px solid var(--line);color:var(--quiet);background:#f3f5f0;font-size:11px}
+@media(max-width:760px){header{min-height:54px;padding:7px 13px;gap:8px}.head-detail,.language label{display:none}.brand{font-size:18px}.brand img{width:32px;height:32px}main{display:flex;flex-direction:column}.viewport{position:relative;width:100%;height:42dvh;min-height:220px;max-height:440px}.scene-tag{top:9px;left:10px}.camera-tools{left:9px;bottom:8px}.camera-tools button{width:38px;height:38px}aside{min-height:0;width:100%;border-left:0;padding:18px}.rail-top{margin-bottom:12px}h1{font-size:27px}footer{padding:10px;flex-wrap:wrap}}
+@media(max-height:530px) and (min-width:761px){.viewport{min-height:270px}}

@@ -3,7 +3,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const { chromium } = require("playwright");
-const bank = vm.runInNewContext(fs.readFileSync("unity/working-at-heights/content.js", "utf8") + "; heightsContent.en");
+const heights = vm.runInNewContext(fs.readFileSync("unity/working-at-heights/content.js", "utf8") + "; heightsContent.en");
+const courses = vm.runInNewContext(fs.readFileSync("unity/field-training/field-lessons.js","utf8")+"; fieldCourses");
 const origin = process.argv[2];
 async function main() {
   const browser = await chromium.launch({ executablePath: process.env.BROWSER_PATH || undefined,
@@ -23,11 +24,29 @@ async function main() {
       localStorage.setItem("siteLanguage", "en");
       localStorage.setItem("safetySimAuth", JSON.stringify(auth));
     }, {origin,auth});
+    for(const [code,bank,title] of [["working-at-heights",heights,"Working at Heights"],...Object.entries(courses).map(([code,c])=>[code,c.en,c.en.title])]){
     for (const correct of [3,4]) {
       await page.goto(origin + "/worker.html");
-      await page.locator("[data-worker-start-enrollment]").click();
+      await page.locator(".is-worker-course").filter({has:page.getByRole("heading",{name:title,exact:true})}).locator("[data-worker-start-enrollment]").click();
       const frame = page.frameLocator("[data-training-unity-frame]");
-      await frame.getByRole("button",{name:"Begin inspection"}).click({timeout:120000});
+      const begin=frame.getByRole("button",{name:"Begin inspection"});
+      await begin.click({timeout:120000});
+      if(courses[code] && correct===3){
+        await frame.locator("#pin:not([hidden])").waitFor();
+        await frame.locator("#lang").selectOption("sr");
+        await frame.getByRole("heading",{name:courses[code].sr.stations[0][1]}).waitFor();
+        await frame.locator("#lang").selectOption("en");
+        const canvas=frame.locator("canvas"),first=await canvas.screenshot();
+        await frame.locator("#right").click();await page.waitForTimeout(600);
+        const second=await canvas.screenshot();
+        assert(!first.equals(second),"Camera moves: "+code);
+        const colours=await page.evaluate(async data=>{
+          const img=new Image();img.src="data:image/png;base64,"+data;await img.decode();
+          const c=document.createElement("canvas");c.width=80;c.height=60;
+          const ctx=c.getContext("2d");ctx.drawImage(img,0,0,80,60);
+          return new Set(new Uint32Array(ctx.getImageData(0,0,80,60).data.buffer)).size;
+        },second.toString("base64"));assert(colours>100,"Nonblank scene: "+code);
+      }
       for (let i=0; i<bank.stations.length; i++) {
         await frame.locator("#panel button").filter({hasText:"Inspect"}).click();
         await frame.getByRole("button",{name:bank.stations[i][4][0],exact:true}).click();
@@ -44,7 +63,7 @@ async function main() {
         const answer = bank.exam.find(q => q[0] === title)[1][i<correct?0:1];
         await frame.getByLabel(answer,{exact:true}).check();
         if(correct===4 && i===4) {
-          await page.route("**/heights-test", async route => {
+          await page.route(code==="working-at-heights"?"**/heights-test":"**/field-test/"+code, async route => {
             const saved=await route.fetch(); assert(saved.ok());
             await route.abort("failed");
           }, {times:1});
@@ -63,8 +82,10 @@ async function main() {
       if(correct===4){
         await page.goto(new URL(await cert.getAttribute("href"),origin).href);
         assert.equal(await page.locator("[data-certificate-preview-name]").textContent(),"Test Worker");
-        assert.equal(await page.locator("[data-certificate-preview-course]").textContent(),"Working at Heights");
+        assert.equal(await page.locator("[data-certificate-preview-course]").textContent(),title);
       }
+    }
+    console.log("Verified WebGL, fail, pass, certificate and retry: "+code);
     }
     assert.deepEqual(errors,[]);
     console.log("Passed: portal launch, real WebGL, 60% failed, retake 80% passed, lost response retried, named certificate.");

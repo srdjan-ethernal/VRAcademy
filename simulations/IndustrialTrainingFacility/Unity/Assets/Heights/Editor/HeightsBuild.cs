@@ -27,8 +27,20 @@ namespace VRAcademy.Heights.Editor
             runtime.Facility=UnityEngine.Object.FindFirstObjectByType<NorthWorksFacility>();
             if(!runtime.Facility || !runtime.Facility.TryGetStation("working-at-heights",out _)) throw new InvalidOperationException("Missing station");
             if(!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save course scene.");
+            BuildPlayer(path,"Working at Heights",Path.GetFullPath("../Builds/WorkingAtHeights"));
+        }
+
+        [MenuItem("VR Academy/North Works/Build three field courses for portal")]
+        public static void BuildFieldCourses()
+        {
+            BuildPlayer("Assets/Heights/WorkingAtHeights.unity","North Works Field Training",
+                Path.GetFullPath("../../../unity/field-training"));
+        }
+
+        static void BuildPlayer(string path,string product,string output)
+        {
             PlayerSettings.companyName="VR Academy";
-            PlayerSettings.productName="Working at Heights";
+            PlayerSettings.productName=product;
             PlayerSettings.WebGL.template="PROJECT:Heights";
             PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Disabled;
             PlayerSettings.WebGL.threadsSupport=false;
@@ -37,10 +49,9 @@ namespace VRAcademy.Heights.Editor
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.WebGL,false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.WebGL,new[]{GraphicsDeviceType.OpenGLES3});
             PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL,Il2CppCodeGeneration.OptimizeSize);
-            var output=Path.GetFullPath("../Builds/WorkingAtHeights");
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions {scenes=new[]{path},target=BuildTarget.WebGL,locationPathName=output});
             if(report.summary.result!=BuildResult.Succeeded) throw new InvalidOperationException("WebGL: "+report.summary.result);
-            Debug.Log("HEIGHTS WEBGL READY: "+output);
+            Debug.Log(product+" WEBGL READY: "+output);
         }
     }
 }
