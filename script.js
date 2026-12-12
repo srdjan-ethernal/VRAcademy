@@ -1920,6 +1920,7 @@ const changePasswordForms = document.querySelectorAll("[data-change-password-for
 const inviteForm = document.querySelector("[data-invite-form]");
 const inviteMessage = document.querySelector("[data-invite-message]");
 let currentLanguage = "sr";
+let requestDemoEnabled = false;
 let platformDataLoadedFromApi = false;
 let systemAdminDataLoadedFromApi = false;
 let currentPlatformData = null;
@@ -2130,8 +2131,8 @@ function updateNavigationVisibility() {
 
   headerActionLink.href = "login.html";
   delete headerActionLink.dataset.authLogout;
-  headerActionLink.dataset.i18n = "demo.title";
-  headerActionLink.textContent = translations[currentLanguage].demo.title;
+  headerActionLink.dataset.i18n = requestDemoEnabled ? "demo.title" : "nav.login";
+  headerActionLink.textContent = requestDemoEnabled ? translations[currentLanguage].demo.title : translations[currentLanguage].nav.login;
 }
 
 function enforcePageAccess() {
@@ -4682,21 +4683,30 @@ function applyTranslations(language) {
 }
 
 const demoForm = document.querySelector("[data-demo-request]");
-function revealTesterPanel() {
-  demoForm.reset();
-  document.querySelector("[data-demo-panel]").hidden = true;
-  document.querySelector("[data-tester-panel]").hidden = false;
+function showLoginEntry(showDemo) {
+  document.querySelector("[data-demo-panel]").hidden = !showDemo;
+  document.querySelector("[data-tester-panel]").hidden = showDemo;
+  const section = showDemo ? "demo" : "auth";
+  const copy = translations[currentLanguage][section];
   const title = document.getElementById("login-title");
-  title.dataset.i18n = "auth.title";
-  title.textContent = translations[currentLanguage].auth.title;
+  title.dataset.i18n = section + ".title";
+  title.textContent = copy.title;
   const intro = title.nextElementSibling;
-  intro.dataset.i18n = "auth.copy";
-  intro.textContent = translations[currentLanguage].auth.copy;
+  intro.dataset.i18n = section + ".copy";
+  intro.textContent = copy.copy;
   document.title = title.textContent + " | VR Academy";
-  document.querySelector('[data-auth-panel="login"] input[name="email"]').focus();
+  metaDescription.content = copy.copy;
+}
+async function loadPublicFeatures() {
+  if ((!demoForm && getAccessToken()) || !window.location.protocol.startsWith("http")) return;
+  const result = await apiRequest("/api/public/features");
+  requestDemoEnabled = result.ok && result.data?.requestDemo === true;
+  if (demoForm && requestDemoEnabled) showLoginEntry(true);
+  updateNavigationVisibility();
 }
 demoForm?.addEventListener("submit", async event => {
   event.preventDefault();
+  if (!requestDemoEnabled) return;
   const email = demoForm.elements.email.value.trim();
   const enteringPanel = email.toLowerCase() === "tester@test.com";
   if (!enteringPanel && !demoForm.reportValidity()) return;
@@ -4715,7 +4725,9 @@ demoForm?.addEventListener("submit", async event => {
   } catch { /* Keep the visitor's entries available to retry. */ }
   button.disabled = false;
   if (enteringPanel && saved) {
-    revealTesterPanel();
+    demoForm.reset();
+    showLoginEntry(false);
+    document.querySelector('[data-auth-panel="login"] input[name="email"]').focus();
     return;
   }
   message.dataset.i18n = saved ? "demo.received" : "demo.failed";
@@ -5580,6 +5592,7 @@ updateNavigationVisibility();
 updatePromoVideoSources();
 if (enforcePageAccess()) {
   applyTranslations(getInitialLanguage());
+  loadPublicFeatures();
 }
 updateHeaderState();
 

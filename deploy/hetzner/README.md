@@ -62,7 +62,11 @@ Before DNS is moved, the application is also available at `http://SERVER_IP`. Th
 
 ### Private testing and demo requests
 
-The public navigation opens Request Demo. A normal submission creates a row in
+Direct sign-in and registration are the default. The public demo form, its
+intake API and the tester entry step are turned off; existing demo requests
+remain available to system administrators. To restore the public demo flow,
+set `REQUEST_DEMO_ENABLED=true` in the server's existing .env and run the deploy
+script again. With the feature enabled the public navigation opens Request Demo. A normal submission creates a row in
 `dbo.DemoRequests`, not a user. No email notification is sent. Sign in as a
 System Administrator and open **Admin > Demo requests** to see the latest
 submissions first. Refresh returns to the first page. Company administrators
@@ -73,7 +77,7 @@ SELECT TOP (50) CreatedAtUtc, FirstName, LastName, Email, Industry, Company
 FROM dbo.DemoRequests ORDER BY CreatedAtUtc DESC;
 ```
 
-Submitting `tester@test.com` on Request Demo opens the login/register panel for
+Only in demo mode, submitting `tester@test.com` on Request Demo opens the login/register panel for
 30 minutes without storing a demo request. This is a shared entry step, not
 employee verification: anyone who knows it can register. Existing accounts use
 their own credentials and keep their roles. There is no email allowlist or
@@ -83,9 +87,9 @@ For testing before moving DNS, configure a temporary HTTPS hostname that
 resolves to `2.31.31.39` (for example `2-31-31-39.sslip.io`) as `APP_DOMAIN`,
 with a distinct `WWW_DOMAIN` pointing to the same IP. Port 443 must be reachable.
 The HTTP IP entry redirects the form to that HTTPS host; HTTP authentication
-and lead submissions are rejected. Before changing DNS, verify a demo request
-appears in SQL, an existing account can sign in, and a new visitor can register
-after the entry step but not before it.
+and lead submissions are rejected. Before changing DNS, verify sign-in and
+registration. If demo mode is enabled, also verify that a normal demo request
+appears in SQL and that sign-in requires the entry step.
 At cutover use `APP_DOMAIN=vracademy.io` and `WWW_DOMAIN=www.vracademy.io`.
 Never commit the server's .env file.
 

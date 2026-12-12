@@ -64,6 +64,7 @@ if (preview)
 try
 {
     var account = new { email = "signup@example.invalid", password = Guid.NewGuid().ToString("N"), firstName = "New", lastName = "Worker" };
+    Environment.SetEnvironmentVariable("Features__RequestDemo", "true");
     using (var host = Host())
     using (var client = host.CreateClient())
     {
@@ -85,10 +86,10 @@ try
             Check(post.StatusCode == HttpStatusCode.NoContent, "intake");
         }
     }
+    Environment.SetEnvironmentVariable("Features__RequestDemo", null);
     using var restarted = Host();
     using var reader = restarted.CreateClient();
-    Check((await reader.PostAsJsonAsync("/api/auth/login", account)).StatusCode == HttpStatusCode.Forbidden, "new browser must enter first");
-    (await reader.PostAsJsonAsync("/api/auth/panel", new { email = "tester@test.com" })).EnsureSuccessStatusCode();
+    Check((await reader.PostAsJsonAsync("/api/auth/panel", new { email = "tester@test.com" })).StatusCode == HttpStatusCode.NotFound, "entry disabled by default");
     var login = await reader.PostAsJsonAsync("/api/auth/login", account);
     login.EnsureSuccessStatusCode();
     var profile = (await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("user");

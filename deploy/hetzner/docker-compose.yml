@@ -35,6 +35,7 @@ services:
     environment:
       ASPNETCORE_URLS: http://+:7860
       ASPNETCORE_ENVIRONMENT: Production
+      Features__RequestDemo: ${REQUEST_DEMO_ENABLED:-false}
       Database__Provider: SqlServer
       Database__ApplyMigrations: "true"
       Database__EnsureCreated: "false"

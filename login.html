@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Zatražite demo | VR Academy</title>
+    <title>Prijava | VR Academy</title>
     <meta
       name="description"
-      content="Zatražite demonstraciju VR obuke za svoju kompaniju."
+      content="Prijava i registracija na VR Academy platformi za obuku."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -35,7 +35,7 @@
         <a href="index.html#kontakt" data-i18n="nav.contact">Kontakt</a>
       </nav>
 
-      <a class="header-action" href="login.html" aria-current="page" data-i18n="demo.title">Zatražite demo</a>
+      <a class="header-action" href="login.html" aria-current="page" data-i18n="nav.login">Prijava</a>
 
       <div class="language-switch" aria-label="Izbor jezika" data-i18n-aria-label="language.label">
         <button type="button" data-language-option="sr" aria-pressed="true">SR</button>
@@ -52,11 +52,11 @@
       <section class="app-hero" aria-labelledby="login-title">
         <div class="app-hero-copy">
           <p class="eyebrow" data-i18n="auth.eyebrow">Platforma za obuku</p>
-          <h1 id="login-title" data-i18n="demo.title">Zatražite demo</h1>
-          <p data-i18n="demo.copy">Upoznajte VR obuke za svoju industriju. Javićemo vam se da dogovorimo demonstraciju.</p>
+          <h1 id="login-title" data-i18n="auth.title">Prijava za kompanije i zaposlene</h1>
+          <p data-i18n="auth.copy">Prijavite se ili registrujte nalog za VR obuke.</p>
         </div>
 
-        <section class="auth-panel" data-demo-panel aria-labelledby="login-title">
+        <section class="auth-panel" hidden data-demo-panel aria-labelledby="login-title">
           <form class="auth-form is-active" data-demo-request method="post" action="/api/demo-requests" novalidate>
             <div class="form-grid">
               <label><span data-i18n="auth.firstName">Ime</span><input name="firstName" autocomplete="given-name" maxlength="100" required /></label>
@@ -70,13 +70,13 @@
           <p class="auth-message" role="status" data-demo-message></p>
         </section>
 
-        <section class="auth-panel" hidden data-tester-panel aria-label="Prijava i registracija" data-i18n-aria-label="auth.panelLabel">
+        <section class="auth-panel" data-tester-panel aria-label="Prijava i registracija" data-i18n-aria-label="auth.panelLabel">
           <div class="auth-tabs" role="tablist" aria-label="Izbor forme" data-i18n-aria-label="auth.tabsLabel">
             <button type="button" role="tab" aria-selected="true" data-auth-tab="login" data-i18n="auth.loginTab">Prijava</button>
             <button type="button" role="tab" aria-selected="false" data-auth-tab="register" data-i18n="auth.registerTab">Registracija</button>
           </div>
 
-          <form class="auth-form is-active" data-auth-panel="login" autocomplete="off">
+          <form class="auth-form is-active" data-auth-panel="login" method="post" action="/api/auth/login" autocomplete="off">
             <label>
               <span data-i18n="auth.email">Email</span>
               <input type="email" name="email" autocomplete="off" />
@@ -93,7 +93,7 @@
             </button>
           </form>
 
-          <form class="auth-form" data-auth-panel="register" autocomplete="off">
+          <form class="auth-form" data-auth-panel="register" method="post" action="/api/auth/register" autocomplete="off">
             <div class="form-grid">
               <label>
                 <span data-i18n="auth.firstName">Ime</span>
@@ -157,6 +157,6 @@
     </footer>
 
     <script src="global-languages.js?v=20261007-new-pages-i18n"></script>
-    <script src="script.js?v=demo-panel-entry"></script>
+    <script src="script.js?v=direct-login-1"></script>
   </body>
 </html>

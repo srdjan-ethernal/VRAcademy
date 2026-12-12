@@ -8,7 +8,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { once } = require("node:events");
 
-(async () => {
+async function check(enableDemo) {
   const root = path.resolve(__dirname, ".."), project = path.join(root, "src/VRAcademy.Api");
   const web = fs.mkdtempSync(path.join(os.tmpdir(), "vracademy-demo-check-"));
   for (const name of ["login.html", "worker.html", "system-admin.html", "system-demo-requests.html", "script.js", "global-languages.js", "styles.css"])
@@ -20,7 +20,7 @@ const { once } = require("node:events");
     app = spawn("dotnet", [path.join(project, "bin", process.env.BUILD_CONFIGURATION || "Debug", "net10.0/VRAcademy.Api.dll"),
       "--urls", "http://127.0.0.1:0", "--webroot", web], {
       cwd: project, windowsHide: true, env: { ...process.env, ASPNETCORE_ENVIRONMENT: "Development",
-        Database__Provider: "InMemory" },
+        Database__Provider: "InMemory", Features__RequestDemo: String(enableDemo) },
       stdio: ["ignore", "pipe", "inherit"]
     });
     const origin = await new Promise((resolve, reject) => {
@@ -33,6 +33,35 @@ const { once } = require("node:events");
       app.once("error", reject);
     });
     const post = (url, data, cookie) => fetch(origin + url, {method: "POST", headers: {"Content-Type":"application/json", ...(cookie ? {cookie} : {})}, body:JSON.stringify(data)});
+    assert.equal((await (await fetch(origin+"/api/public/features")).json()).requestDemo,enableDemo);
+    if (!enableDemo) {
+      assert.equal((await post("/api/auth/panel",{email:"tester@test.com"})).status,404);
+      assert.equal((await post("/api/demo-requests",{...body,industry:"Energy",company:"Example"})).status,404);
+      assert.equal((await fetch(origin+"/api/auth/google/start",{redirect:"manual"})).status,302);
+      browser = await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true});
+      const page = await browser.newPage();
+      await page.route(/^https:\/\//,route=>route.abort());
+      await page.addInitScript(()=>{window.SAFETY_SIM_API_BASE_URL=location.origin; localStorage.setItem("siteLanguage","en");});
+      await page.goto(origin+"/login.html");
+      await page.locator(".header-action").getByText("Sign in",{exact:true}).waitFor();
+      assert.equal(await page.locator("[data-demo-panel]").isVisible(),false);
+      assert.equal(await page.locator("[data-auth-panel=login]").isVisible(),true);
+      await page.getByRole("tab").last().click();
+      const register=page.locator("[data-auth-panel=register]");
+      for(const [key,value] of Object.entries(body)) await register.locator('[name="'+key+'"]').fill(value);
+      await register.locator("button[type=submit]").click();
+      await page.waitForURL("**/worker.html");
+      await page.evaluate(()=>localStorage.removeItem("safetySimAuth"));
+      await page.goto(origin+"/login.html");
+      const login=page.locator("[data-auth-panel=login]");
+      await login.locator("[name=email]").fill(body.email);
+      await login.locator("[name=password]").fill(body.password);
+      await login.locator("button[type=submit]").click();
+      await page.waitForURL("**/worker.html");
+      assert.equal((await page.context().cookies()).some(c=>c.name==="vr_academy_auth_panel"),false);
+      console.log("PASS: direct sign-in, registration and Google entry, with public demo intake disabled.");
+      return;
+    }
     assert.equal((await post("/api/auth/register", body)).status,403);
     assert.equal((await post("/api/auth/panel",{email:"test@test.com"})).status,400);
     const entry = await post("/api/auth/panel",{email:" TESTER@test.com "});
@@ -130,4 +159,5 @@ const { once } = require("node:events");
       fs.rmSync(web,{recursive:true,force:true});
     }
   }
-})().catch(error=>{console.error(error);process.exitCode=1;});
+}
+check(false).then(()=>check(true)).catch(error=>{console.error(error);process.exitCode=1;});

@@ -332,8 +332,16 @@ app.MapGet("/api/diagnostics/database", (IServiceProvider serviceProvider) =>
     }
 });
 
+var requestDemoEnabled = app.Configuration.GetValue("Features:RequestDemo", false);
+app.MapGet("/api/public/features", (HttpContext context) =>
+{
+    context.Response.Headers.CacheControl = "no-store";
+    return Results.Ok(new { requestDemo = requestDemoEnabled });
+});
+
 app.MapPost("/api/demo-requests", async (CreateDemoRequest request, HttpContext context, CancellationToken ct) =>
 {
+    if (!requestDemoEnabled) return Results.NotFound();
     var lead = request.ToEntity();
     if (lead is null) return Results.BadRequest(new ProblemResponse("Invalid demo request."));
     var db = context.RequestServices.GetService<TrainingDbContext>();
@@ -346,6 +354,7 @@ app.MapPost("/api/demo-requests", async (CreateDemoRequest request, HttpContext 
 
 app.MapPost("/api/auth/panel", (AuthPanelEntry entry, AuthPanelGate gate, HttpContext context) =>
 {
+    if (!requestDemoEnabled) return Results.NotFound();
     if (!AuthPanelGate.IsMarker(entry.Email)) return Results.BadRequest();
     gate.Open(context);
     return Results.NoContent();
@@ -354,7 +363,7 @@ app.MapPost("/api/auth/panel", (AuthPanelEntry entry, AuthPanelGate gate, HttpCo
 var gatedAuth = app.MapGroup("/api/auth").AddEndpointFilter(async (invocation, next) =>
 {
     var context = invocation.HttpContext;
-    if (!context.RequestServices.GetRequiredService<AuthPanelGate>().IsOpen(context.Request))
+    if (requestDemoEnabled && !context.RequestServices.GetRequiredService<AuthPanelGate>().IsOpen(context.Request))
         return Results.Json(new ProblemResponse("Open the sign-in panel from Request Demo."), statusCode: 403);
     return await next(invocation);
 });
