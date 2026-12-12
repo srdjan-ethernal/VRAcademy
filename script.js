@@ -1335,8 +1335,21 @@ const demoCopy = {
   ja: ["デモを申し込む", "業種に合わせたVR研修をご紹介します。デモの日程について担当者からご連絡します。", "業種", "会社名", "デモのお申し込みを受け付けました。", "送信できませんでした。再度お試しいただくか、お問い合わせください。"],
   hi: ["डेमो का अनुरोध करें", "अपने उद्योग के लिए वीआर प्रशिक्षण देखें। डेमो तय करने के लिए हम आपसे संपर्क करेंगे।", "उद्योग", "कंपनी", "धन्यवाद! आपका अनुरोध मिल गया है।", "अनुरोध नहीं भेजा गया। फिर से प्रयास करें या हमसे संपर्क करें।"],
 };
+const registrationDemoCopy = {
+  sr: ["Kompanija nije pronađena. Za korišćenje platforme potrebna je registrovana kompanija. Ovde možete zatražiti demo u njeno ime.", "Ispravi naziv kompanije"],
+  en: ["Company not found. You need a registered company to use the platform. You can request a demo on behalf of your company below.", "Edit company name"],
+  de: ["Unternehmen nicht gefunden. Für die Nutzung der Plattform ist ein registriertes Unternehmen erforderlich. Hier können Sie im Namen Ihres Unternehmens eine Demo anfragen.", "Firmennamen ändern"],
+  es: ["No se ha encontrado la empresa. Para usar la plataforma necesitas una empresa registrada. Puedes solicitar una demo en su nombre.", "Editar el nombre de la empresa"],
+  fr: ["Entreprise introuvable. Votre entreprise doit être inscrite pour utiliser la plateforme. Vous pouvez demander une démo en son nom.", "Modifier le nom de l’entreprise"],
+  pt: ["Empresa não encontrada. Para utilizar a plataforma, é necessária uma empresa registada. Pode solicitar uma demonstração em nome da sua empresa.", "Editar nome da empresa"],
+  ar: ["لم نعثر على الشركة. لاستخدام المنصة يجب أن تكون شركتك مسجلة. يمكنك طلب عرض توضيحي نيابةً عنها أدناه.", "تعديل اسم الشركة"],
+  zh: ["未找到该公司。使用平台需要已注册的公司。您可以在下方代表公司申请演示。", "修改公司名称"],
+  ja: ["会社が見つかりません。プラットフォームの利用には会社の登録が必要です。以下から会社を代表してデモをお申し込みいただけます。", "会社名を修正"],
+  hi: ["कंपनी नहीं मिली। प्लेटफ़ॉर्म का उपयोग करने के लिए कंपनी का पंजीकृत होना ज़रूरी है। आप नीचे अपनी कंपनी की ओर से डेमो का अनुरोध कर सकते हैं।", "कंपनी का नाम बदलें"],
+};
 for (const [lang, [title, copy, industry, company, received, failed]] of Object.entries(demoCopy)) {
-  if (translations[lang]) translations[lang].demo = {title, copy, industry, company, received, failed};
+  const [companyRequired, editCompany] = registrationDemoCopy[lang];
+  if (translations[lang]) translations[lang].demo = {title, copy, industry, company, received, failed, companyRequired, editCompany};
 }
 
 const demoInboxCopy = {
@@ -2185,6 +2198,7 @@ async function apiRequest(path, options = {}) {
       return {
         ok: false,
         status: response.status,
+        code: getField(payload, "code"),
         error: getField(payload, "message") || getField(payload, "error") || "Request failed.",
       };
     }
@@ -4637,7 +4651,7 @@ function applyTranslations(language) {
   metaDescription.setAttribute("content", pageMeta?.metaDescription || dictionary.metaDescription);
   if (pageName === "login" && document.querySelector("[data-tester-panel]")?.hidden) {
     document.title = dictionary.demo.title + " | VR Academy";
-    metaDescription.content = dictionary.demo.copy;
+    metaDescription.content = isRegistrationDemo() ? dictionary.demo.companyRequired : dictionary.demo.copy;
   }
 
   document.querySelectorAll("[data-i18n]").forEach((element) => {
@@ -4683,6 +4697,8 @@ function applyTranslations(language) {
 }
 
 const demoForm = document.querySelector("[data-demo-request]");
+const registerForm = document.querySelector('[data-auth-panel="register"]');
+const isRegistrationDemo = () => new URLSearchParams(location.search).get("demo") === "company";
 function showLoginEntry(showDemo) {
   document.querySelector("[data-demo-panel]").hidden = !showDemo;
   document.querySelector("[data-tester-panel]").hidden = showDemo;
@@ -4692,10 +4708,36 @@ function showLoginEntry(showDemo) {
   title.dataset.i18n = section + ".title";
   title.textContent = copy.title;
   const intro = title.nextElementSibling;
-  intro.dataset.i18n = section + ".copy";
-  intro.textContent = copy.copy;
+  const fromRegistration = showDemo && isRegistrationDemo();
+  const introKey = fromRegistration ? "companyRequired" : "copy";
+  intro.dataset.i18n = section + "." + introKey;
+  intro.textContent = copy[introKey];
+  document.querySelector("[data-edit-company]").hidden = !fromRegistration;
   document.title = title.textContent + " | VR Academy";
-  metaDescription.content = copy.copy;
+  metaDescription.content = copy[introKey];
+}
+function openRegistrationDemo(fields) {
+  for (const [name, value] of Object.entries(fields)) demoForm.elements[name].value = value || "";
+  const message = document.querySelector("[data-demo-message]");
+  delete message.dataset.i18n;
+  message.textContent = "";
+  showLoginEntry(true);
+  document.getElementById("login-title").focus();
+}
+if (demoForm) {
+  if (isRegistrationDemo()) {
+    const company = new URLSearchParams(location.hash.slice(1)).get("company");
+    history.replaceState(null, "", "?demo=company");
+    openRegistrationDemo({ company });
+  }
+  window.addEventListener("popstate", () => showLoginEntry(isRegistrationDemo() || requestDemoEnabled));
+  document.querySelector("[data-edit-company]").addEventListener("click", () => {
+    registerForm.elements.companyName.value = demoForm.elements.company.value;
+    history.replaceState(null, "", location.pathname);
+    showLoginEntry(false);
+    document.querySelector('[data-auth-tab="register"]').click();
+    registerForm.elements.companyName.focus();
+  });
 }
 async function loadPublicFeatures() {
   if ((!demoForm && getAccessToken()) || !window.location.protocol.startsWith("http")) return;
@@ -4706,9 +4748,8 @@ async function loadPublicFeatures() {
 }
 demoForm?.addEventListener("submit", async event => {
   event.preventDefault();
-  if (!requestDemoEnabled) return;
   const email = demoForm.elements.email.value.trim();
-  const enteringPanel = email.toLowerCase() === "tester@test.com";
+  const enteringPanel = requestDemoEnabled && !isRegistrationDemo() && email.toLowerCase() === "tester@test.com";
   if (!enteringPanel && !demoForm.reportValidity()) return;
   const button = demoForm.querySelector("button");
   if (button.disabled) return;
@@ -4765,6 +4806,7 @@ authPanels.forEach((form) => {
           password: formData.get("password")?.toString(),
           firstName: formData.get("firstName")?.toString().trim(),
           lastName: formData.get("lastName")?.toString().trim(),
+          companyName: formData.get("companyName")?.toString().trim(),
         }
       : {
           email: formData.get("email")?.toString().trim(),
@@ -4782,6 +4824,13 @@ authPanels.forEach((form) => {
     submitButton.disabled = false;
 
     if (!result.ok) {
+      if (isRegisterForm && result.code === "company_not_found") {
+        setAuthMessage("");
+        form.elements.password.value = "";
+        history.pushState(null, "", "?demo=company");
+        openRegistrationDemo({firstName: body.firstName, lastName: body.lastName, email: body.email, company: body.companyName});
+        return;
+      }
       setAuthMessage(result.error || dictionary.apiUnavailable, "error");
       return;
     }
@@ -4800,6 +4849,11 @@ googleAuthButtons.forEach((button) => {
       returnUrl: "login.html",
     });
 
+    if (mode === "register") {
+      const company = registerForm.elements.companyName;
+      if (!company.reportValidity()) return;
+      params.set("companyName", company.value.trim());
+    }
     setAuthMessage(translations[currentLanguage].auth.googleWorking);
     window.location.href = `${apiBaseUrl}/api/auth/google/start?${params.toString()}`;
   });

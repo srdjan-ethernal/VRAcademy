@@ -5,6 +5,7 @@ namespace VRAcademy.Api.Services;
 public interface IAuthService
 {
     Result<AuthResponse> Register(RegisterUserRequest request);
+    Guid? FindRegistrationCompanyId(string name);
 
     Result<AuthResponse> Login(LoginRequest request);
 

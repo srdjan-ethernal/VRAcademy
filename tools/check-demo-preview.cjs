@@ -15,12 +15,12 @@ async function check(enableDemo) {
     fs.copyFileSync(path.join(root, name), path.join(web, name));
   let browser, app;
   const email = "employee@example.invalid";
-  const body = { firstName: "Test", lastName: "Worker", email, password: randomBytes(20).toString("hex") };
+  const body = { firstName: "Test", lastName: "Worker", email, password: randomBytes(20).toString("hex"), companyName: "Ethernal" };
   try {
     app = spawn("dotnet", [path.join(project, "bin", process.env.BUILD_CONFIGURATION || "Debug", "net10.0/VRAcademy.Api.dll"),
       "--urls", "http://127.0.0.1:0", "--webroot", web], {
       cwd: project, windowsHide: true, env: { ...process.env, ASPNETCORE_ENVIRONMENT: "Development",
-        Database__Provider: "InMemory", Features__RequestDemo: String(enableDemo) },
+        Database__Provider: "InMemory", Features__RequestDemo: String(enableDemo), Authentication__Google__ClientId: "test-client" },
       stdio: ["ignore", "pipe", "inherit"]
     });
     const origin = await new Promise((resolve, reject) => {
@@ -36,8 +36,19 @@ async function check(enableDemo) {
     assert.equal((await (await fetch(origin+"/api/public/features")).json()).requestDemo,enableDemo);
     if (!enableDemo) {
       assert.equal((await post("/api/auth/panel",{email:"tester@test.com"})).status,404);
-      assert.equal((await post("/api/demo-requests",{...body,industry:"Energy",company:"Example"})).status,404);
+      assert.equal((await post("/api/auth/register",{...body,companyName:"  "})).status,400);
+      assert.equal((await post("/api/demo-requests",{...body,industry:"Energy",company:"Example"})).status,503); // No durable store in this test.
       assert.equal((await fetch(origin+"/api/auth/google/start",{redirect:"manual"})).status,302);
+      const google = await fetch(origin+"/api/auth/google/start?mode=register&companyName=Ethernal",{redirect:"manual"});
+      const redirect = new URL(google.headers.get("location"));
+      assert.equal(redirect.hostname,"accounts.google.com");
+      const state = JSON.parse(Buffer.from(redirect.searchParams.get("state"),"base64url"));
+      assert.ok(state.RegistrationCompanyId);
+      state.RegistrationCompanyId = "00000000-0000-0000-0000-000000000000";
+      const altered = Buffer.from(JSON.stringify(state)).toString("base64url");
+      const denied = await fetch(origin+"/api/auth/google/callback?code=test&state="+altered,
+        {headers:{cookie:google.headers.get("set-cookie").split(";")[0]},redirect:"manual"});
+      assert.match(decodeURIComponent(denied.headers.get("location")),/istekla/);
       browser = await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true});
       const page = await browser.newPage();
       await page.route(/^https:\/\//,route=>route.abort());
@@ -49,6 +60,32 @@ async function check(enableDemo) {
       await page.getByRole("tab").last().click();
       const register=page.locator("[data-auth-panel=register]");
       for(const [key,value] of Object.entries(body)) await register.locator('[name="'+key+'"]').fill(value);
+      let leads=0;
+      const demo=page.locator("[data-demo-request]");
+      await page.route("**/api/demo-requests", async route => {
+        leads++;
+        assert.deepEqual(route.request().postDataJSON(), {firstName:body.firstName,lastName:body.lastName,email,industry:"Energy",company:"New Company"});
+        await route.fulfill({status:204});
+      });
+      await register.locator("[name=companyName]").fill("New Company");
+      await register.locator("button[type=submit]").click();
+      await page.waitForURL("**/login.html?demo=company");
+      await page.getByText("Company not found.", {exact:false}).waitFor();
+      assert.equal(await demo.locator("[name=email]").inputValue(), email);
+      assert.equal(await demo.locator("[name=company]").inputValue(), "New Company");
+      assert.equal(await register.locator("[name=password]").inputValue(), "");
+      assert.equal(leads,0);
+      await demo.locator("[name=industry]").fill("Energy");
+      await demo.getByRole("button").click();
+      await page.getByText("Thank you! We have received your request.").waitFor();
+      assert.equal(leads,1);
+      await page.locator("[data-edit-company]").click();
+      await register.locator("[name=companyName]").fill("Google Unknown");
+      await register.locator("[data-google-auth=register]").click();
+      await demo.waitFor();
+      assert.equal(await demo.locator("[name=company]").inputValue(), "Google Unknown");
+      await page.locator("[data-edit-company]").click();
+      for(const [key,value] of Object.entries(body)) await register.locator('[name="'+key+'"]').fill(value);
       await register.locator("button[type=submit]").click();
       await page.waitForURL("**/worker.html");
       await page.evaluate(()=>localStorage.removeItem("safetySimAuth"));
@@ -59,7 +96,7 @@ async function check(enableDemo) {
       await login.locator("button[type=submit]").click();
       await page.waitForURL("**/worker.html");
       assert.equal((await page.context().cookies()).some(c=>c.name==="vr_academy_auth_panel"),false);
-      console.log("PASS: direct sign-in, registration and Google entry, with public demo intake disabled.");
+      console.log("PASS: direct sign-in, company registration, unknown-company demo handoff and Google entry.");
       return;
     }
     assert.equal((await post("/api/auth/register", body)).status,403);

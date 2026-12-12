@@ -4,4 +4,5 @@ public sealed record ExternalLoginRequest(
     string Email,
     string FirstName,
     string LastName,
-    bool AllowRegistration);
+    bool AllowRegistration,
+    Guid? RegistrationCompanyId);

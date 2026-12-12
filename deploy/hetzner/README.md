@@ -87,9 +87,10 @@ Before DNS is moved, the application is also available at `http://SERVER_IP`. Th
 
 ### Private testing and demo requests
 
-Direct sign-in and registration are the default. The public demo form, its
-intake API and the tester entry step are turned off; existing demo requests
-remain available to system administrators. To restore the public demo flow,
+Direct sign-in and registration are the default. New workers must enter the
+name of an existing company. An unknown name opens Request Demo instead of
+creating an account or tenant. The intake API stays available in both modes;
+requests are saved only on submission. To make the demo form the default entry,
 set `REQUEST_DEMO_ENABLED=true` in the server's existing .env and run the deploy
 script again. With the feature enabled the public navigation opens Request Demo. A normal submission creates a row in
 `dbo.DemoRequests`, not a user. No email notification is sent. Sign in as a

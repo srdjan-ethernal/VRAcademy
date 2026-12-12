@@ -29,6 +29,10 @@ public sealed class EfAuthService : IAuthService
             return Result<AuthResponse>.Failure(validationError);
         }
 
+        if (!PublicRegistration.ValidName(request.CompanyName))
+            return Result<AuthResponse>.Failure(PublicRegistration.InvalidCompany);
+        var companyId = FindRegistrationCompanyId(request.CompanyName!);
+        if (companyId is null) return Result<AuthResponse>.Failure(PublicRegistration.CompanyNotFound);
         var normalizedEmail = NormalizeEmail(request.Email);
 
         if (_dbContext.Users.Any(user => user.Email == normalizedEmail))
@@ -36,7 +40,15 @@ public sealed class EfAuthService : IAuthService
             return Result<AuthResponse>.Failure("Korisnik sa ovom email adresom vec postoji.");
         }
 
-        return RegisterWorker(normalizedEmail, request.FirstName, request.LastName, request.Password);
+        return RegisterWorker(companyId, normalizedEmail, request.FirstName, request.LastName, request.Password);
+    }
+
+    public Guid? FindRegistrationCompanyId(string name)
+    {
+        var normalized = name.Trim().ToUpperInvariant();
+        var matches = _dbContext.Companies.Where(c => c.Name.ToUpper() == normalized)
+            .Select(c => c.Id).Take(2).ToArray();
+        return matches.Length == 1 ? matches[0] : null;
     }
 
     public Result<AuthResponse> Login(LoginRequest request)
@@ -82,16 +94,15 @@ public sealed class EfAuthService : IAuthService
             return Result<AuthResponse>.Failure("Google nalog nije registrovan. Otvorite tab Registracija.");
         }
 
-        return RegisterWorker(normalizedEmail, request.FirstName, request.LastName, CreateTemporaryPassword());
+        return RegisterWorker(request.RegistrationCompanyId, normalizedEmail, request.FirstName, request.LastName, CreateTemporaryPassword());
     }
 
-    private Result<AuthResponse> RegisterWorker(string email, string firstName, string lastName, string plainTextPassword)
+    private Result<AuthResponse> RegisterWorker(Guid? companyId, string email, string firstName, string lastName, string plainTextPassword)
     {
-        var company = _dbContext.Companies.SingleOrDefault(existingCompany =>
-            existingCompany.Name == PublicRegistration.CompanyName);
+        var company = companyId.HasValue ? _dbContext.Companies.Find(companyId.Value) : null;
         if (company is null)
         {
-            return Result<AuthResponse>.Failure(PublicRegistration.Unavailable);
+            return Result<AuthResponse>.Failure(PublicRegistration.CompanyNotFound);
         }
 
         // A public signup must not inherit a worker's existing training records.

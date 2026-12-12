@@ -63,7 +63,7 @@ if (preview)
 }
 try
 {
-    var account = new { email = "signup@example.invalid", password = Guid.NewGuid().ToString("N"), firstName = "New", lastName = "Worker" };
+    var account = new { email = "signup@example.invalid", password = Guid.NewGuid().ToString("N"), firstName = "New", lastName = "Worker", companyName = "  nOrTh wOrKs  " };
     Environment.SetEnvironmentVariable("Features__RequestDemo", "true");
     using (var host = Host())
     using (var client = host.CreateClient())
@@ -72,13 +72,26 @@ try
         var db = scope.ServiceProvider.GetRequiredService<TrainingDbContext>();
         db.Database.EnsureCreated();
         var company = new CompanyEntity { Id = Guid.NewGuid(), Name = "Ethernal" };
+        var northWorks = new CompanyEntity { Id = Guid.NewGuid(), Name = "North Works" };
+        db.Companies.Add(northWorks);
         foreach (var role in roles)
             db.AuthSessions.Add(new AuthSessionEntity { AccessToken = role.ToString(), ExpiresAt = DateTimeOffset.UtcNow.AddHours(1),
                 User = new UserEntity { Id = Guid.NewGuid(), Company = company, Email = $"{role}@example.invalid", Role = role } });
         await db.SaveChangesAsync();
         Check((await client.PostAsJsonAsync("/api/auth/register", account)).StatusCode == HttpStatusCode.Forbidden, "entry required");
         (await client.PostAsJsonAsync("/api/auth/panel", new { email = "tester@test.com" })).EnsureSuccessStatusCode();
+        var unknown = await client.PostAsJsonAsync("/api/auth/register", account with { companyName = "Missing Company" });
+        Check(unknown.StatusCode == HttpStatusCode.UnprocessableEntity
+            && (await unknown.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString() == "company_not_found", "unknown company handoff");
+        Check(!db.Users.Any(u => u.Email == account.email) && !db.Workers.Any(w => w.Email == account.email)
+            && !db.Companies.Any(c => c.Name == "Missing Company") && !db.DemoRequests.Any(), "no side effects for unknown company");
         Check((await client.PostAsJsonAsync("/api/auth/register", account)).StatusCode == HttpStatusCode.Created, "worker registration without invitation");
+        Check(db.Workers.Single(w => w.Email == account.email).CompanyId == northWorks.Id &&
+            db.Users.Single(u => u.Email == account.email).CompanyId == northWorks.Id, "selected tenant owns worker and user");
+        var auth = scope.ServiceProvider.GetRequiredService<IAuthService>();
+        var external = new VRAcademy.Api.Models.ExternalLoginRequest("google@example.invalid", "Google", "Worker", true, northWorks.Id);
+        Check(auth.LoginWithExternalProvider(external).Value?.User.CompanyId == northWorks.Id, "external signup uses selected tenant");
+        Check(auth.LoginWithExternalProvider(external with { RegistrationCompanyId = company.Id }).Value?.User.CompanyId == northWorks.Id, "existing external user stays in original tenant");
         for (var i = 1; i <= 26; i++)
         {
             var post = await client.PostAsJsonAsync("/api/demo-requests", new { firstName = $"Visitor {i}", lastName = "Test",
@@ -90,6 +103,8 @@ try
     using var restarted = Host();
     using var reader = restarted.CreateClient();
     Check((await reader.PostAsJsonAsync("/api/auth/panel", new { email = "tester@test.com" })).StatusCode == HttpStatusCode.NotFound, "entry disabled by default");
+    var demo = await reader.PostAsJsonAsync("/api/demo-requests", new { firstName = "Visitor 27", lastName = "New", email = "lead@example.invalid", industry = "Energy", company = "Missing Company" });
+    Check(demo.StatusCode == HttpStatusCode.NoContent, "demo intake works with direct login");
     var login = await reader.PostAsJsonAsync("/api/auth/login", account);
     login.EnsureSuccessStatusCode();
     var profile = (await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("user");
@@ -108,9 +123,9 @@ try
     var b = await reader.GetFromJsonAsync<JsonElement>(url + "?page=2");
     Check(a.GetProperty("hasMore").GetBoolean() && !b.GetProperty("hasMore").GetBoolean(), "paging");
     var rows = a.GetProperty("items").EnumerateArray().Concat(b.GetProperty("items").EnumerateArray()).ToArray();
-    Check(a.GetProperty("items").GetArrayLength() == 25 && rows.Length == 26, "all rows retained after restart");
+    Check(a.GetProperty("items").GetArrayLength() == 25 && rows.Length == 27, "all rows retained after restart");
     Check(rows.Select(r => r.GetProperty("firstName").GetString())
-        .SequenceEqual(Enumerable.Range(1,26).Reverse().Select(i => $"Visitor {i}")), "newest first across pages");
+        .SequenceEqual(Enumerable.Range(1,27).Reverse().Select(i => $"Visitor {i}")), "newest first across pages");
     Check((await reader.GetAsync(url + "?page=0")).StatusCode == HttpStatusCode.BadRequest, "invalid page");
     Console.WriteLine("PASS: worker registration and login across restart, persisted demo requests, newest first, pagination and all three access levels.");
 }

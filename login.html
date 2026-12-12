@@ -15,7 +15,7 @@
       rel="stylesheet"
     />
     <link rel="icon" href="assets/vr-academy-icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=mobile-login-1" />
+    <link rel="stylesheet" href="styles.css?v=company-registration-1" />
   </head>
   <body data-page="login">
     <header class="site-header" data-header>
@@ -52,7 +52,7 @@
       <section class="app-hero" aria-labelledby="login-title">
         <div class="app-hero-copy">
           <p class="eyebrow" data-i18n="auth.eyebrow">Platforma za obuku</p>
-          <h1 id="login-title" data-i18n="auth.title">Prijava za kompanije i zaposlene</h1>
+          <h1 id="login-title" tabindex="-1" data-i18n="auth.title">Prijava za kompanije i zaposlene</h1>
           <p data-i18n="auth.copy">Prijavite se ili registrujte nalog za VR obuke.</p>
         </div>
 
@@ -68,6 +68,7 @@
             <button class="button primary" type="submit" data-i18n="demo.title">Zatražite demo</button>
           </form>
           <p class="auth-message" role="status" data-demo-message></p>
+          <button type="button" hidden data-edit-company data-i18n="demo.editCompany">Ispravi naziv kompanije</button>
         </section>
 
         <section class="auth-panel" data-tester-panel aria-label="Prijava i registracija" data-i18n-aria-label="auth.panelLabel">
@@ -94,6 +95,10 @@
           </form>
 
           <form class="auth-form" data-auth-panel="register" method="post" action="/api/auth/register" autocomplete="off">
+            <label>
+              <span data-i18n="demo.company">Kompanija</span>
+              <input type="text" name="companyName" autocomplete="organization" maxlength="200" required pattern=".*\S.*" />
+            </label>
             <div class="form-grid">
               <label>
                 <span data-i18n="auth.firstName">Ime</span>
@@ -157,6 +162,6 @@
     </footer>
 
     <script src="global-languages.js?v=20261007-new-pages-i18n"></script>
-    <script src="script.js?v=direct-login-1"></script>
+    <script src="script.js?v=company-registration-1"></script>
   </body>
 </html>

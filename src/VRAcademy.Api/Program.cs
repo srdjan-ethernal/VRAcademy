@@ -340,7 +340,6 @@ app.MapGet("/api/public/features", (HttpContext context) =>
 
 app.MapPost("/api/demo-requests", async (CreateDemoRequest request, HttpContext context, CancellationToken ct) =>
 {
-    if (!requestDemoEnabled) return Results.NotFound();
     var lead = request.ToEntity();
     if (lead is null) return Results.BadRequest(new ProblemResponse("Invalid demo request."));
     var db = context.RequestServices.GetService<TrainingDbContext>();
@@ -372,7 +371,9 @@ gatedAuth.MapPost("/register", (RegisterUserRequest request, IAuthService authSe
     var result = authService.Register(request);
     return result.Match(
         auth => Results.Created($"/api/users/{auth.User.Id}", auth),
-        error => Results.BadRequest(new ProblemResponse(error)));
+        error => error == PublicRegistration.CompanyNotFound
+            ? Results.Json(new { code = error, message = "A registered company is required. You can request a demo on its behalf." }, statusCode: 422)
+            : Results.BadRequest(new ProblemResponse(error)));
 });
 
 gatedAuth.MapPost("/login", (LoginRequest request, IAuthService authService) =>
@@ -387,25 +388,33 @@ gatedAuth.MapGet("/google/start", (
     HttpRequest request,
     HttpResponse response,
     IConfiguration configuration,
+    IAuthService authService,
     string? mode,
+    string? companyName,
     string? returnUrl) =>
 {
+    var normalizedMode = string.Equals(mode, "register", StringComparison.OrdinalIgnoreCase) ? "register" : "login";
+    Guid? registrationCompanyId = null;
+    if (normalizedMode == "register")
+    {
+        if (!PublicRegistration.ValidName(companyName)) return RedirectToLoginWithError(PublicRegistration.InvalidCompany);
+        registrationCompanyId = authService.FindRegistrationCompanyId(companyName!);
+        if (registrationCompanyId is null)
+            return Results.Redirect("/login.html?demo=company#company=" + Uri.EscapeDataString(companyName!.Trim()));
+    }
     var googleClientId = GetGoogleClientId(configuration);
     if (string.IsNullOrWhiteSpace(googleClientId))
     {
         return RedirectToLoginWithError("Google login nije konfigurisan.");
     }
 
-    var normalizedMode = string.Equals(mode, "register", StringComparison.OrdinalIgnoreCase)
-        ? "register"
-        : "login";
-
     var nonce = CreateBase64Url(RandomNumberGenerator.GetBytes(32));
     var state = EncodeGoogleOAuthState(new GoogleOAuthState(
         nonce,
         normalizedMode,
-        NormalizeLocalReturnUrl(returnUrl)));
-    response.Cookies.Append(GoogleOAuthStateCookieName, nonce, new CookieOptions
+        NormalizeLocalReturnUrl(returnUrl),
+        registrationCompanyId));
+    response.Cookies.Append(GoogleOAuthStateCookieName, state, new CookieOptions
     {
         HttpOnly = true,
         IsEssential = true,
@@ -448,8 +457,8 @@ gatedAuth.MapGet("/google/callback", async (
     }
 
     if (!TryDecodeGoogleOAuthState(state, out var oauthState) ||
-        !request.Cookies.TryGetValue(GoogleOAuthStateCookieName, out var expectedNonce) ||
-        !string.Equals(oauthState.Nonce, expectedNonce, StringComparison.Ordinal))
+        !request.Cookies.TryGetValue(GoogleOAuthStateCookieName, out var expectedState) ||
+        !string.Equals(state, expectedState, StringComparison.Ordinal))
     {
         return RedirectToLoginWithError("Google prijava je istekla. Pokusajte ponovo.");
     }
@@ -506,11 +515,13 @@ gatedAuth.MapGet("/google/callback", async (
         googleProfile.Email,
         googleProfile.FirstName,
         googleProfile.LastName,
-        AllowRegistration: oauthState.Mode == "register"));
+        AllowRegistration: oauthState.Mode == "register",
+        RegistrationCompanyId: oauthState.RegistrationCompanyId));
 
     return authResult.Match(
         auth => Results.Content(BuildGoogleAuthSuccessHtml(auth), "text/html", Encoding.UTF8),
-        authError => RedirectToLoginWithError(authError));
+        authError => authError == PublicRegistration.CompanyNotFound
+            ? Results.Redirect("/login.html?demo=company") : RedirectToLoginWithError(authError));
 });
 
 app.MapGet("/api/auth/me", (HttpRequest request, IAuthService authService) =>
@@ -1582,6 +1593,6 @@ static Dictionary<string, string> ParseQuery(string query)
 
 public sealed record ConnectionStringCandidate(string Source, string? Value);
 
-public sealed record GoogleOAuthState(string Nonce, string Mode, string ReturnUrl);
+public sealed record GoogleOAuthState(string Nonce, string Mode, string ReturnUrl, Guid? RegistrationCompanyId = null);
 
 public sealed record GoogleProfile(string Email, string FirstName, string LastName);

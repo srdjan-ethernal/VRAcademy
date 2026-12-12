@@ -1383,6 +1383,17 @@ h1 {
   padding: 24px;
 }
 
+[data-edit-company]:not([hidden]) {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--teal-dark);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .auth-tabs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

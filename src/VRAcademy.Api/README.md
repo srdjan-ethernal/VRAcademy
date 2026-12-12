@@ -112,15 +112,15 @@ Ako je rezultat kursa najmanje 80, backend automatski izdaje sertifikat koji vaz
 
 ```json
 {
-  "email": "admin@vracademy.test",
+  "email": "worker@vracademy.test",
   "password": "TestPass123",
   "firstName": "Srdjan",
-  "lastName": "Admin",
-  "companyName": "VR Academy Demo"
+  "lastName": "Test",
+  "companyName": "Ethernal"
 }
 ```
 
-Registracija kreira korisnika i kompaniju ako kompanija jos ne postoji. Prvi korisnik dobija ulogu `CompanyAdministrator`.
+Naziv postojece kompanije je obavezan. Registracija kreira nalog sa ulogom `User` i profil radnika u toj kompaniji. Nepoznat naziv vraca HTTP 422 sa kodom `company_not_found`, bez kreiranja naloga ili kompanije. Portal tada otvara Request Demo. Za postojece profile radnika nalog dodaje administrator kompanije.
 
 ### Login
 
@@ -156,7 +156,7 @@ Backend radi Google OAuth callback na:
 GET /api/auth/google/callback
 ```
 
-Ako Google email vec postoji u bazi, korisnik se prijavljuje. Ako ne postoji, registracija zahteva `companyName` i kreira `CompanyAdministrator` nalog.
+Postojeci Google korisnik ostaje u svojoj kompaniji. Za novi nalog koristi se kompanija proverena pri pokretanju Google registracije; uloga je `User`.
 
 Potrebna konfiguracija:
 

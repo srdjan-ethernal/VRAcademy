@@ -20,7 +20,7 @@ public sealed class InMemoryAuthService : IAuthService
     public InMemoryAuthService(ITrainingRepository trainingRepository)
     {
         _trainingRepository = trainingRepository;
-        _companies.Add(new Company(Guid.NewGuid(), PublicRegistration.CompanyName,
+        _companies.Add(new Company(Guid.NewGuid(), "Ethernal",
             SubscriptionLevel.SmallBusiness, DateTimeOffset.UtcNow));
     }
 
@@ -36,13 +36,23 @@ public sealed class InMemoryAuthService : IAuthService
 
         lock (_lock)
         {
+            if (!PublicRegistration.ValidName(request.CompanyName))
+                return Result<AuthResponse>.Failure(PublicRegistration.InvalidCompany);
+            var companyId = FindRegistrationCompanyId(request.CompanyName!);
+            if (companyId is null) return Result<AuthResponse>.Failure(PublicRegistration.CompanyNotFound);
             if (_users.Any(user => user.Email.Equals(normalizedEmail, StringComparison.OrdinalIgnoreCase)))
             {
                 return Result<AuthResponse>.Failure("Korisnik sa ovom email adresom vec postoji.");
             }
 
-            return RegisterWorker(normalizedEmail, request.FirstName, request.LastName, request.Password);
+            return RegisterWorker(companyId, normalizedEmail, request.FirstName, request.LastName, request.Password);
         }
+    }
+
+    public Guid? FindRegistrationCompanyId(string name)
+    {
+        lock (_lock)
+            return _companies.SingleOrDefault(c => c.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase))?.Id;
     }
 
     public Result<AuthResponse> Login(LoginRequest request)
@@ -93,17 +103,16 @@ public sealed class InMemoryAuthService : IAuthService
                 return Result<AuthResponse>.Failure("Google nalog nije registrovan. Otvorite tab Registracija.");
             }
 
-            return RegisterWorker(normalizedEmail, request.FirstName, request.LastName, CreateTemporaryPassword());
+            return RegisterWorker(request.RegistrationCompanyId, normalizedEmail, request.FirstName, request.LastName, CreateTemporaryPassword());
         }
     }
 
-    private Result<AuthResponse> RegisterWorker(string email, string firstName, string lastName, string plainTextPassword)
+    private Result<AuthResponse> RegisterWorker(Guid? companyId, string email, string firstName, string lastName, string plainTextPassword)
     {
-        var company = _companies.SingleOrDefault(existingCompany =>
-            existingCompany.Name.Equals(PublicRegistration.CompanyName, StringComparison.OrdinalIgnoreCase));
+        var company = _companies.SingleOrDefault(c => c.Id == companyId);
         if (company is null)
         {
-            return Result<AuthResponse>.Failure(PublicRegistration.Unavailable);
+            return Result<AuthResponse>.Failure(PublicRegistration.CompanyNotFound);
         }
 
         if (_trainingRepository.GetWorkerByEmail(company.Id, email) is not null)
