@@ -1309,6 +1309,10 @@ h1 {
   font-weight: 800;
 }
 
+.training-workspace[hidden], .check-result[hidden], .check-result a[hidden] {
+  display: none;
+}
+
 .check-result.is-failed {
   border-color: #e6b5b5;
   background: #fff3f3;

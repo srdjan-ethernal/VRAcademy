@@ -172,6 +172,8 @@ public sealed class InMemoryTrainingRepository : ITrainingRepository
 
             var startedEnrollment = enrollment with
             {
+                ExamId = enrollment.Status != EnrollmentStatus.InProgress &&
+                    _courses.Single(c => c.Id == enrollment.CourseId).Code == UnityCourses.Heights ? CreateExamId() : enrollment.ExamId,
                 Status = EnrollmentStatus.InProgress,
                 CompletedAt = null,
                 Score = null,
@@ -205,6 +207,8 @@ public sealed class InMemoryTrainingRepository : ITrainingRepository
             var course = _courses.Single(course => course.Id == enrollment.CourseId);
             if (!UnityCourses.IsReleased(course.Code))
                 return Result<EnrollmentCompletionResponse>.Failure(UnityCourses.ComingSoon);
+            if (course.Code == UnityCourses.Heights)
+                return Result<EnrollmentCompletionResponse>.Failure(UnityCourses.HeightsTestRequired);
             var passed = request.Score >= course.PassScore;
 
             var completedEnrollment = enrollment with
@@ -235,6 +239,34 @@ public sealed class InMemoryTrainingRepository : ITrainingRepository
             return Result<EnrollmentCompletionResponse>.Success(new EnrollmentCompletionResponse(
                 completedEnrollment,
                 certificate));
+        }
+    }
+
+    public Result<EnrollmentCompletionResponse> SubmitHeightsTest(Guid companyId, Guid workerId, Guid enrollmentId, HeightsTestSubmission submission)
+    {
+        if (submission.Grade() is not int score)
+            return Result<EnrollmentCompletionResponse>.Failure("Invalid Working at Heights assessment.");
+        lock (_lock)
+        {
+            var index = _enrollments.FindIndex(e => e.Id == enrollmentId && e.WorkerId == workerId && e.ExamId == submission.ExamId);
+            if (index < 0 || !WorkerBelongsToCompany(workerId, companyId))
+                return Result<EnrollmentCompletionResponse>.Failure("Training attempt not found.");
+            var enrollment = _enrollments[index];
+            var course = _courses.Single(c => c.Id == enrollment.CourseId);
+            if (course.Code != UnityCourses.Heights || enrollment.Status == EnrollmentStatus.Enrolled)
+                return Result<EnrollmentCompletionResponse>.Failure("Start this assignment in My Portal first.");
+            if (enrollment.Status == EnrollmentStatus.InProgress)
+            {
+                var now = DateTimeOffset.UtcNow;
+                var passed = score >= course.PassScore;
+                enrollment = enrollment with { Status = passed ? EnrollmentStatus.Passed : EnrollmentStatus.Failed,
+                    Score = score, DurationMinutes = submission.DurationMinutes, CompletedAt = now };
+                _enrollments[index] = enrollment;
+                if (passed)
+                    _certificates.Add(new(enrollmentId, $"SS-WAH-{Guid.NewGuid():N}", workerId, course.Id,
+                        now, now.AddMonths(course.ValidityMonths), CertificateStatus.Active));
+            }
+            return Result<EnrollmentCompletionResponse>.Success(new(enrollment, _certificates.SingleOrDefault(c => c.Id == enrollmentId)));
         }
     }
 
@@ -321,6 +353,8 @@ public sealed class InMemoryTrainingRepository : ITrainingRepository
             var course = _courses.Single(existingCourse => existingCourse.Id == enrollment.CourseId);
             if (!UnityCourses.IsReleased(course.Code))
                 return Result<EnrollmentCompletionResponse>.Failure(UnityCourses.ComingSoon);
+            if (course.Code == UnityCourses.Heights)
+                return Result<EnrollmentCompletionResponse>.Failure(UnityCourses.HeightsTestRequired);
             var completedEnrollment = enrollment with
             {
                 Status = passed ? EnrollmentStatus.Passed : EnrollmentStatus.Failed,

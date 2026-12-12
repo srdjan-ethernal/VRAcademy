@@ -8,7 +8,7 @@ async function run() {
   const browser = await chromium.launch({ executablePath: process.env.BROWSER_PATH || undefined });
   try {
     const page = await browser.newPage({ locale: "en" });
-    const codes = ["chemical-waste", "first-aid", "fire-protection", "radioactive-materials", "personal-protective-equipment"];
+    const codes = ["chemical-waste", "first-aid", "fire-protection", "radioactive-materials", "personal-protective-equipment", "working-at-heights"];
     const courses = codes.map(code => ({ id: code, code, nameEn: code }));
     const worker = { id: "w", firstName: "Test", lastName: "Worker" };
     const enrollments = codes.map(courseId => ({ id: "e-" + courseId, workerId: "w", courseId, status: "InProgress" }));
@@ -36,20 +36,20 @@ async function run() {
     for (const lang of await select.locator("option").evaluateAll(options => options.map(o => o.value))) {
       await select.selectOption(lang);
       const badges = page.locator(".scenario-card .course-coming-soon");
-      assert.equal(await badges.count(), 20);
+      assert.equal(await badges.count(), 19);
       assert.ok((await badges.first().textContent()).trim());
-      assert.equal(await page.locator("[data-scenario-count]").textContent(), "4");
+      assert.equal(await page.locator("[data-scenario-count]").textContent(), "5");
     }
     await select.selectOption("en");
     assert.deepEqual(await page.locator(".scenario-card:not(:has(.course-coming-soon)) h3").allTextContents(),
-      ["Fire protection", "Radioactive material handling", "First Aid Training", "Personal Protective Equipment"]);
+      ["Fire protection", "Radioactive material handling", "First Aid Training", "Working at Heights", "Personal Protective Equipment"]);
     const signIn = () => page.evaluate(r => localStorage.setItem("safetySimAuth", JSON.stringify({
       accessToken:"fixture", user:{role:r}
     })), role);
     await signIn();
     await page.goto(origin + "/platform-training.html");
     await page.locator(".course-item .course-coming-soon").first().waitFor();
-    assert.equal(await page.locator(".course-item .status-pill").count(),4);
+    assert.equal(await page.locator(".course-item .status-pill").count(),5);
     await page.goto(origin + "/platform-assigned-training.html");
     const upcoming = page.locator("label").filter({hasText:"chemical-waste"});
     await upcoming.waitFor();
@@ -67,7 +67,7 @@ async function run() {
     const pending = page.locator("[data-worker-enrollments] .course-item").filter({hasText:"Coming soon"});
     await pending.waitFor();
     assert.equal(await pending.locator("button").count(),0);
-    assert.equal(await page.locator("[data-worker-start-enrollment]").count(),4);
+    assert.equal(await page.locator("[data-worker-start-enrollment]").count(),5);
     const query = "?courseId=chemical-waste&enrollmentId=e-chemical-waste";
     await page.goto(origin + "/training.html" + query);
     await page.locator("[data-training-message]").filter({hasText:"Coming soon"}).waitFor();
@@ -77,7 +77,8 @@ async function run() {
     assert.equal(writes,0);
     for (const [code, entry] of Object.entries({
       "first-aid":"unity/cpr/index.html", "fire-protection":"unity/index.html",
-      "radioactive-materials":"unity/radioactive-materials/index.html", "personal-protective-equipment":"unity/ppe/index.html"
+      "radioactive-materials":"unity/radioactive-materials/index.html", "personal-protective-equipment":"unity/ppe/index.html",
+      "working-at-heights":"unity/working-at-heights/index.html"
     })) {
       assert(fs.existsSync(path.join(root, entry)));
       await page.goto(origin + "/training.html?courseId=" + code);
@@ -85,7 +86,10 @@ async function run() {
       await frame.waitFor({state:"attached"});
       assert.equal((await frame.getAttribute("src")).split("?")[0],entry);
     }
-    console.log("Passed: all catalog languages, assignments, billing, worker portal, direct links and four Unity targets.");
+    await page.goto(origin + "/check.html?courseId=working-at-heights&enrollmentId=e-working-at-heights");
+    await page.locator("[data-check-result].is-pending").waitFor();
+    assert.equal(writes,0,"Opening the Heights result must not submit a grade");
+    console.log("Passed: all catalog languages, assignments, billing, worker portal, check page and five Unity targets.");
   } finally { await browser.close(); }
 }
 run().catch(err => { console.error(err); process.exitCode = 1; });

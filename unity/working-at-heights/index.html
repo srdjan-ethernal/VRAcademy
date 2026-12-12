@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8f9f6"><title>Working at Heights | VR Academy</title>
+<link rel="icon" href="academy.svg"><link rel="stylesheet" href="course.css">
+</head><body>
+<header><div class="brand"><img src="academy.svg" alt="" width="36" height="36">VR Academy</div><div class="head-detail">NORTH WORKS <span>/</span> M-01</div><div class="language"><label for="lang" id="lang-label">Language</label><select id="lang"><option value="en">English</option><option value="sr">Srpski</option></select></div></header>
+<main>
+  <section class="viewport" aria-labelledby="scene-title">
+    <canvas id="scene" width="1000" height="720" tabindex="-1" aria-label="North Works 3D mezzanine"></canvas>
+    <div class="scene-tag"><i></i><span id="scene-title">North Works</span></div>
+    <div class="loading" id="loading"><div class="load-box"><b>VR Academy</b><p id="load-text">Loading North Works…</p><progress id="progress" max="1" value="0"></progress><button id="reload" hidden>Reload</button></div></div>
+    <button id="pin" hidden><span id="pin-num"></span><b id="pin-text"></b></button>
+    <output id="tag-label" hidden></output>
+    <div class="camera-tools"><button data-command="left" id="left" aria-label="Rotate left">&#8630;</button><button data-command="right" id="right" aria-label="Rotate right">&#8631;</button><button data-command="zoom" id="zoom" aria-label="Zoom">±</button></div>
+  </section>
+  <aside><div class="rail-top"><span class="code">WAH / 01</span><span id="phase"></span></div>
+    <div id="panel" aria-live="polite" aria-atomic="true"></div>
+    <div id="trail"></div>
+  </aside>
+</main>
+<footer><span>VR ACADEMY &nbsp; / &nbsp; NORTH WORKS</span><span id="foot"></span></footer>
+<script src="content.js"></script><script src="course.js"></script>
+<script>
+const config={dataUrl:"Build/57e813ca0e9d67d0f31036bb1f67e053.data",frameworkUrl:"Build/1c986183f576e116e387c8b4c849d049.framework.js",codeUrl:"Build/e09e384ee923f2f51c7d7d0c9cb6478b.wasm",streamingAssetsUrl:"StreamingAssets",companyName:"VR Academy",productName:"Working at Heights",productVersion:"1.0",devicePixelRatio:Math.min(window.devicePixelRatio||1,1.5),showBanner:(msg,kind)=>{ if(kind==="error") heightsError(msg); }};
+const loader=document.createElement("script");loader.src="Build/0a59c8ed88bdf8a2bdd9020754e1b0c7.loader.js";
+loader.onload=()=>createUnityInstance(document.querySelector("#scene"),config,v=>document.querySelector("#progress").value=v).then(player=>{ window.heightsPlayer=player; player.SendMessage("HeightsTraining","Command","sync"); }).catch(heightsError);
+loader.onerror=()=>heightsError("Unity loader");document.body.append(loader);
+</script></body></html>

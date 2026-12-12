@@ -3793,6 +3793,8 @@ function getUnityBuildPath(course) {
       return "unity/ppe/index.html";
     case "first-aid":
       return "unity/cpr/index.html";
+    case "working-at-heights":
+      return "unity/working-at-heights/index.html";
     default:
       return null;
   }
@@ -3853,7 +3855,7 @@ function renderWorkerPortal(language, apiData = null, message = "") {
           const normalizedStatus = String(getField(enrollment, "status") || "").toLowerCase();
           const canStart =
             normalizedStatus === "enrolled" || normalizedStatus === "inprogress" || normalizedStatus === "failed";
-          const canCheck = normalizedStatus === "inprogress";
+          const canCheck = normalizedStatus === "inprogress" || (getCourseCode(course) === "working-at-heights" && ["passed", "failed"].includes(normalizedStatus));
           const actionMarkup = !getUnityBuildPath(course) ? availabilityBadge(course, language) : canStart || canCheck
             ? `
               <div class="worker-course-actions">
@@ -3978,6 +3980,13 @@ async function loadTrainingPage(language) {
   const title = getCourseTitle(course, language) || dictionary.title;
   const examId = getExamId(enrollment);
   const isPpe = getCourseCode(course) === "personal-protective-equipment";
+  const isHeights = getCourseCode(course) === "working-at-heights";
+  const assignment = String(getField(enrollment, "id"));
+  const status = String(getField(enrollment, "status")).toLowerCase();
+  if (isHeights && status !== "inprogress") {
+    window.location.replace(["passed", "failed"].includes(status) ? getCheckPageUrl(courseId, assignment) : "worker.html");
+    return;
+  }
 
   trainingPageTitle.textContent = title;
   trainingPageCopy.textContent = getCourseDescription(course, language) || dictionary.copy;
@@ -3987,7 +3996,7 @@ async function loadTrainingPage(language) {
     trainingMessage.textContent = comingSoonLabels[language];
     return;
   }
-  trainingContent.classList.toggle("is-ppe-training", isPpe);
+  trainingContent.classList.toggle("is-ppe-training", isPpe || isHeights);
   if (trainingUnityFrame) {
     const unityParams = new URLSearchParams({
       ExamId: examId,
@@ -3996,6 +4005,23 @@ async function loadTrainingPage(language) {
       Language: language,
     });
     const unityUrl = `${buildPath}?${unityParams.toString()}`;
+    if (isHeights) {
+      const launch = new URL(unityUrl, location.href).href;
+      window.submitHeightsAssessment = async (source, answers, durationMinutes) => {
+        if (source !== trainingUnityFrame.contentWindow || source.location.href !== launch)
+          throw new Error("Invalid training session.");
+        const reply = await apiRequest(`/api/worker-portal/enrollments/${encodeURIComponent(assignment)}/heights-test`, {
+          method: "POST", auth: true, body: { examId, answers, durationMinutes },
+        });
+        if (!reply.ok || !reply.data?.enrollment) throw new Error(reply.error || "Result not saved.");
+        const { enrollment: completed, certificate } = reply.data;
+        return {
+          score: completed.score, passed: String(completed.status).toLowerCase() === "passed",
+          checkUrl: new URL(getCheckPageUrl(courseId, assignment, completed.durationMinutes), location.href).href,
+          certificateUrl: certificate ? new URL(getCertificateDisplayUrl(certificate, getWorkerName(getField(result.data, "worker")), title), location.href).href : null,
+        };
+      };
+    }
     if (trainingUnityFrame.getAttribute("src") !== unityUrl) {
       trainingUnityFrame.src = unityUrl;
     }
@@ -4021,9 +4047,10 @@ function renderCheckPage(language) {
   const title = getCourseTitle(course, language) || dictionary.title;
   const normalizedStatus = String(getField(enrollment, "status") || "").toLowerCase();
   const passed = normalizedStatus === "passed";
-  const ppePending = getCourseCode(course) === "personal-protective-equipment"
+  const isHeights = getCourseCode(course) === "working-at-heights";
+  const pending = (isHeights || getCourseCode(course) === "personal-protective-equipment")
     && !passed && normalizedStatus !== "failed";
-  const canShowCertificate = Boolean(certificate) && !ppePending;
+  const canShowCertificate = Boolean(certificate) && passed;
   const score = getField(enrollment, "score");
 
   checkPageTitle.textContent = title;
@@ -4036,11 +4063,11 @@ function renderCheckPage(language) {
   checkExamId.textContent = getExamId(enrollment);
   checkStatus.textContent = getEnrollmentStatusLabel(getField(enrollment, "status"), language);
   checkScore.textContent = score == null ? "-" : `${score}%`;
-  checkResult.classList.toggle("is-failed", !passed && !ppePending);
-  checkResult.classList.toggle("is-pending", ppePending);
-  checkResult.querySelector("[data-check-result-mark]").textContent = ppePending ? "..." : passed ? "OK" : "!";
-  checkResultTitle.textContent = ppePending ? dictionary.pendingTitle : passed ? dictionary.passedTitle : dictionary.failedTitle;
-  checkResultCopy.textContent = ppePending ? dictionary.pendingCopy : passed ? dictionary.passedCopy : dictionary.failedCopy;
+  checkResult.classList.toggle("is-failed", !passed && !pending);
+  checkResult.classList.toggle("is-pending", pending);
+  checkResult.querySelector("[data-check-result-mark]").textContent = pending ? "..." : passed ? "OK" : "!";
+  checkResultTitle.textContent = pending ? dictionary.pendingTitle : passed ? dictionary.passedTitle : dictionary.failedTitle;
+  checkResultCopy.textContent = pending ? (isHeights ? "" : dictionary.pendingCopy) : passed ? dictionary.passedCopy : dictionary.failedCopy;
   checkCertificateLink.hidden = !canShowCertificate;
 
   if (canShowCertificate) {
@@ -4114,11 +4141,11 @@ async function loadCheckPage(language) {
       return;
     }
 
-    let certificate = certificates.find(
-      (item) => String(getField(item, "courseId")) === String(courseId),
-    );
+    const isHeights = getCourseCode(course) === "working-at-heights";
+    let certificate = certificates.find(item => String(getField(item, "courseId")) === String(courseId)
+      && (!isHeights || String(getField(item, "id")) === enrollmentId));
 
-    if (getCourseCode(course) !== "personal-protective-equipment" &&
+    if (!isHeights && getCourseCode(course) !== "personal-protective-equipment" &&
         String(getField(enrollment, "status") || "").toLowerCase() === "inprogress") {
       const completionResult = await apiRequest(
         `/api/worker-portal/enrollments/${encodeURIComponent(enrollmentId)}/complete`,

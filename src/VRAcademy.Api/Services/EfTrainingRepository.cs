@@ -179,6 +179,20 @@ public sealed class EfTrainingRepository : ITrainingRepository
         if (!UnityCourses.IsReleased(enrollment.Course?.Code))
             return Result<Enrollment>.Failure(UnityCourses.ComingSoon);
 
+        if (enrollment.Course?.Code == UnityCourses.Heights)
+        {
+            var attempt = _dbContext.Enrollments.Where(e => e.Id == enrollmentId && e.WorkerId == workerId && e.Worker!.CompanyId == companyId);
+            var nextExamId = CreateExamId();
+            attempt.Where(e => e.Status == EnrollmentStatus.Enrolled || e.Status == EnrollmentStatus.Failed)
+                .ExecuteUpdate(s => s.SetProperty(e => e.Status, EnrollmentStatus.InProgress)
+                    .SetProperty(e => e.ExamId, nextExamId).SetProperty(e => e.Score, (int?)null)
+                    .SetProperty(e => e.DurationMinutes, (int?)null).SetProperty(e => e.CompletedAt, (DateTimeOffset?)null));
+            var current = attempt.AsNoTracking().Single();
+            return current.Status == EnrollmentStatus.InProgress
+                ? Result<Enrollment>.Success(ToDomain(current))
+                : Result<Enrollment>.Failure("This assignment is already complete.");
+        }
+
         if (enrollment.Status == EnrollmentStatus.Passed)
         {
             return Result<Enrollment>.Failure("Polozena obuka ne moze ponovo da se pokrene.");
@@ -215,6 +229,8 @@ public sealed class EfTrainingRepository : ITrainingRepository
         var course = _dbContext.Courses.Single(course => course.Id == enrollment.CourseId);
         if (!UnityCourses.IsReleased(course.Code))
             return Result<EnrollmentCompletionResponse>.Failure(UnityCourses.ComingSoon);
+        if (course.Code == UnityCourses.Heights)
+            return Result<EnrollmentCompletionResponse>.Failure(UnityCourses.HeightsTestRequired);
         var passed = request.Score >= course.PassScore;
 
         enrollment.Status = passed ? EnrollmentStatus.Passed : EnrollmentStatus.Failed;
@@ -244,6 +260,46 @@ public sealed class EfTrainingRepository : ITrainingRepository
         return Result<EnrollmentCompletionResponse>.Success(new EnrollmentCompletionResponse(
             ToDomain(enrollment),
             certificate is null ? null : ToDomain(certificate)));
+    }
+
+    public Result<EnrollmentCompletionResponse> SubmitHeightsTest(Guid companyId, Guid workerId, Guid enrollmentId, HeightsTestSubmission submission)
+    {
+        if (submission.Grade() is not int score)
+            return Result<EnrollmentCompletionResponse>.Failure("Invalid Working at Heights assessment.");
+
+        return _dbContext.Database.CreateExecutionStrategy().Execute(() =>
+        {
+            using var tx = _dbContext.Database.BeginTransaction();
+            var attempt = _dbContext.Enrollments.AsNoTracking().Where(e =>
+                e.Id == enrollmentId && e.WorkerId == workerId && e.Worker!.CompanyId == companyId &&
+                e.ExamId == submission.ExamId && e.Course!.Code == UnityCourses.Heights);
+            var course = attempt.Select(e => new { e.CourseId, e.Course!.PassScore, e.Course.ValidityMonths }).SingleOrDefault();
+            if (course is null) return Result<EnrollmentCompletionResponse>.Failure("Training attempt not found.");
+
+            var passed = score >= course.PassScore;
+            var now = DateTimeOffset.UtcNow;
+            var changed = _dbContext.Enrollments.Where(e => e.Id == enrollmentId && e.WorkerId == workerId &&
+                    e.CourseId == course.CourseId && e.ExamId == submission.ExamId && e.Status == EnrollmentStatus.InProgress)
+                .ExecuteUpdate(s => s.SetProperty(e => e.Status, passed ? EnrollmentStatus.Passed : EnrollmentStatus.Failed)
+                    .SetProperty(e => e.Score, score).SetProperty(e => e.DurationMinutes, submission.DurationMinutes)
+                    .SetProperty(e => e.CompletedAt, now));
+            // One certificate per assignment, in the same transaction as the grade.
+            if (changed == 1 && passed)
+            {
+                _dbContext.Certificates.Add(new CertificateEntity { Id = enrollmentId,
+                    CertificateNumber = $"SS-WAH-{Guid.NewGuid():N}",
+                    WorkerId = workerId, CourseId = course.CourseId, IssuedAt = now,
+                    ValidUntil = now.AddMonths(course.ValidityMonths), Status = CertificateStatus.Active });
+                _dbContext.SaveChanges();
+            }
+            var completed = attempt.SingleOrDefault();
+            if (completed is null || completed.Status is not (EnrollmentStatus.Passed or EnrollmentStatus.Failed))
+                return Result<EnrollmentCompletionResponse>.Failure("Start this assignment in My Portal first.");
+            var certificate = completed.Status == EnrollmentStatus.Passed
+                ? _dbContext.Certificates.AsNoTracking().SingleOrDefault(c => c.Id == enrollmentId) : null;
+            tx.Commit();
+            return Result<EnrollmentCompletionResponse>.Success(new(ToDomain(completed), certificate is null ? null : ToDomain(certificate)));
+        });
     }
 
     public Result<EnrollmentCompletionResponse> CompleteExternalExam(string examId, ExternalExamResultRequest request)
@@ -286,6 +342,8 @@ public sealed class EfTrainingRepository : ITrainingRepository
         var course = _dbContext.Courses.Single(course => course.Id == enrollment.CourseId);
         if (!UnityCourses.IsReleased(course.Code))
             return Result<EnrollmentCompletionResponse>.Failure(UnityCourses.ComingSoon);
+        if (course.Code == UnityCourses.Heights)
+            return Result<EnrollmentCompletionResponse>.Failure(UnityCourses.HeightsTestRequired);
         enrollment.Status = passed ? EnrollmentStatus.Passed : EnrollmentStatus.Failed;
         enrollment.CompletedAt = DateTimeOffset.UtcNow;
         enrollment.Score = request.Score;

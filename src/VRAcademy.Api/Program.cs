@@ -189,6 +189,7 @@ app.UseRateLimiter();
 app.UseDefaultFiles();
 var staticFileContentTypeProvider = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
 staticFileContentTypeProvider.Mappings[".br"] = "application/octet-stream";
+staticFileContentTypeProvider.Mappings[".data"] = "application/octet-stream";
 app.UseStaticFiles(new StaticFileOptions
 {
     ContentTypeProvider = staticFileContentTypeProvider,
@@ -1186,6 +1187,21 @@ app.MapPost("/api/worker-portal/enrollments/{enrollmentId:guid}/start", (
         },
         _ => Results.Unauthorized());
 });
+
+app.MapPost("/api/worker-portal/enrollments/{enrollmentId:guid}/heights-test", (
+    Guid enrollmentId, HeightsTestSubmission submission, HttpRequest request,
+    IAuthService authService, ITrainingRepository repository) =>
+    ResolveCurrentUser(request, authService).Match(
+        user =>
+        {
+            if (!IsWorkerUser(user)) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            var worker = repository.GetWorkerByEmail(user.CompanyId, user.Email);
+            if (worker is null) return Results.NotFound();
+            return repository.SubmitHeightsTest(user.CompanyId, worker.Id, enrollmentId, submission).Match(
+                completion => Results.Ok(completion),
+                error => Results.BadRequest(new ProblemResponse(error)));
+        },
+        _ => Results.Unauthorized()));
 
 app.MapPost("/api/worker-portal/enrollments/{enrollmentId:guid}/complete", (
     Guid enrollmentId,
