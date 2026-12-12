@@ -38,6 +38,31 @@ A      www    SERVER_IP
 
 Remove the old GitHub Pages records only when the Hetzner application is ready for the final switch. DNS changes may take time to propagate.
 
+For the existing `vracademy.io` deployment, `www` is already a CNAME to the
+apex. Leave that CNAME, the nameservers and mail records in place. Back up the
+current DNS values and the database, set the final hostnames in the existing
+`.env` (do not replace it), then redeploy. Change only the apex A record to
+`2.31.31.39`. Do not leave old hosting IPs or a conflicting AAAA record.
+Keep the old host available during propagation. Once DNS resolves, verify
+`https://vracademy.io/api/health`, `https://vracademy.io/api/v1/health`, the
+www-to-apex redirect and a sign-in. Caddy obtains certificates automatically.
+
+### Marketing analytics
+
+The public Google Analytics web stream is `G-H0FD4MKEYC`. No server secret or
+Analytics environment variable is needed. Only the home, pricing and sample
+certificate pages on the final HTTPS domain load the tag, and only after
+opt-in by a signed-out visitor. The footer cookie control can change that
+choice. The temporary hostname, IP, login, verification and training portal
+do not load it.
+
+For a production smoke test, open `https://vracademy.io/?utm_source=linkedin&utm_medium=social&utm_campaign=launch`
+in a fresh browser session, allow analytics and check **Google Analytics >
+Reports > Realtime**. A demo link emits `demo_click`; clicking an email link
+emits `contact_click` (interest, not a confirmed lead). Do not put personal
+information in campaign tags. Disable automatic enhanced measurement in the
+stream if only the configured page views and clicks are desired.
+
 ## 3. Configure secrets
 
 ```bash

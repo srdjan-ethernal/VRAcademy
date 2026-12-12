@@ -5592,6 +5592,7 @@ updateNavigationVisibility();
 updatePromoVideoSources();
 if (enforcePageAccess()) {
   applyTranslations(getInitialLanguage());
+  if (!getAccessToken()) window.initMarketingAnalytics?.();
   loadPublicFeatures();
 }
 updateHeaderState();
