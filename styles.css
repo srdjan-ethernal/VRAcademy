@@ -2384,12 +2384,27 @@ h1 {
 
 @media (max-width: 1080px) {
   .site-header {
-    grid-template-columns: auto 1fr auto auto;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
   }
 
-  .main-nav,
-  .header-action {
+  .main-nav {
     display: none;
+  }
+
+  .header-action {
+    justify-self: end;
+    max-width: 100%;
+    text-align: center;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    border-color: var(--teal);
+    background: var(--teal);
+    color: white;
+  }
+
+  .header-action:hover,
+  .header-action:focus-visible {
+    background: var(--teal-dark);
   }
 
   .nav-toggle {
@@ -2400,7 +2415,9 @@ h1 {
 
   .site-header.is-open .main-nav {
     position: absolute;
-    inset: 72px 20px auto;
+    inset: 100% 16px auto;
+    max-height: calc(100dvh - 86px);
+    overflow-y: auto;
     display: grid;
     justify-self: stretch;
     gap: 4px;
@@ -2418,38 +2435,6 @@ h1 {
 }
 
 @media (max-width: 900px) {
-  .site-header {
-    grid-template-columns: auto 1fr auto auto;
-  }
-
-  .main-nav,
-  .header-action {
-    display: none;
-  }
-
-  .nav-toggle {
-    justify-self: end;
-    display: grid;
-    gap: 4px;
-  }
-
-  .site-header.is-open .main-nav {
-    position: absolute;
-    inset: 72px 20px auto;
-    display: grid;
-    justify-self: stretch;
-    gap: 4px;
-    padding: 10px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow);
-  }
-
-  .site-header.is-open .main-nav a {
-    padding: 14px;
-  }
-
   .hero {
     min-height: 82vh;
     padding-top: 112px;
@@ -2503,7 +2488,17 @@ h1 {
 
 @media (max-width: 560px) {
   .site-header {
-    padding-inline: 16px;
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .header-action {
+    padding: 4px 12px;
+  }
+
+  .site-header .language-select {
+    width: 96px;
+    padding-inline: 6px;
   }
 
   .brand-text {
