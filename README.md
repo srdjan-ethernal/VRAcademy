@@ -78,7 +78,7 @@ Pocetne rute:
 - `POST /api/billing/checkout`
 - `POST /api/billing/webhook`
 
-Korisnik se registruje uz kompaniju. Radnici, upisi i sertifikati se citaju i menjaju samo u okviru kompanije ulogovanog korisnika preko Bearer tokena. Backend podrazumevano koristi SQL Server kroz Entity Framework Core, a za demo hosting podrzan je Azure SQL preko konfiguracije. Sledeci korak je ASP.NET Core Identity ili Microsoft Entra ID prema tipu korisnika.
+Korisnik se registruje uz kompaniju. Radnici, upisi i sertifikati se citaju i menjaju samo u okviru kompanije ulogovanog korisnika preko Bearer tokena. Backend koristi Entity Framework Core i SQL Server na Hetzneru.
 
 Uloge su `SystemAdministrator`, `CompanyAdministrator` i `User`. Nova samostalna ili Google registracija dobija ulogu `User`. Neulogovani posetioci ne vide interne stranice `Admin`, `Platforma` i `Moj portal`; `SystemAdministrator` upravlja kompanijama i nivoima preplate, `CompanyAdministrator` upravlja zaposlenima i dodeljenim kursevima, a `User` vidi samo svoje zakazane i prethodne obuke kroz Moj portal. Kada administrator pozove zaposlenog, moze uneti privremenu lozinku i broj zaposlenog; sistem kreira korisnicki nalog i po potrebi worker zapis sa istom email adresom.
 
@@ -115,7 +115,7 @@ cp deploy/hetzner/.env.example deploy/hetzner/.env
 bash deploy/hetzner/deploy.sh
 ```
 
-The full server setup, DNS, backup, update, and Azure SQL data migration instructions are in `deploy/hetzner/README.md`.
+For server setup, DNS, backups and updates, see [the Hetzner deployment guide](deploy/hetzner/README.md).
 
 ### Stripe payments
 
@@ -159,52 +159,3 @@ Deployment tok:
 4. Napraviti Hugging Face Space sa SDK tipom `Docker`.
 5. Pushovati repo u Space.
 6. Otvoriti Space URL i testirati registraciju kompanije, dodavanje radnika, dodelu obuke i izdavanje sertifikata.
-
-## Azure VM deployment
-
-Za produkcioni demo na Microsoft stack-u koristi se Azure SQL Database Free tier i Azure VM sa Docker Compose deploymentom.
-
-Fajlovi su u `deploy/azure-vm`:
-
-- `docker-compose.yml` pokrece ASP.NET Core API i frontend zajedno
-- `Caddyfile` objavljuje aplikaciju na portovima `80` i `443`
-- `.env.example` pokazuje vrednosti koje treba popuniti na VM-u
-- `deploy.sh` radi build i restart containera
-
-Detaljni koraci su u `deploy/azure-vm/README.md`.
-
-## Azure App Service continuous deployment
-
-Repo sadrzi GitHub Actions workflow:
-
-```text
-.github/workflows/azure-app-service.yml
-```
-
-Workflow se pokrece automatski na svaki push u `main` i moze se pokrenuti rucno iz GitHub Actions taba. Build objavljuje ASP.NET Core backend i kopira staticki frontend u `wwwroot`, zatim deployuje paket na Azure App Service.
-
-Azure App Service treba podesiti na .NET 10 runtime stack. Lokalni build zahteva instaliran .NET 10 SDK.
-
-Potrebno u GitHub repository settings:
-
-```text
-Variable:
-AZURE_WEBAPP_NAME=<ime Azure App Service aplikacije>
-
-Secret:
-AZURE_WEBAPP_PUBLISH_PROFILE=<sadrzaj publish profile fajla iz Azure App Service-a>
-```
-
-Potrebno u Azure App Service Configuration / Application settings:
-
-```text
-ConnectionStrings__TrainingDatabase=Server=tcp:<server>.database.windows.net,1433;Initial Catalog=<database>;Persist Security Info=False;User ID=<user>;Password=<password>;MultipleActiveResultSets=False;Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;
-Database__Provider=SqlServer
-Database__EnsureCreated=true
-Database__FallbackToInMemory=false
-Cors__AllowAnyOrigin=true
-```
-
-Za Azure SQL free bazu koristi se ADO.NET connection string iz Azure SQL Database stranice. U connection string-u obavezno zameniti `<password>` stvarnom lozinkom baze. Ako App Service ne moze da pristupi bazi, u Azure SQL Server Networking ukljuciti pristup za Azure services ili dodati odgovarajuce firewall pravilo.
-
-Ako se koristi publish profile deployment, u Azure App Service mora biti omogucen basic authentication za publishing profile. Za Linux App Service, ako Azure ne dozvoli download publish profile-a, dodati app setting `WEBSITE_WEBDEPLOY_USE_SCM=true`, sacuvati i zatim ponovo preuzeti publish profile.

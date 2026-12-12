@@ -118,7 +118,7 @@ appears in SQL and that sign-in requires the entry step.
 At cutover use `APP_DOMAIN=vracademy.io` and `WWW_DOMAIN=www.vracademy.io`.
 Never commit the server's .env file.
 
-When importing the existing Azure database, leave `BOOTSTRAP_ADMIN_ENABLED=false` because the existing administrator will be imported with the data. For a completely fresh database, set the bootstrap values and enable them only for the first deployment:
+For an existing database, leave `BOOTSTRAP_ADMIN_ENABLED=false` to preserve the administrator account. For a completely fresh database, set the bootstrap values and enable them only for the first deployment:
 
 ```text
 BOOTSTRAP_ADMIN_ENABLED=true
@@ -234,22 +234,6 @@ Add:
 ```text
 30 2 * * * cd /opt/vracademy && bash deploy/hetzner/backup.sh >> /var/log/vracademy-backup.log 2>&1
 ```
-
-## Move existing Azure SQL data
-
-For a clean first test, let the application create an empty local database. Before the final DNS switch, export the existing Azure SQL database as a `.bacpac` from Azure Portal and import it into the local `VRAcademyTraining` database with Microsoft SqlPackage.
-
-Recommended cutover order:
-
-1. Deploy and test Hetzner with an empty database.
-2. Put the current application into a short maintenance window.
-3. Export the Azure SQL database to a `.bacpac`.
-4. Stop the Hetzner application container, import the `.bacpac`, and start the application again.
-5. Run `deploy.sh` so any newer EF migrations are applied.
-6. Verify login, companies, workers, enrollments, and certificates.
-7. Point `vracademy.io` to the Hetzner server.
-
-Do not delete the Azure resources until the imported data and Hetzner backups have been verified.
 
 ## Security notes
 

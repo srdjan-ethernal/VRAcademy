@@ -52,7 +52,7 @@
 {"kind":"textbox","id":"sh/gn29gr2p","slide":4,"text":"Companies, users, workers, enrollments, and certificates are separated by organization.","textPreview":"Companies, users, workers, enrollments, and certificates are separated by organization.","textChars":87,"textLines":1,"bbox":[104,398,500,42]}
 {"kind":"shape","id":"sh/58z25kb6","slide":4,"bbox":[72,465,14,14]}
 {"kind":"textbox","id":"sh/d8bat47y","slide":4,"text":"Deployment path","textPreview":"Deployment path","textChars":15,"textLines":1,"bbox":[104,456,500,30]}
-{"kind":"textbox","id":"sh/knih4byh","slide":4,"text":"Frontend and backend run on Hugging Face, with Azure SQL Free tier for the demo database.","textPreview":"Frontend and backend run on Hugging Face, with Azure SQL Free tier for the demo database.","textChars":89,"textLines":1,"bbox":[104,490,500,42]}
+{"kind":"textbox","id":"sh/knih4byh","slide":4,"text":"The portal and SQL Server run together on one Hetzner server.","textPreview":"The portal and SQL Server run together on one Hetzner server.","textChars":61,"textLines":1,"bbox":[104,490,500,42]}
 {"kind":"textbox","id":"sh/2lszqtcj","slide":4,"text":"Safety Sim","textPreview":"Safety Sim","textChars":10,"textLines":1,"bbox":[56,666,240,22]}
 {"kind":"textbox","id":"sh/d0z61032","slide":4,"text":"04","textPreview":"04","textChars":2,"textLines":1,"bbox":[1170,666,54,22]}
 {"kind":"image","id":"im/8bat47y1","slide":4,"name":"","geometry":"roundRect","alt":"The product is already shaped as a SaaS platform, not a one-off demo","bbox":[730,84,470,500]}
@@ -135,7 +135,7 @@
 {"kind":"textbox","id":"sh/e1w7mp0b","slide":8,"text":"The most important next steps are validation with first customers and stronger product depth around analytics and content.","textPreview":"The most important next steps are validation with first customers and stronger product depth around analytics and content.","textChars":122,"textLines":1,"bbox":[68,160,574,70]}
 {"kind":"shape","id":"sh/7mp0bi9s","slide":8,"bbox":[72,281,14,14]}
 {"kind":"textbox","id":"sh/wval87ed","slide":8,"text":"Short term","textPreview":"Short term","textChars":10,"textLines":1,"bbox":[104,272,500,30]}
-{"kind":"textbox","id":"sh/pg3ex0nu","slide":8,"text":"Stabilize the Azure SQL production database, onboarding, and basic reports.","textPreview":"Stabilize the Azure SQL production database, onboarding, and basic reports.","textChars":75,"textLines":1,"bbox":[104,306,500,42]}
+{"kind":"textbox","id":"sh/pg3ex0nu","slide":8,"text":"Test database recovery on Hetzner and improve onboarding and basic reports.","textPreview":"Test database recovery on Hetzner and improve onboarding and basic reports.","textChars":75,"textLines":1,"bbox":[104,306,500,42]}
 {"kind":"shape","id":"sh/epkzupwb","slide":8,"bbox":[72,373,14,14]}
 {"kind":"textbox","id":"sh/7adsji5s","slide":8,"text":"Mid term","textPreview":"Mid term","textChars":8,"textLines":1,"bbox":[104,364,500,30]}
 {"kind":"textbox","id":"sh/wra5gbq1","slide":8,"text":"Add mistake analytics, certificate templates, and new languages.","textPreview":"Add mistake analytics, certificate templates, and new languages.","textChars":64,"textLines":1,"bbox":[104,398,500,42]}

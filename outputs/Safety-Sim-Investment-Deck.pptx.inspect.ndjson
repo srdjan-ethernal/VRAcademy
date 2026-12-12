@@ -52,7 +52,7 @@
 {"kind":"textbox","id":"sh/gvy90je9","slide":4,"text":"Kompanije, korisnici, radnici, upisi i sertifikati su odvojeni po organizaciji.","textPreview":"Kompanije, korisnici, radnici, upisi i sertifikati su odvojeni po organizaciji.","textChars":79,"textLines":1,"bbox":[104,398,500,42]}
 {"kind":"shape","id":"sh/9gr2p8nq","slide":4,"bbox":[72,465,14,14]}
 {"kind":"textbox","id":"sh/dg7adsji","slide":4,"text":"Deployment put","textPreview":"Deployment put","textChars":14,"textLines":1,"bbox":[104,456,500,30]}
-{"kind":"textbox","id":"sh/ovahoza1","slide":4,"text":"Frontend i backend na Hugging Face-u, baza na Azure SQL Free tier za demo fazu.","textPreview":"Frontend i backend na Hugging Face-u, baza na Azure SQL Free tier za demo fazu.","textChars":79,"textLines":1,"bbox":[104,490,500,42]}
+{"kind":"textbox","id":"sh/ovahoza1","slide":4,"text":"Portal i SQL Server rade zajedno na jednom Hetzner serveru.","textPreview":"Portal i SQL Server rade zajedno na jednom Hetzner serveru.","textChars":59,"textLines":1,"bbox":[104,490,500,42]}
 {"kind":"textbox","id":"sh/6tovahoz","slide":4,"text":"Safety Sim","textPreview":"Safety Sim","textChars":10,"textLines":1,"bbox":[56,666,240,22]}
 {"kind":"textbox","id":"sh/d8v6psfi","slide":4,"text":"04","textPreview":"04","textChars":2,"textLines":1,"bbox":[1170,666,54,22]}
 {"kind":"image","id":"im/c3ylc7u5","slide":4,"name":"","geometry":"roundRect","alt":"Proizvod je već oblikovan kao SaaS platforma, ne samo pojedinačan demo","bbox":[730,84,470,500]}
@@ -135,7 +135,7 @@
 {"kind":"textbox","id":"sh/9knih4by","slide":8,"text":"Najvažniji sledeći koraci su validacija kod prvih kupaca i jačanje proizvoda oko analitike i sadržaja.","textPreview":"Najvažniji sledeći koraci su validacija kod prvih kupaca i jačanje proizvoda oko analitike i sadržaja.","textChars":102,"textLines":1,"bbox":[68,160,574,70]}
 {"kind":"shape","id":"sh/kzupwb2h","slide":8,"bbox":[72,281,14,14]}
 {"kind":"textbox","id":"sh/rqd4vmtw","slide":8,"text":"Kratkoročno","textPreview":"Kratkoročno","textChars":11,"textLines":1,"bbox":[104,272,500,30]}
-{"kind":"textbox","id":"sh/25kb6xkf","slide":8,"text":"Stabilizovati Azure SQL produkcionu bazu, onboarding i osnovne izveštaje.","textPreview":"Stabilizovati Azure SQL produkcionu bazu, onboarding i osnovne izveštaje.","textChars":73,"textLines":1,"bbox":[104,306,500,42]}
+{"kind":"textbox","id":"sh/25kb6xkf","slide":8,"text":"Proveriti oporavak baze na Hetzneru i unaprediti uvođenje korisnika i izveštaje.","textPreview":"Proveriti oporavak baze na Hetzneru i unaprediti uvođenje korisnika i izveštaje.","textChars":80,"textLines":1,"bbox":[104,306,500,42]}
 {"kind":"shape","id":"sh/9w3m94fu","slide":8,"bbox":[72,373,14,14]}
 {"kind":"textbox","id":"sh/kb6xkf6d","slide":8,"text":"Srednjoročno","textPreview":"Srednjoročno","textChars":12,"textLines":1,"bbox":[104,364,500,30]}
 {"kind":"textbox","id":"sh/r2p8nqxs","slide":8,"text":"Dodati analitiku grešaka, šablone sertifikata i nove jezike.","textPreview":"Dodati analitiku grešaka, šablone sertifikata i nove jezike.","textChars":60,"textLines":1,"bbox":[104,398,500,42]}

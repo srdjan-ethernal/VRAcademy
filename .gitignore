@@ -3,8 +3,8 @@ VRSimulator-site.zip
 bin/
 obj/
 *.log
-deploy/azure-vm/.env
-deploy/hetzner/.env
+deploy/**/.env
+deploy/**/.env.save
 deploy/hetzner/backups/
 .dotnet-home/
 .nuget/

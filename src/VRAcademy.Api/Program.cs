@@ -24,7 +24,6 @@ var connectionStringCandidates = new[]
 {
     new ConnectionStringCandidate("DATABASE_URL", builder.Configuration["DATABASE_URL"]),
     new ConnectionStringCandidate("NEON_DATABASE_URL", builder.Configuration["NEON_DATABASE_URL"]),
-    new ConnectionStringCandidate("AZURE_SQL_CONNECTION_STRING", builder.Configuration["AZURE_SQL_CONNECTION_STRING"]),
     new ConnectionStringCandidate("ConnectionStrings:TrainingDatabase", builder.Configuration.GetConnectionString("TrainingDatabase")),
     new ConnectionStringCandidate("ConnectionStrings__TrainingDatabase", builder.Configuration["ConnectionStrings__TrainingDatabase"])
 };
@@ -82,7 +81,7 @@ if (!useInMemoryServices)
             ?? "Server=(localdb)\\MSSQLLocalDB;Database=VRAcademyTraining;Trusted_Connection=True;MultipleActiveResultSets=true";
         if (!sqlServerConnectionString.Contains("Server=", StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException("SQL Server connection string must include a 'Server=' segment. Check the AZURE_SQL_CONNECTION_STRING or ConnectionStrings__TrainingDatabase secret value.");
+            throw new InvalidOperationException("SQL Server connection string must include a 'Server=' segment. Check ConnectionStrings__TrainingDatabase.");
         }
 
         options.UseSqlServer(sqlServerConnectionString, sqlOptions =>
