@@ -487,7 +487,7 @@ public sealed class EfTrainingRepository : ITrainingRepository
             course.CourseScenarios.Select(courseScenario => courseScenario.ScenarioId).ToList());
     }
 
-    private static Worker ToDomain(WorkerEntity worker)
+    internal static Worker ToDomain(WorkerEntity worker)
     {
         return new Worker(
             worker.Id,

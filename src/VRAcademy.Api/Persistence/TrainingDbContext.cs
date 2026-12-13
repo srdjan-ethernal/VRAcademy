@@ -15,6 +15,7 @@ public sealed class TrainingDbContext : DbContext
     public DbSet<AuthSessionEntity> AuthSessions => Set<AuthSessionEntity>();
     public DbSet<TrainingAttempt> TrainingAttempts => Set<TrainingAttempt>();
     public DbSet<AdminActivity> AdminActivities => Set<AdminActivity>();
+    public DbSet<ReminderDeliveryEntity> ReminderDeliveries => Set<ReminderDeliveryEntity>();
     public DbSet<DemoRequestEntity> DemoRequests => Set<DemoRequestEntity>();
 
     public DbSet<CertificateEntity> Certificates => Set<CertificateEntity>();
@@ -44,6 +45,13 @@ public sealed class TrainingDbContext : DbContext
         ConfigureWorkers(modelBuilder);
         ConfigureEnrollments(modelBuilder);
         ConfigureCertificates(modelBuilder);
+        modelBuilder.Entity<ReminderDeliveryEntity>(e =>
+        {
+            e.ToTable("ReminderDeliveries");
+            e.HasKey(r => new { r.SendDate, r.WorkerId });
+            e.Property(r => r.Status).HasMaxLength(16);
+            e.HasOne<WorkerEntity>().WithMany().HasForeignKey(r => r.WorkerId).OnDelete(DeleteBehavior.Cascade);
+        });
         modelBuilder.Entity<TrainingAttempt>(e =>
         {
             e.HasKey(a => new { a.EnrollmentId, a.ExamId });
@@ -68,6 +76,7 @@ public sealed class TrainingDbContext : DbContext
             entity.ToTable("Companies");
             entity.HasKey(company => company.Id);
             entity.Property(company => company.Name).HasMaxLength(200).IsRequired();
+            entity.Property(company => company.ReminderLanguage).HasMaxLength(2).HasDefaultValue("en");
             entity.Property(company => company.SubscriptionLevel).HasConversion<string>().HasMaxLength(40).IsRequired();
             entity.HasIndex(company => company.Name).IsUnique();
         });

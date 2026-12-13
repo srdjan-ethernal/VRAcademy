@@ -169,6 +169,7 @@ try
     Check((await reader.GetAsync(url + "?page=0")).StatusCode == HttpStatusCode.BadRequest, "invalid page");
     reader.DefaultRequestHeaders.Authorization = new("Bearer", roles[2].ToString());
     Check((await reader.GetAsync("/api/admin/activities")).StatusCode == HttpStatusCode.Forbidden, "no worker access to journal");
+    await AutomaticReminderChecks.Run(reader, restarted.Services, settings);
     Console.WriteLine("PASS: invitation activation, login across restart, tenant activity and demo access, persistence and paging.");
 }
 finally { File.Delete(dbPath); }
@@ -182,5 +183,8 @@ sealed class TestDates(ModelCustomizerDependencies dependencies) : ModelCustomiz
         model.Entity<DemoRequestEntity>().Property(r => r.CreatedAtUtc).HasConversion<long>();
         model.Entity<AuthSessionEntity>().Property(s => s.ExpiresAt).HasConversion<long>();
         model.Entity<AdminActivity>().Property(a => a.OccurredAt).HasConversion<long>();
+        model.Entity<EnrollmentEntity>().Property(e => e.EnrolledAt).HasConversion<long>();
+        model.Entity<EnrollmentEntity>().Property(e => e.DueAt).HasConversion<long>();
+        model.Entity<CertificateEntity>().Property(c => c.ValidUntil).HasConversion<long>();
     }
 }

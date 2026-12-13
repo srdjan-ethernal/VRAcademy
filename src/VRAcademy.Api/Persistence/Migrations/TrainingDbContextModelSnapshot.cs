@@ -153,6 +153,9 @@ namespace VRAcademy.Api.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("CertificateRemindersEnabled")
+                        .HasColumnType("bit");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 
@@ -161,10 +164,20 @@ namespace VRAcademy.Api.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("ReminderLanguage")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)")
+                        .HasDefaultValue("en");
+
                     b.Property<string>("SubscriptionLevel")
                         .IsRequired()
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
+
+                    b.Property<bool>("TrainingRemindersEnabled")
+                        .HasColumnType("bit");
 
                     b.HasKey("Id");
 
@@ -739,6 +752,29 @@ namespace VRAcademy.Api.Persistence.Migrations
                     b.ToTable("Enrollments", (string)null);
                 });
 
+            modelBuilder.Entity("VRAcademy.Api.Persistence.Entities.ReminderDeliveryEntity", b =>
+                {
+                    b.Property<DateOnly>("SendDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("WorkerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("SentAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.HasKey("SendDate", "WorkerId");
+
+                    b.HasIndex("WorkerId");
+
+                    b.ToTable("ReminderDeliveries", (string)null);
+                });
+
             modelBuilder.Entity("VRAcademy.Api.Persistence.Entities.TrainingScenarioEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1228,6 +1264,15 @@ namespace VRAcademy.Api.Persistence.Migrations
                     b.Navigation("Course");
 
                     b.Navigation("Worker");
+                });
+
+            modelBuilder.Entity("VRAcademy.Api.Persistence.Entities.ReminderDeliveryEntity", b =>
+                {
+                    b.HasOne("VRAcademy.Api.Persistence.Entities.WorkerEntity", null)
+                        .WithMany()
+                        .HasForeignKey("WorkerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("VRAcademy.Api.Persistence.Entities.UserEntity", b =>

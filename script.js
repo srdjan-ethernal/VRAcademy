@@ -1368,6 +1368,22 @@ for (const [lang, [title, received, refresh, loading, empty, error, page]] of Ob
   if (translations[lang]) translations[lang].demoInbox = {title, received, refresh, loading, empty, error, page};
 }
 
+const reminderCopy = {
+  sr: ["Automatski email podsetnici", "Svakog dana u 08:00 UTC", "Nezavršene obuke: 7 i 1 dan pre roka i na dan roka. Bez roka: 7 dana posle dodele.", "Sertifikati: 30, 7 i 1 dan pre isteka.", "Jezik mejla", "Sačuvaj", "Podešavanja su sačuvana.", "Slanje mejlova nije podešeno na serveru.", "Danas: poslato {sent}, na čekanju {pending}, neuspešno {failed}."],
+  en: ["Automatic email reminders", "Daily at 08:00 UTC", "Unfinished training: 7 and 1 day before the deadline and on the due date. No deadline: 7 days after assignment.", "Certificates: 30, 7 and 1 day before expiry.", "Email language", "Save", "Settings saved.", "Email delivery is not configured on the server.", "Today: {sent} sent, {pending} pending, {failed} failed."],
+  es: ["Recordatorios automáticos por correo", "Diariamente a las 08:00 UTC", "Formación pendiente: 7 y 1 día antes y el día del vencimiento. Sin plazo: 7 días después de la asignación.", "Certificados: 30, 7 y 1 día antes de vencer.", "Idioma del correo", "Guardar", "Ajustes guardados.", "El envío de correo no está configurado en el servidor.", "Hoy: {sent} enviados, {pending} pendientes, {failed} fallidos."],
+  fr: ["Rappels automatiques par e-mail", "Chaque jour à 08:00 UTC", "Formation en cours : 7 jours et 1 jour avant l’échéance, puis le jour même. Sans échéance : 7 jours après attribution.", "Certificats : 30, 7 et 1 jour avant expiration.", "Langue du message", "Enregistrer", "Paramètres enregistrés.", "L’envoi des e-mails n’est pas configuré sur le serveur.", "Aujourd’hui : {sent} envoyés, {pending} en attente, {failed} échecs."],
+  de: ["Automatische E-Mail-Erinnerungen", "Täglich um 08:00 UTC", "Offene Schulungen: 7 und 1 Tag vor Fristende sowie am Stichtag. Ohne Frist: 7 Tage nach Zuweisung.", "Zertifikate: 30, 7 und 1 Tag vor Ablauf.", "E-Mail-Sprache", "Speichern", "Einstellungen gespeichert.", "Der E-Mail-Versand ist auf dem Server nicht eingerichtet.", "Heute: {sent} gesendet, {pending} ausstehend, {failed} fehlgeschlagen."],
+  pt: ["Lembretes automáticos por e-mail", "Diariamente às 08:00 UTC", "Formação pendente: 7 e 1 dia antes e no dia do prazo. Sem prazo: 7 dias após a atribuição.", "Certificados: 30, 7 e 1 dia antes de expirar.", "Idioma do e-mail", "Guardar", "Definições guardadas.", "O envio de e-mail não está configurado no servidor.", "Hoje: {sent} enviados, {pending} pendentes, {failed} falhados."],
+  ar: ["تذكيرات البريد الإلكتروني التلقائية", "يوميًا الساعة 08:00 UTC", "التدريب غير المكتمل: قبل الموعد بأسبوع وبيوم وفي يوم الموعد. بدون موعد: بعد 7 أيام من الإسناد.", "الشهادات: قبل انتهاء الصلاحية بـ 30 و7 ويوم واحد.", "لغة الرسالة", "حفظ", "تم حفظ الإعدادات.", "لم يُضبط إرسال البريد على الخادم.", "اليوم: أُرسل {sent}، قيد الانتظار {pending}، فشل {failed}."],
+  zh: ["自动邮件提醒", "每天 08:00 UTC", "未完成的培训：截止前 7 天、1 天和截止当天。无截止日期：分配后 7 天。", "证书：到期前 30 天、7 天和 1 天。", "邮件语言", "保存", "设置已保存。", "服务器未配置邮件发送服务。", "今天：已发送 {sent}，待发送 {pending}，失败 {failed}。"],
+  ja: ["自動メール通知", "毎日 08:00 UTC", "未完了の研修：期限の7日前、前日、当日。期限なしの場合は割り当ての7日後。", "証明書：有効期限の30日前、7日前、前日。", "メールの言語", "保存", "設定を保存しました。", "メール送信がサーバーに設定されていません。", "本日：送信済み {sent} 件、保留中 {pending} 件、失敗 {failed} 件。"],
+  hi: ["स्वचालित ईमेल अनुस्मारक", "प्रतिदिन 08:00 UTC", "अधूरा प्रशिक्षण: अंतिम तिथि से 7 और 1 दिन पहले और अंतिम तिथि पर। तिथि न होने पर: आवंटन के 7 दिन बाद।", "प्रमाणपत्र: समाप्ति से 30, 7 और 1 दिन पहले।", "ईमेल की भाषा", "सहेजें", "सेटिंग सहेजी गई।", "सर्वर पर ईमेल सेवा सेट नहीं है।", "आज: {sent} भेजे गए, {pending} लंबित, {failed} विफल।"],
+};
+for (const [lang, [title, time, training, certificates, language, save, saved, unavailable, stats]] of Object.entries(reminderCopy)) {
+  if (translations[lang]) translations[lang].reminders = { title, time, training, certificates, language, save, saved, unavailable, stats };
+}
+
 const overviewCopy = {
   sr: ["Učitavanje pregleda...", "Sva odeljenja", "Bez odeljenja", "Obučenost zaposlenih", "Sve obuke položene", "Nisu sve obuke položene", "Bez dodeljene obuke", "Napredak po kursu", "Nema dodeljenih obuka.", "Sertifikati pred istekom", "Narednih {days} dana", "Nema sertifikata koji ističu u ovom periodu."],
   en: ["Loading overview...", "All departments", "No department", "Employee training coverage", "Passed all assigned courses", "Training incomplete", "No training assigned", "Progress by course", "No training assigned.", "Expiring certificates", "Next {days} days", "No certificates expire in this period."],
@@ -3252,7 +3268,7 @@ function activityLabel(action, copy) {
     userCreated: copy.auth.registerButton, roleChanged: p.roleChangeSuccess, passwordReset: p.resetTitle,
     invited: p.inviteTitle, workerCreated: p.addWorkerSuccess, assigned: p.assignTraining,
     assignmentsReset: p.resetTraining, manualResult: p.completeTraining, reminder: p.notificationAction,
-    checkout: p.financePayButton,
+    checkout: p.financePayButton, reminderSettings: copy.reminders.title,
   })[action] || action;
 }
 
@@ -4421,6 +4437,51 @@ function checkWorkerPortalEnrollment(enrollmentId, courseId, durationMinutes) {
   window.location.href = getCheckPageUrl(courseId, enrollmentId, durationMinutes);
 }
 
+const reminderSettings = document.querySelector("[data-reminder-settings]");
+async function loadReminderSettings(language) {
+  if (!reminderSettings || !getAccessToken() || !isCompanyPlatformRole(getStoredUserRole())) return;
+  const form = reminderSettings;
+  const group = form.querySelector("fieldset");
+  group.disabled = true;
+  const result = await apiRequest("/api/notifications/settings", {auth:true});
+  if (language !== currentLanguage) return;
+  const copy = translations[language].reminders;
+  const message = form.querySelector("[data-reminder-status]");
+  const stats = form.querySelector("[data-reminder-stats]");
+  stats.textContent = "";
+  if (!result.ok || !result.data) {
+    message.classList.add("is-error");
+    message.textContent = translations[language].platform.apiFallback;
+    return;
+  }
+  const state = result.data;
+  form.elements.training.checked = state.training;
+  form.elements.certificates.checked = state.certificates;
+  form.elements.language.replaceChildren(...supportedLanguages.map(code => new Option(globalLanguageSettings.names[code], code)));
+  form.elements.language.value = state.language;
+  message.classList.toggle("is-error", !state.configured);
+  message.textContent = state.configured ? "" : copy.unavailable;
+  group.disabled = !state.configured && !state.training && !state.certificates;
+  if (state.configured) stats.textContent = copy.stats.replace("{sent}", state.sent)
+    .replace("{pending}", state.pending).replace("{failed}", state.failed);
+}
+
+reminderSettings?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const group = reminderSettings.querySelector("fieldset");
+  if (group.disabled) return;
+  const fields = reminderSettings.elements;
+  const message = reminderSettings.querySelector("[data-reminder-status]");
+  const body = { training:fields.training.checked, certificates:fields.certificates.checked, language:fields.language.value };
+  group.disabled = true;
+  const result = await apiRequest("/api/notifications/settings", {method:"PUT", auth:true, body});
+  const copy = translations[currentLanguage];
+  group.disabled = false;
+  message.classList.toggle("is-error", !result.ok);
+  message.textContent = result.ok ? copy.reminders.saved :
+    result.status === 503 ? copy.reminders.unavailable : copy.platform.apiFallback;
+});
+
 async function loadPlatformData(language) {
   if (!isCompanyPlatformPage()) {
     return;
@@ -4924,6 +4985,7 @@ function applyTranslations(language) {
   updateNavigationVisibility();
   localStorage.setItem("siteLanguage", language);
   renderScenarios(language);
+  loadReminderSettings(language);
   loadPlatformData(language);
   loadBillingData(language);
   loadWorkerPortalData(language);

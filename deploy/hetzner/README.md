@@ -108,9 +108,8 @@ FROM dbo.DemoRequests ORDER BY CreatedAtUtc DESC;
 
 Only in demo mode, submitting `tester@test.com` on Request Demo opens the login/register panel for
 30 minutes without storing a demo request. This is a shared entry step, not
-employee verification: anyone who knows it can register. Existing accounts use
-their own credentials and keep their roles. There is no email allowlist or
-invitation code; former tester settings in the server's .env are unused.
+employee verification: activation still requires an invitation. Existing accounts
+use their own credentials and keep their roles.
 
 For testing before moving DNS, configure a temporary HTTPS hostname that
 resolves to `2.31.31.39` (for example `2-31-31-39.sslip.io`) as `APP_DOMAIN`,
@@ -215,6 +214,35 @@ bash deploy/hetzner/deploy.sh
 ```
 
 The database volume is preserved while the application container is rebuilt.
+
+## Automatic email reminders
+
+Back up SQL Server before deploying. The app applies the AutomaticReminders
+migration on startup. Both reminder categories default to off for every company.
+
+1. Configure the existing SMTP settings in the server's private `deploy/hetzner/.env`:
+   `EMAIL_ENABLED=true`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_ENABLE_SSL`,
+   `EMAIL_FROM_ADDRESS` and, for authenticated SMTP, `EMAIL_USERNAME` and
+   `EMAIL_PASSWORD`. Do not commit the file. `APP_DOMAIN` sets the HTTPS portal link.
+2. Redeploy using `bash deploy/hetzner/deploy.sh`. First verify the SMTP account
+   with a manual reminder to an authorized test mailbox. Enabling SMTP alone
+   does not opt any company into automated mail.
+3. In **Platform > Accounts**, select training and/or certificate reminders,
+   choose the company's email language and save. Today's counts use UTC.
+   Sent means the SMTP server accepted the message, not inbox delivery.
+
+The API runs the job at 08:00 UTC (a restart during that hour checks again).
+There is no separate cron job. Open assignments, including failed ones, trigger
+7 and 1 day before their due date and on that date. Assignments without a due
+date trigger once 7 days after assignment. Active certificates trigger 30, 7
+and 1 day before expiry. Dates are UTC; a newer assignment or renewal supersedes
+the old one. Only activated worker accounts with a unique matching company
+email are eligible.
+
+The job combines items into one email per worker per UTC day. It reserves the
+worker/day before SMTP and does not retry uncertain or failed deliveries on the
+same day. Check the counters and SMTP logs before sending a manual follow-up.
+Delivery records contain no message text and are removed after 90 days.
 
 ## Training results
 

@@ -1664,6 +1664,46 @@ h1 {
   margin-bottom: 22px;
 }
 
+.reminder-settings {
+  padding: 4px 0 20px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.reminder-settings .panel-heading { align-items: center; flex-wrap: wrap; gap: 8px; }
+.reminder-settings .panel-heading h2 { font-size: 22px; }
+.reminder-settings .panel-heading span, [data-reminder-stats] { color: var(--muted); }
+.reminder-settings fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  border: 0;
+}
+.reminder-options { display: grid; flex: 1 1 480px; gap: 12px; }
+.reminder-options label { display: flex; align-items: start; gap: 10px; cursor: pointer; }
+.reminder-options input { accent-color: var(--teal); margin: 1px 0; width: 18px; height: 18px; flex: none; }
+.reminder-language { display: grid; gap: 4px; font-weight: 600; max-width: 100%; }
+.reminder-language select {
+  min-height: 38px;
+  min-width: 145px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0 10px;
+  border: 1px solid #b6cdcd;
+  border-radius: 6px;
+  font: inherit;
+}
+.reminder-settings p { margin: 12px 0 0; }
+.reminder-settings p:empty { display: none; }
+[data-reminder-status] { color: var(--teal-dark); font-weight: 600; }
+[data-reminder-status].is-error { color: var(--red); }
+[data-page="platformAccount"] .platform-topbar h1 { font-size: 30px; }
+[data-page="platformAccount"] .platform-topbar [hidden] { display: none; }
+
 .company-overview.platform-shell {
   max-width: 1540px;
   min-height: 85vh;

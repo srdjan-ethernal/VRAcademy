@@ -29,6 +29,7 @@ async function run() {
     page.setDefaultTimeout(6000);
     const errors = [], sent = [];
     let empty = false, offline = false;
+    let reminders = { configured:true, training:false, certificates:false, language:"en", sent:3, pending:1, failed:2 };
     page.on("pageerror", e => errors.push(e.message));
     await page.addInitScript(profile => {
       localStorage.setItem("siteLanguage", "en");
@@ -38,6 +39,10 @@ async function run() {
       const req = route.request();
       const {origin:host,pathname} = new URL(req.url());
       if (host !== origin) return route.abort();
+      if (pathname === "/api/notifications/settings") {
+        if (req.method() === "PUT") reminders = {...reminders,...req.postDataJSON()};
+        return route.fulfill({json:reminders});
+      }
       if (pathname === "/api/notifications/reminders") {
         sent.push(req.postDataJSON());
         return route.fulfill({json:{}});
@@ -48,7 +53,7 @@ async function run() {
         const data = {"/api/courses":courses,"/api/workers":workers,"/api/enrollments":enrollments,"/api/certificates":certificates};
         return route.fulfill({json:empty ? [] : data[pathname] || {}});
       }
-      if (pathname.startsWith("/assets/") || ["/platform.html","/script.js","/styles.css","/global-languages.js"].includes(pathname))
+      if (pathname.startsWith("/assets/") || ["/platform.html","/platform-account.html","/script.js","/styles.css","/global-languages.js"].includes(pathname))
         return route.fulfill({path:path.join(root,pathname)});
       return route.abort();
     });
@@ -130,8 +135,40 @@ async function run() {
     await page.reload();
     await $("[data-platform-session]").filter({hasText:"unavailable"}).waitFor();
     assert(await $("[data-overview]").isHidden());
+    offline = false;
+    empty = false;
+    await page.goto(origin + "/platform-account.html");
+    const settings = $("[data-reminder-settings]");
+    await $("[data-reminder-stats]").filter({hasText:"3 sent"}).waitFor();
+    await settings.locator("[name=training]").check();
+    await settings.locator("[name=language]").selectOption("sr");
+    await settings.locator("button").click();
+    await $("[data-reminder-status]").filter({hasText:"Settings saved"}).waitFor();
+    assert(reminders.training && !reminders.certificates && reminders.language === "sr");
+    await page.reload();
+    await $("[data-reminder-stats]").filter({hasText:"3 sent"}).waitFor();
+    assert(await settings.locator("[name=training]").isChecked());
+    assert.equal(await settings.locator("[name=language]").inputValue(),"sr");
+    for (const code of languages) {
+      await lang.selectOption(code);
+      await page.waitForFunction(code => document.documentElement.lang === code &&
+        !document.querySelector("[data-reminder-settings] fieldset").disabled, code);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true,code);
+      assert.doesNotMatch(await text("[data-reminder-settings]"), /undefined|\{sent\}|\{failed\}/);
+      if (code === "sr") {
+        await page.evaluate(() => window.scrollTo({top:0,behavior:"instant"}));
+        await capture("reminder-mobile");
+        await page.setViewportSize({width:1440,height:960});
+        await capture("reminder-desktop");
+        await page.setViewportSize({width:390,height:844});
+      }
+    }
+    reminders = {...reminders, configured:false, training:false};
+    await page.reload();
+    await $("[data-reminder-status]").filter({hasText:"not configured"}).waitFor();
+    assert(await settings.locator("button").isDisabled());
     assert.deepEqual(errors,[]);
-    console.log("PASS: overview totals, renewals, departments, expiry windows, paging, reminders, empty and error states, 10 mobile locales.");
+    console.log("PASS: overview totals, renewals, departments, expiry windows, paging, reminders, SMTP settings, empty and error states, 10 mobile locales.");
   } finally {
     await browser.close();
   }

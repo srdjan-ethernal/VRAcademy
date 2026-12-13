@@ -124,6 +124,8 @@ else
     builder.Services.AddScoped<IAuthService, EfAuthService>();
     builder.Services.AddScoped<IBillingService, EfBillingService>();
     builder.Services.AddScoped<AdminJournal>();
+    builder.Services.AddScoped<AutomaticReminders>();
+    builder.Services.AddHostedService<ReminderScheduler>();
 }
 builder.Services.AddScoped<IEmailNotificationService, SmtpEmailNotificationService>();
 builder.Services.Configure<StripePaymentOptions>(builder.Configuration.GetSection(StripePaymentOptions.SectionName));
@@ -1141,6 +1143,52 @@ app.MapGet("/api/certificates/{certificateId:guid}", (Guid certificateId, HttpRe
             return certificate is null ? Results.NotFound() : Results.Ok(certificate);
         },
         _ => Results.Unauthorized());
+});
+
+app.MapGet("/api/notifications/settings", async (HttpContext http, IAuthService auth, IConfiguration config, CancellationToken token) =>
+{
+    var user = ResolveCurrentUser(http.Request, auth).Value;
+    if (user is null) return Results.Unauthorized();
+    if (!IsCompanyAdministrator(user)) return Results.StatusCode(403);
+    http.Response.Headers.CacheControl = "no-store";
+    var db = http.RequestServices.GetService<TrainingDbContext>();
+    if (db is null) return Results.Ok(new { configured = false, training = false, certificates = false, language = "en" });
+    var company = await db.Companies.AsNoTracking().SingleAsync(c => c.Id == user.CompanyId, token);
+    var today = DateOnly.FromDateTime(DateTime.UtcNow);
+    var deliveries = await (from d in db.ReminderDeliveries
+                            join w in db.Workers on d.WorkerId equals w.Id
+                            where w.CompanyId == user.CompanyId && d.SendDate == today
+                            group d by d.Status into statuses
+                            select new { Status = statuses.Key, Count = statuses.Count() })
+        .ToDictionaryAsync(row => row.Status, row => row.Count, token);
+    return Results.Ok(new
+    {
+        configured = SmtpEmailNotificationService.IsConfigured(config),
+        training = company.TrainingRemindersEnabled,
+        certificates = company.CertificateRemindersEnabled,
+        language = company.ReminderLanguage,
+        sent = deliveries.GetValueOrDefault("Sent"),
+        failed = deliveries.GetValueOrDefault("Failed"),
+        pending = deliveries.GetValueOrDefault("Sending")
+    });
+});
+
+AdminChanges("reminderSettings").MapPut("/api/notifications/settings", async (
+    ReminderSettingsRequest settings, HttpRequest request, IAuthService auth, IConfiguration config, CancellationToken token) =>
+{
+    var user = ResolveCurrentUser(request, auth).Value;
+    if (user is null || !IsCompanyAdministrator(user)) return Results.StatusCode(403);
+    if (settings.Language is null || !ReminderText.Languages.ContainsKey(settings.Language))
+        return Results.BadRequest();
+    var db = request.HttpContext.RequestServices.GetService<TrainingDbContext>();
+    if (db is null || ((settings.Training || settings.Certificates) && !SmtpEmailNotificationService.IsConfigured(config)))
+        return Results.StatusCode(503);
+    var company = await db.Companies.SingleAsync(c => c.Id == user.CompanyId, token);
+    company.TrainingRemindersEnabled = settings.Training;
+    company.CertificateRemindersEnabled = settings.Certificates;
+    company.ReminderLanguage = settings.Language;
+    await db.SaveChangesAsync(token);
+    return Results.Ok(settings);
 });
 
 AdminChanges("reminder").MapPost("/api/notifications/reminders", (

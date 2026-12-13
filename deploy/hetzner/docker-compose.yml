@@ -59,6 +59,7 @@ services:
       Stripe__SecretKey: ${STRIPE_SECRET_KEY:-}
       Stripe__WebhookSecret: ${STRIPE_WEBHOOK_SECRET:-}
       Email__Enabled: ${EMAIL_ENABLED:-false}
+      Reminders__PortalUrl: https://${APP_DOMAIN}/worker.html
       Email__Host: ${EMAIL_HOST:-smtp.office365.com}
       Email__Port: ${EMAIL_PORT:-587}
       Email__EnableSsl: ${EMAIL_ENABLE_SSL:-true}

@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="icon" href="assets/vr-academy-icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=training-history-1" />
+    <link rel="stylesheet" href="styles.css?v=auto-reminders-1" />
   </head>
   <body data-page="platformAccount">
     <header class="site-header" data-header>
@@ -68,6 +68,27 @@
           <a href="platform-account.html" aria-current="page" data-i18n="platform.navAccount">Nalozi</a>
         </nav>
 
+        <section class="reminder-settings" aria-labelledby="reminder-title">
+          <div class="panel-heading">
+            <h2 id="reminder-title" data-i18n="reminders.title">Automatski email podsetnici</h2>
+            <span data-i18n="reminders.time">Svakog dana u 08:00 UTC</span>
+          </div>
+          <form data-reminder-settings>
+            <fieldset disabled>
+              <div class="reminder-options">
+                <label><input type="checkbox" name="training" /><span data-i18n="reminders.training"></span></label>
+                <label><input type="checkbox" name="certificates" /><span data-i18n="reminders.certificates"></span></label>
+              </div>
+              <label class="reminder-language">
+                <span data-i18n="reminders.language">Jezik mejla</span>
+                <select name="language" required></select>
+              </label>
+              <button class="button primary compact" type="submit" data-i18n="reminders.save">Sačuvaj</button>
+            </fieldset>
+            <p data-reminder-stats></p>
+            <p data-reminder-status role="status"></p>
+          </form>
+        </section>
         <div class="dashboard-grid">
           <section class="dashboard-panel" aria-labelledby="reset-password-title">
             <div class="panel-heading">
@@ -120,6 +141,6 @@
     </footer>
 
     <script src="global-languages.js?v=20261007-new-pages-i18n"></script>
-    <script src="script.js?v=training-history-1"></script>
+    <script src="script.js?v=auto-reminders-1"></script>
   </body>
 </html>

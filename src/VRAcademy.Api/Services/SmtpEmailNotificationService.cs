@@ -14,24 +14,35 @@ public sealed class SmtpEmailNotificationService : IEmailNotificationService
         _configuration = configuration;
     }
 
+    internal static bool IsConfigured(IConfiguration configuration)
+    {
+        var email = configuration.GetSection("Email");
+        return email.GetValue<bool>("Enabled") && !string.IsNullOrWhiteSpace(email["Host"])
+            && email.GetValue("Port", 587) is >= 1 and <= 65535
+            && IsSingleAddress(email["FromAddress"]);
+    }
+
+    internal static bool IsSingleAddress(string? value) =>
+        !string.IsNullOrWhiteSpace(value) && MailAddress.TryCreate(value, out var address)
+        && string.Equals(address.Address, value.Trim(), StringComparison.OrdinalIgnoreCase);
+
     public Result<ReminderResponse> SendReminder(Worker worker, string subject, string message)
     {
-        if (string.IsNullOrWhiteSpace(worker.Email))
+        if (!IsSingleAddress(worker.Email))
         {
             return Result<ReminderResponse>.Failure("Radnik nema email adresu.");
         }
 
         var section = _configuration.GetSection("Email");
-        var enabled = section.GetValue<bool>("Enabled");
         var host = section["Host"];
         var fromAddress = section["FromAddress"];
 
-        if (!enabled || string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(fromAddress))
+        if (!IsConfigured(_configuration))
         {
             return Result<ReminderResponse>.Failure("Email servis nije konfigurisan.");
         }
 
-        using var messageToSend = new MailMessage(fromAddress, worker.Email)
+        using var messageToSend = new MailMessage(fromAddress!, worker.Email)
         {
             Subject = subject.Trim(),
             Body = message.Trim(),
@@ -40,7 +51,8 @@ public sealed class SmtpEmailNotificationService : IEmailNotificationService
 
         using var smtpClient = new SmtpClient(host, section.GetValue("Port", 587))
         {
-            EnableSsl = section.GetValue("EnableSsl", true)
+            EnableSsl = section.GetValue("EnableSsl", true),
+            Timeout = 30000
         };
 
         var userName = section["UserName"];
