@@ -17,7 +17,7 @@ public interface ITrainingRepository
 
     Result<Worker> CreateWorker(Guid companyId, CreateWorkerRequest request);
 
-    IReadOnlyCollection<Enrollment> GetEnrollments(Guid companyId);
+    IReadOnlyCollection<Enrollment> GetEnrollments(Guid companyId, Guid? workerId = null);
     IReadOnlyCollection<TrainingAttempt> GetAttempts(Guid companyId, Guid enrollmentId, Guid? workerId);
     IReadOnlyCollection<EnrollmentTopicResult> GetTopicResults(Guid companyId);
     IReadOnlyCollection<PracticePlan> GetPracticePlans(Guid companyId, Guid workerId);

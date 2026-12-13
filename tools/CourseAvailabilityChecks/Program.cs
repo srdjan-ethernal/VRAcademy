@@ -139,6 +139,7 @@ Check((sample with { AssessmentJson = (shuffled with { Answers = [new(9,0),new(1
     .MissedTopics is [], "Perfect results are distinct from missing data");
 Console.WriteLine("Passed: all 24 courses in both repositories, including topic history, retakes and privacy.");
 if (args.Contains("--browser")) await HeightsBrowserCheck.Run();
+if (args.Contains("--passport")) await HeightsBrowserCheck.Run(passport: true);
 
 static void Check(bool condition, string detail)
 {

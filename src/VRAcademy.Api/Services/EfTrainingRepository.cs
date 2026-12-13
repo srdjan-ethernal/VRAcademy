@@ -99,12 +99,13 @@ public sealed class EfTrainingRepository : ITrainingRepository
         return Result<Worker>.Success(ToDomain(worker));
     }
 
-    public IReadOnlyCollection<Enrollment> GetEnrollments(Guid companyId)
+    public IReadOnlyCollection<Enrollment> GetEnrollments(Guid companyId, Guid? workerId = null)
     {
         return _dbContext.Enrollments
             .AsNoTracking()
             .Include(enrollment => enrollment.Worker)
             .Where(enrollment => enrollment.Worker != null && enrollment.Worker.CompanyId == companyId)
+            .Where(enrollment => workerId == null || enrollment.WorkerId == workerId)
             .OrderByDescending(enrollment => enrollment.EnrolledAt)
             .Select(ToDomain)
             .ToList();

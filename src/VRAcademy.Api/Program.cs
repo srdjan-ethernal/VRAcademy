@@ -283,6 +283,7 @@ app.MapGet("/api", () => Results.Ok(new
         "GET /api/certificates/{certificateId}",
         "POST /api/notifications/reminders",
         "GET /api/worker-portal/me",
+        "GET /api/passports/{workerId}",
         "POST /api/worker-portal/enrollments/{enrollmentId}/practice",
         "POST /api/worker-portal/enrollments/{enrollmentId}/start",
         "GET /api/enrollments/{enrollmentId}/attempts",
@@ -1237,6 +1238,38 @@ AdminChanges("reminder").MapPost("/api/notifications/reminders", (
         _ => Results.Unauthorized());
 });
 
+app.MapGet("/api/passports/{workerId:guid}", (Guid workerId, HttpRequest request,
+    IAuthService authService, ITrainingRepository repository) =>
+{
+    request.HttpContext.Response.Headers.CacheControl = "private, no-store";
+    var actor = ResolveCurrentUser(request, authService).Value;
+    if (actor is null) return Results.Unauthorized();
+    var worker = IsCompanyAdministrator(actor)
+        ? repository.GetWorker(actor.CompanyId, workerId)
+        : IsWorkerUser(actor) ? repository.GetWorkerByEmail(actor.CompanyId, actor.Email) : null;
+    if (worker is null || worker.Id != workerId) return Results.NotFound();
+
+    // The QR is a locator only. Every scan must pass the same access checks.
+    var link = $"{GetApplicationBaseUrl(request)}/passport.html#{worker.Id:D}";
+    var qr = QRCoder.PngByteQRCodeHelper.GetQRCode(link, QRCoder.QRCodeGenerator.ECCLevel.M, 8);
+    var now = DateTimeOffset.UtcNow;
+    var assignments = repository.GetEnrollments(actor.CompanyId, workerId)
+        .GroupBy(e => e.CourseId).Select(group => group.MaxBy(e => e.EnrolledAt)!)
+        .OrderByDescending(e => e.EnrolledAt)
+        .Select(e => new { e.CourseId, e.Status, e.DueAt, e.CompletedAt });
+    var certificates = repository.GetCertificatesForWorker(actor.CompanyId, workerId)
+        .OrderByDescending(c => c.IssuedAt)
+        .Select(c => new {
+            c.CourseId, c.CertificateNumber, c.IssuedAt, c.ValidUntil,
+            Status = c.Status == CertificateStatus.Active && c.ValidUntil <= now
+                ? CertificateStatus.Expired : c.Status
+        });
+    return Results.Ok(new {
+        worker.FirstName, worker.LastName, worker.Department, actor.CompanyName,
+        CheckedAt = now, QrPng = qr, Assignments = assignments, Certificates = certificates
+    });
+});
+
 app.MapGet("/api/worker-portal/me", (HttpRequest request, IAuthService authService, ITrainingRepository repository) =>
 {
     var currentUser = ResolveCurrentUser(request, authService);
@@ -1255,9 +1288,7 @@ app.MapGet("/api/worker-portal/me", (HttpRequest request, IAuthService authServi
             }
 
             var courses = repository.GetCourses();
-            var enrollments = repository.GetEnrollments(user.CompanyId)
-                .Where(enrollment => enrollment.WorkerId == worker.Id)
-                .ToList();
+            var enrollments = repository.GetEnrollments(user.CompanyId, worker.Id);
             var certificates = repository.GetCertificatesForWorker(user.CompanyId, worker.Id);
 
             request.HttpContext.Response.Headers.CacheControl = "no-store";
@@ -1562,7 +1593,10 @@ static string BuildGoogleAuthSuccessHtml(AuthResponse auth)
   <body>
     <script>
       localStorage.setItem("safetySimAuth", JSON.stringify({{authJson}}));
-      window.location.replace("/{{redirectUrl}}");
+      const passport = sessionStorage.getItem("passportAfterGoogle");
+      sessionStorage.removeItem("passportAfterGoogle");
+      window.location.replace(/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(passport)
+        ? "/passport.html#" + passport : "/{{redirectUrl}}");
     </script>
   </body>
 </html>

@@ -9,13 +9,14 @@ using VRAcademy.Api.Services;
 
 internal static class HeightsBrowserCheck
 {
-    public static async Task Run()
+    public static async Task Run(bool passport = false)
     {
         Environment.SetEnvironmentVariable("Database__Provider", "InMemory");
         var web = Directory.CreateTempSubdirectory("vr-heights-");
         try
         {
             foreach (var file in new[] { "worker.html", "training.html", "check.html", "certificate-view.html",
+                "passport.html", "login.html", "platform-workers.html",
                 "script.js", "global-languages.js", "styles.css", "assets/vr-academy-icon.svg" }
                 .Concat(Directory.EnumerateFiles("unity/working-at-heights", "*", SearchOption.AllDirectories))
                 .Concat(Directory.EnumerateFiles("unity/field-training", "*", SearchOption.AllDirectories)))
@@ -41,11 +42,31 @@ internal static class HeightsBrowserCheck
             foreach(var course in courses)
                 if(!repo.CreateEnrollment(user.CompanyId, new(worker.Id, course.Id, null)).IsSuccess) throw new Exception(course.Code);
             var driver = new ProcessStartInfo("node") { UseShellExecute = false };
-            driver.ArgumentList.Add("tests/heights-portal.cjs");
+            if (passport)
+            {
+                var admin = auth.CreateCompanyUser(companyId, new("admin@example.invalid", password, "Test", "Admin", UserRole.User)).Value!;
+                auth.UpdateUserRole(companyId, admin.Id, new(UserRole.CompanyAdministrator));
+                auth.CreateCompanyUser(companyId, new("peer@example.invalid", password, "Test", "Peer", UserRole.User));
+                auth.CreateCompany(new("Second Company", SubscriptionLevel.SmallBusiness, "other@example.invalid", password, "Other", "Admin"));
+                var assignment = repo.GetEnrollments(companyId, worker.Id).First();
+                var attempt = repo.StartEnrollment(companyId, worker.Id, assignment.Id).Value!;
+                var code = courses.Single(c => c.Id == assignment.CourseId).Code;
+                if (!repo.SubmitFieldTest(companyId, worker.Id, assignment.Id, code,
+                    new(attempt.ExamId, [new(0,0), new(2,0), new(4,0), new(6,0), new(8,0)], 5)).IsSuccess)
+                    throw new Exception("Passport test setup failed.");
+                repo.CreateEnrollment(companyId, new(worker.Id, assignment.CourseId, DateTimeOffset.UtcNow.AddDays(7)));
+                driver.Environment["PASSPORT_WORKER"] = worker.Id.ToString();
+            }
+            driver.ArgumentList.Add(passport ? "tests/passport.cjs" : "tests/heights-portal.cjs");
             driver.ArgumentList.Add(http.BaseAddress!.GetLeftPart(UriPartial.Authority));
             driver.Environment["HEIGHTS_FIXTURE_PASSWORD"] = password;
             using var child = Process.Start(driver)!;
             await child.WaitForExitAsync();
+            if (passport)
+            {
+                if (child.ExitCode != 0) throw new Exception("Passport browser check failed.");
+                return;
+            }
             if (child.ExitCode != 0 || repo.GetEnrollments(user.CompanyId).Any(e => e.Score != 80) ||
                 repo.GetCertificatesForWorker(user.CompanyId, worker.Id).Count != courses.Length)
                 throw new Exception("Portal browser check failed.");

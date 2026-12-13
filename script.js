@@ -1384,6 +1384,22 @@ for (const [lang, [title, time, training, certificates, language, save, saved, u
   if (translations[lang]) translations[lang].reminders = { title, time, training, certificates, language, save, saved, unavailable, stats };
 }
 
+const passportCopy = {
+  sr: ["Digitalni pasoš bezbednosti", "Štampaj / PDF", "Pristup uz prijavu", "Poslednja dodela po kursu", "Važeći", "Ističe uskoro", "Istekao", "Povučen", "Provereno", "Kartica nije dostupna ovom nalogu.", "Evidencija digitalne obuke nije ovlašćenje za rad."],
+  en: ["Digital Safety Passport", "Print / PDF", "Sign-in required", "Latest assignment per course", "Valid", "Expiring soon", "Expired", "Revoked", "Checked", "This passport is unavailable to this account.", "Digital training records do not authorize work."],
+  de: ["Digitaler Sicherheitspass", "Drucken / PDF", "Anmeldung erforderlich", "Letzte Zuweisung je Kurs", "Gültig", "Läuft bald ab", "Abgelaufen", "Widerrufen", "Geprüft", "Dieser Pass ist für dieses Konto nicht verfügbar.", "Digitale Schulungsnachweise sind keine Arbeitsfreigabe."],
+  es: ["Pasaporte digital de seguridad", "Imprimir / PDF", "Inicio de sesión obligatorio", "Última asignación por curso", "Válido", "Vence pronto", "Caducado", "Revocado", "Verificado", "Pasaporte no disponible para esta cuenta.", "El registro digital de formación no autoriza el trabajo."],
+  fr: ["Passeport de sécurité numérique", "Imprimer / PDF", "Connexion requise", "Dernière attribution par cours", "Valide", "Expire bientôt", "Expiré", "Révoqué", "Vérifié", "Ce compte ne peut pas accéder à ce passeport.", "Les formations numériques ne constituent pas une autorisation de travail."],
+  pt: ["Passaporte digital de segurança", "Imprimir / PDF", "Login obrigatório", "Última atribuição por curso", "Válido", "Vence em breve", "Expirado", "Revogado", "Verificado", "Passaporte indisponível para esta conta.", "O registro digital de treinamento não autoriza o trabalho."],
+  ar: ["جواز السلامة الرقمي", "طباعة / PDF", "تسجيل الدخول مطلوب", "آخر تكليف لكل دورة", "سارية", "تنتهي قريبًا", "منتهية", "ملغاة", "تم التحقق", "هذه البطاقة غير متاحة لهذا الحساب.", "سجل التدريب الرقمي لا يمثل تصريحًا للعمل."],
+  zh: ["数字安全护照", "打印 / PDF", "需要登录", "每门课程最近的分配", "有效", "即将过期", "已过期", "已撤销", "已核查", "此账户无法查看该护照。", "数字培训记录不代表作业许可。"],
+  ja: ["デジタル安全パスポート", "印刷 / PDF", "ログイン必須", "コース別の最新割り当て", "有効", "まもなく期限切れ", "期限切れ", "取り消し", "確認日時", "このアカウントでは閲覧できません。", "デジタル研修の記録は作業許可ではありません。"],
+  hi: ["डिजिटल सुरक्षा पासपोर्ट", "प्रिंट / PDF", "साइन इन आवश्यक", "हर पाठ्यक्रम का नवीनतम आवंटन", "मान्य", "जल्द समाप्त", "समाप्त", "रद्द", "जाँच का समय", "इस खाते के लिए पासपोर्ट उपलब्ध नहीं है।", "डिजिटल प्रशिक्षण रिकॉर्ड काम करने की अनुमति नहीं है।"],
+};
+for (const [lang, [title, print, privateLabel, latest, valid, soon, expired, revoked, checked, denied, note]] of Object.entries(passportCopy)) {
+  if (translations[lang]) translations[lang].passport = { title, print, private:privateLabel, latest, valid, soon, expired, revoked, checked, denied, note };
+}
+
 const practiceCopy = {
   sr: ["Vežbaj", "Vežba završena", "Ponovi vežbu", "Bez dodatne naplate. Vežba ne menja rezultat testa ni sertifikat.", "Proveri odgovor", "Tačno", "Pokušaj ponovo", "Sledeće pitanje", "Završi vežbu", "Završetak nije sačuvan. Pokušaj ponovo ili osveži portal.", "Pitanja nisu dostupna."],
   en: ["Practice", "Practice completed", "Practice again", "Free practice. Your test result and certificate stay unchanged.", "Check answer", "Correct", "Try again", "Next question", "Finish practice", "Practice not saved. Retry or refresh the portal.", "Questions unavailable."],
@@ -3772,6 +3788,7 @@ function renderPlatform(language, apiData = null) {
             <strong>${assignedSummary}</strong>
           </div>
           ${courseStatusMarkup}
+          <a class="history-link" href="passport.html#${encodeURIComponent(workerId)}">${translations[language].passport.title}</a>
         </article>
       `;
     })
@@ -4399,6 +4416,85 @@ function openPractice(plan, code, language) {
   dialog.showModal();
 }
 
+const passportIdPattern = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i;
+const passportReturn = new URLSearchParams(location.hash.slice(1)).get("passport");
+let passportRequest = 0;
+
+async function loadPassport(language) {
+  if (pageName !== "passport") return;
+  const sequence = ++passportRequest;
+  const id = location.hash.slice(1);
+  const copy = translations[language].passport;
+  const p = translations[language].platform;
+  const status = document.querySelector("[data-passport-status]");
+  const body = document.querySelector("[data-passport-body]");
+  const print = document.querySelector("[data-passport-print]");
+  const back = document.querySelector("[data-passport-back]");
+  document.title = copy.title + " | VR Academy";
+  body.hidden = print.hidden = true;
+  const worker = isWorkerRole(getStoredUserRole());
+  back.href = worker ? "worker.html" : "platform-workers.html";
+  back.textContent = worker ? translations[language].nav.workerPortal : p.navWorkers;
+  if (!passportIdPattern.test(id)) {
+    status.textContent = copy.denied;
+    return;
+  }
+  const login = "login.html#passport=" + id;
+  if (!getAccessToken()) {
+    location.replace(login);
+    return;
+  }
+  status.textContent = translations[language].checkPage.loading;
+  const [response, catalog] = await Promise.all([
+    apiRequest("/api/passports/" + id, {auth:true}), apiRequest("/api/courses")
+  ]);
+  if (sequence !== passportRequest) return;
+  if (response.status === 401) {
+    clearAuth();
+    location.replace(login);
+    return;
+  }
+  if (!response.ok || !response.data || !catalog.ok || !Array.isArray(catalog.data)) {
+    status.textContent = [403,404].includes(response.status) ? copy.denied : p.apiFallback;
+    return;
+  }
+  const data = response.data;
+  const courses = new Map(catalog.data.map(c => [c.id, c]));
+  const title = item => escapeAttribute(overviewCourseTitle(courses.get(item.courseId), language));
+  const date = value => escapeAttribute(formatShortDate(value, language));
+  const checked = Date.parse(data.checkedAt);
+  status.textContent = copy.checked + ": " + new Intl.DateTimeFormat(language, {dateStyle:"medium",timeStyle:"short"}).format(checked);
+  document.getElementById("passport-worker").textContent = getWorkerName(data);
+  body.querySelector("[data-passport-company]").textContent = data.companyName;
+  body.querySelector("[data-passport-department]").textContent = departmentOf(data);
+  body.querySelector("[data-passport-qr]").src = "data:image/png;base64," + data.qrPng;
+  body.querySelector("[data-passport-certificates]").innerHTML = data.certificates.map(cert => {
+    const state = cert.status === "Revoked" ? "revoked" : cert.status === "Expired" ? "expired" :
+      Date.parse(cert.validUntil) <= checked + 30 * 86400000 ? "soon" : "valid";
+    return `<article>
+      <div><h3>${title(cert)}</h3><span>${p.recordValid}: ${date(cert.validUntil)}</span>
+      <a href="${getVerificationUrl(cert.certificateNumber)}"><bdi>${escapeAttribute(cert.certificateNumber)}</bdi></a></div>
+      <strong class="passport-state ${state}">${copy[state]}</strong>
+    </article>`;
+  }).join("") || `<p>${p.emptyCertificates}</p>`;
+  body.querySelector("[data-passport-training]").innerHTML = data.assignments.map(item => {
+    const when = item.completedAt ? p.recordDate + ": " + date(item.completedAt)
+      : item.dueAt ? p.enrollmentDueAt + ": " + date(item.dueAt) : "";
+    return `<article><div><h3>${title(item)}</h3><span>${when}</span></div>
+      <strong class="passport-state">${getEnrollmentStatusLabel(item.status,language)}</strong></article>`;
+  }).join("") || `<p>${p.workerNoAssignedTraining}</p>`;
+  print.onclick = () => window.print();
+  body.hidden = print.hidden = false;
+}
+
+if (pageName === "passport") {
+  window.addEventListener("hashchange", () => loadPassport(currentLanguage));
+  window.addEventListener("pageshow", event => { if (event.persisted) loadPassport(currentLanguage); });
+  window.addEventListener("storage", event => {
+    if (!event.key || event.key === authStorageKey) loadPassport(currentLanguage);
+  });
+}
+
 function renderWorkerPortal(language, apiData = null, message = "") {
   if (!workerPortalEnrollments || !workerPortalCertificates) {
     return;
@@ -4413,6 +4509,11 @@ function renderWorkerPortal(language, apiData = null, message = "") {
   };
   const isLive = Boolean(apiData);
   const worker = data.worker;
+  const passport = document.querySelector("[data-worker-passport]");
+  if (passport) {
+    passport.hidden = !worker?.id;
+    if (worker?.id) passport.href = "passport.html#" + encodeURIComponent(worker.id);
+  }
   const courses = data.courses || [];
   const enrollments = data.enrollments || [];
   const certificates = data.certificates || [];
@@ -5337,6 +5438,7 @@ function applyTranslations(language) {
   loadPlatformData(language);
   loadBillingData(language);
   loadWorkerPortalData(language);
+  loadPassport(language);
   loadTrainingPage(language);
   loadCheckPage(language);
   loadSystemAdminData(language);
@@ -5498,7 +5600,9 @@ authPanels.forEach((form) => {
 
     saveAuth(result.data);
     setAuthMessage(isRegisterForm ? dictionary.registerSuccess : dictionary.loginSuccess, "success");
-    window.location.href = getDefaultPageForRole(normalizeUserRole(getField(getField(result.data, "user"), "role")));
+    window.location.href = !isRegisterForm && passportIdPattern.test(passportReturn)
+      ? "passport.html#" + passportReturn
+      : getDefaultPageForRole(normalizeUserRole(getField(getField(result.data, "user"), "role")));
   });
 });
 
@@ -5516,6 +5620,11 @@ googleAuthButtons.forEach((button) => {
       params.set("companyName", company.value.trim());
     }
     setAuthMessage(translations[currentLanguage].auth.googleWorking);
+    if (mode === "login" && passportIdPattern.test(passportReturn)) {
+      sessionStorage.setItem("passportAfterGoogle", passportReturn);
+    } else {
+      sessionStorage.removeItem("passportAfterGoogle");
+    }
     window.location.href = `${apiBaseUrl}/api/auth/google/start?${params.toString()}`;
   });
 });

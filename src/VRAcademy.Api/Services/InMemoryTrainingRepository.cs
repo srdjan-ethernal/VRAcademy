@@ -135,11 +135,12 @@ public sealed class InMemoryTrainingRepository : ITrainingRepository
         return Result<Worker>.Success(worker);
     }
 
-    public IReadOnlyCollection<Enrollment> GetEnrollments(Guid companyId)
+    public IReadOnlyCollection<Enrollment> GetEnrollments(Guid companyId, Guid? workerId = null)
     {
         lock (_lock)
         {
             return _enrollments
+                .Where(enrollment => workerId == null || enrollment.WorkerId == workerId)
                 .Where(enrollment => WorkerBelongsToCompany(enrollment.WorkerId, companyId))
                 .ToList();
         }

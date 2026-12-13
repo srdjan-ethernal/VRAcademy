@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="sr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="description" content="VR Academy" />
+    <title>VR Academy | Digital Safety Passport</title>
+    <link rel="icon" href="assets/vr-academy-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css?v=passport-1" />
+  </head>
+  <body data-page="passport">
+    <header class="site-header" data-header>
+      <a class="brand" href="index.html#top" aria-label="Pocetak" data-i18n-aria-label="brand.home">
+        <img class="brand-icon" src="assets/vr-academy-icon.svg" alt="" />
+        <span class="brand-text">VR Academy</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Glavna navigacija" data-i18n-aria-label="nav.label">
+        <a href="index.html#scenariji" data-i18n="nav.scenarios">Scenariji</a>
+        <a href="system-admin.html" data-i18n="nav.systemAdmin">Admin</a>
+        <a href="platform.html" data-i18n="nav.platform">Platforma</a>
+        <a href="worker.html" data-i18n="nav.workerPortal">Moj portal</a>
+        <a href="pricing.html" data-i18n="nav.pricing">Cene</a>
+        <a href="certificates.html" data-i18n="nav.certificates">Sertifikati</a>
+        <a href="verify.html" data-i18n="nav.verify">Provera</a>
+        <a href="index.html#kontakt" data-i18n="nav.contact">Kontakt</a>
+      </nav>
+
+      <a class="header-action" href="login.html" data-i18n="nav.login">Prijava</a>
+
+      <div class="language-switch" aria-label="Izbor jezika" data-i18n-aria-label="language.label">
+        <button type="button" data-language-option="sr" aria-pressed="true">SR</button>
+        <button type="button" data-language-option="en" aria-pressed="false">EN</button>
+      </div>
+
+      <button class="nav-toggle" type="button" aria-label="Otvori navigaciju" data-i18n-aria-label="nav.open" data-nav-toggle>
+        <span></span>
+        <span></span>
+      </button>
+    </header>
+
+    <main class="passport-shell" id="top">
+      <div class="passport-top">
+        <a data-passport-back></a>
+        <button type="button" class="button secondary compact" data-passport-print hidden data-i18n="passport.print">Štampaj / PDF</button>
+      </div>
+      <h1 data-i18n="passport.title">Digitalni pasoš bezbednosti</h1>
+      <p data-passport-status role="status"></p>
+      <div data-passport-body hidden>
+        <div class="passport-layout">
+          <section class="passport-id" aria-labelledby="passport-worker">
+            <div class="brand"><img src="assets/vr-academy-icon.svg" width="38" height="38" alt="" />VR Academy</div>
+            <h2 id="passport-worker"></h2>
+            <p data-passport-company></p>
+            <p data-passport-department></p>
+            <img class="passport-qr" data-passport-qr width="192" height="192" alt="QR" />
+            <p data-i18n="passport.private">Pristup uz prijavu</p>
+          </section>
+          <div class="passport-records">
+            <section aria-labelledby="passport-certs">
+              <h2 id="passport-certs" data-i18n="nav.certificates">Sertifikati</h2>
+              <div data-passport-certificates></div>
+            </section>
+            <section aria-labelledby="passport-training">
+              <h2 id="passport-training" data-i18n="passport.latest">Poslednja dodela po kursu</h2>
+              <div data-passport-training></div>
+            </section>
+          </div>
+        </div>
+        <p class="passport-note" data-i18n="passport.note"></p>
+      </div>
+    </main>
+    <script src="global-languages.js?v=20261007-new-pages-i18n"></script>
+    <script src="script.js?v=passport-1"></script>
+  </body>
+</html>
