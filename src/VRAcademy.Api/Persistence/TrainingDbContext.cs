@@ -14,6 +14,7 @@ public sealed class TrainingDbContext : DbContext
 
     public DbSet<AuthSessionEntity> AuthSessions => Set<AuthSessionEntity>();
     public DbSet<TrainingAttempt> TrainingAttempts => Set<TrainingAttempt>();
+    public DbSet<PracticalAssessment> PracticalAssessments => Set<PracticalAssessment>();
     public DbSet<AdminActivity> AdminActivities => Set<AdminActivity>();
     public DbSet<ReminderDeliveryEntity> ReminderDeliveries => Set<ReminderDeliveryEntity>();
     public DbSet<DemoRequestEntity> DemoRequests => Set<DemoRequestEntity>();
@@ -52,6 +53,20 @@ public sealed class TrainingDbContext : DbContext
             e.Property(r => r.Status).HasMaxLength(16);
             e.HasOne<WorkerEntity>().WithMany().HasForeignKey(r => r.WorkerId).OnDelete(DeleteBehavior.Cascade);
         });
+        modelBuilder.Entity<PracticalAssessment>(e =>
+        {
+            e.HasKey(a => a.Id);
+            e.HasOne<EnrollmentEntity>().WithMany().HasForeignKey(a => a.EnrollmentId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(a => a.ExamId).HasMaxLength(80);
+            e.Property(a => a.Location).HasMaxLength(160);
+            e.Property(a => a.FormVersion).HasMaxLength(60);
+            e.Property(a => a.Notes).HasMaxLength(1500);
+            e.Property(a => a.ClosedAt).IsConcurrencyToken();
+            e.HasIndex(a => new { a.CompanyId, a.WorkerId });
+            e.HasIndex(a => new { a.CompanyId, a.AssessorId, a.ClosedAt });
+            e.HasIndex(a => new { a.EnrollmentId, a.ExamId, a.Sequence }).IsUnique();
+        });
+
         modelBuilder.Entity<TrainingAttempt>(e =>
         {
             e.HasKey(a => new { a.EnrollmentId, a.ExamId });

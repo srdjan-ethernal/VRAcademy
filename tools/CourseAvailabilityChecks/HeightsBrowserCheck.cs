@@ -55,6 +55,11 @@ internal static class HeightsBrowserCheck
                     new(attempt.ExamId, [new(0,0), new(2,0), new(4,0), new(6,0), new(8,0)], 5)).IsSuccess)
                     throw new Exception("Passport test setup failed.");
                 repo.CreateEnrollment(companyId, new(worker.Id, assignment.CourseId, DateTimeOffset.UtcNow.AddDays(7)));
+                var second = repo.GetEnrollments(companyId, worker.Id).First(e => e.CourseId != assignment.CourseId);
+                var exam = repo.StartEnrollment(companyId, worker.Id, second.Id).Value!;
+                if (!repo.SubmitFieldTest(companyId, worker.Id, second.Id, courses.Single(c => c.Id == second.CourseId).Code,
+                    new(exam.ExamId, [new(0,0), new(2,0), new(4,0), new(6,0), new(8,0)], 5)).IsSuccess)
+                    throw new Exception("Practical test setup failed.");
                 driver.Environment["PASSPORT_WORKER"] = worker.Id.ToString();
             }
             driver.ArgumentList.Add(passport ? "tests/passport.cjs" : "tests/heights-portal.cjs");

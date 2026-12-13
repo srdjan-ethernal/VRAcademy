@@ -12,7 +12,11 @@ connection.Open();
 using var db = new TrainingDbContext(new DbContextOptionsBuilder<TrainingDbContext>().UseSqlite(connection)
     .ReplaceService<IModelCustomizer, SqliteDates>().Options);
 db.Database.EnsureCreated();
-var company = Guid.NewGuid();
+var auth = new InMemoryAuthService(new InMemoryTrainingRepository());
+var company = auth.FindRegistrationCompanyId("Ethernal")!.Value;
+var assessor = auth.CreateCompanyUser(company, new("assessor@example.invalid", Guid.NewGuid().ToString("N"),
+    "Test", "Assessor", UserRole.User)).Value!;
+var manager = assessor with { Id = Guid.NewGuid(), Role = UserRole.CompanyAdministrator };
 db.Companies.Add(new CompanyEntity { Id = company, Name = "Course availability check" });
 db.SaveChanges();
 var ef = new EfTrainingRepository(db);
@@ -114,7 +118,25 @@ foreach (var repo in new ITrainingRepository[] { ef, new InMemoryTrainingReposit
     Check(repo.GetTopicResults(company).Single(r => r.EnrollmentId == ungraded.Id)
         is { FirstMissed: null, LatestMissed: null }, "No topic data inferred from a score");
     var passed = repo.GetEnrollments(company).First(e => e.Status == EnrollmentStatus.Passed);
+    var practical = new PracticalAssessments(repo, auth, repo == ef ? db : null);
+    var assignment = new AssignPractical(passed.Id, passed.CompletedAt!.Value, assessor.Id,
+        "Main site", "v1", ["First criterion", "Second criterion"], null);
+    static int? Status(Microsoft.AspNetCore.Http.IResult result) =>
+        ((Microsoft.AspNetCore.Http.IStatusCodeHttpResult)result).StatusCode;
+    Check(Status(practical.Assign(manager, worker.Id, assignment with { EnrollmentId = open.Id })) == 409, "Requires a passed test");
+    Check(Status(practical.Assign(manager, worker.Id, assignment)) == 200, "Practical assessment assigned");
+    Check(Status(practical.Assign(manager, worker.Id, assignment)) == 409, "Duplicate blocked");
+    Check(practical.Tasks(assessor, null).Count() == 1 && !practical.Tasks(manager, null).Any(), "Tasks are personal");
+    var first = System.Text.Json.JsonSerializer.SerializeToElement(practical.History(manager, worker.Id, [passed])[0]);
+    var firstId = first.GetProperty("Id").GetGuid();
+    db.ChangeTracker.Clear();
+    Check(Status(practical.Close(assessor, firstId, new([true, false], ""))) == 400, "Follow-up required");
+    Check(Status(practical.Close(assessor, firstId, new([true, false], "Repeat item two"))) == 204, "Assessment recorded");
+    Check(Status(practical.Close(assessor, firstId, new([true, true], ""))) == 409, "Immutable result");
+    Check(Status(practical.Assign(manager, worker.Id, assignment with { PreviousId = firstId })) == 200, "New assessment");
+    Check(practical.History(manager, worker.Id, [passed]).Length == 2, "Original result retained");
     repo.ResetEnrollments(company);
+    Check(!practical.Tasks(assessor, null).Any(), "Reset invalidates outstanding assessments");
     Check(repo.GetPracticePlans(company,worker.Id).Count == 0, "Reset hides prior practice plans");
     Check(repo.GetAttempts(company, open.Id, worker.Id).Single().Status == "Reset" &&
         repo.GetAttempts(company, passed.Id, worker.Id).First().Status == "Passed", "Reset retains historical attempts");

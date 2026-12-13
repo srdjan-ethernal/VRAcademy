@@ -117,6 +117,7 @@ if (useInMemoryServices)
     builder.Services.AddSingleton<IAuthService, InMemoryAuthService>();
     builder.Services.AddSingleton<IBillingService, InMemoryBillingService>();
     builder.Services.AddSingleton(new AdminJournal());
+    builder.Services.AddSingleton<PracticalAssessments>();
 }
 else
 {
@@ -124,6 +125,7 @@ else
     builder.Services.AddScoped<IAuthService, EfAuthService>();
     builder.Services.AddScoped<IBillingService, EfBillingService>();
     builder.Services.AddScoped<AdminJournal>();
+    builder.Services.AddScoped<PracticalAssessments>();
     builder.Services.AddScoped<AutomaticReminders>();
     builder.Services.AddHostedService<ReminderScheduler>();
 }
@@ -284,6 +286,10 @@ app.MapGet("/api", () => Results.Ok(new
         "POST /api/notifications/reminders",
         "GET /api/worker-portal/me",
         "GET /api/passports/{workerId}",
+        "POST /api/passports/{workerId}/practical",
+        "GET /api/practical/tasks",
+        "POST /api/practical/{id}/complete",
+        "POST /api/practical/{id}/cancel",
         "POST /api/worker-portal/enrollments/{enrollmentId}/practice",
         "POST /api/worker-portal/enrollments/{enrollmentId}/start",
         "GET /api/enrollments/{enrollmentId}/attempts",
@@ -1238,8 +1244,39 @@ AdminChanges("reminder").MapPost("/api/notifications/reminders", (
         _ => Results.Unauthorized());
 });
 
+app.MapGet("/api/practical/tasks", (Guid? workerId, HttpRequest request, IAuthService auth, PracticalAssessments practical) =>
+{
+    request.HttpContext.Response.Headers.CacheControl = "private, no-store";
+    var actor = ResolveCurrentUser(request, auth).Value;
+    if (actor is null) return Results.Unauthorized();
+    return Results.Ok(practical.Tasks(actor, workerId).ToArray());
+});
+
+AdminChanges("practicalAssigned").MapPost("/api/passports/{workerId:guid}/practical", (Guid workerId, AssignPractical input,
+    HttpRequest request, IAuthService auth, PracticalAssessments practical) =>
+{
+    var actor = ResolveCurrentUser(request, auth).Value;
+    if (actor is null) return Results.Unauthorized();
+    return IsCompanyAdministrator(actor) ? practical.Assign(actor, workerId, input) : Results.StatusCode(403);
+});
+
+app.MapPost("/api/practical/{id:guid}/complete", (Guid id, CompletePractical input,
+    HttpRequest request, IAuthService auth, PracticalAssessments practical) =>
+{
+    var actor = ResolveCurrentUser(request, auth).Value;
+    if (actor is null) return Results.Unauthorized();
+    return practical.Close(actor, id, input);
+});
+
+AdminChanges("practicalCancelled").MapPost("/api/practical/{id:guid}/cancel", (Guid id, HttpRequest request, IAuthService auth, PracticalAssessments practical) =>
+{
+    var actor = ResolveCurrentUser(request, auth).Value;
+    if (actor is null) return Results.Unauthorized();
+    return IsCompanyAdministrator(actor) ? practical.Close(actor, id, null) : Results.StatusCode(403);
+});
+
 app.MapGet("/api/passports/{workerId:guid}", (Guid workerId, HttpRequest request,
-    IAuthService authService, ITrainingRepository repository) =>
+    IAuthService authService, ITrainingRepository repository, PracticalAssessments practical) =>
 {
     request.HttpContext.Response.Headers.CacheControl = "private, no-store";
     var actor = ResolveCurrentUser(request, authService).Value;
@@ -1253,10 +1290,9 @@ app.MapGet("/api/passports/{workerId:guid}", (Guid workerId, HttpRequest request
     var link = $"{GetApplicationBaseUrl(request)}/passport.html#{worker.Id:D}";
     var qr = QRCoder.PngByteQRCodeHelper.GetQRCode(link, QRCoder.QRCodeGenerator.ECCLevel.M, 8);
     var now = DateTimeOffset.UtcNow;
-    var assignments = repository.GetEnrollments(actor.CompanyId, workerId)
-        .GroupBy(e => e.CourseId).Select(group => group.MaxBy(e => e.EnrolledAt)!)
-        .OrderByDescending(e => e.EnrolledAt)
-        .Select(e => new { e.CourseId, e.Status, e.DueAt, e.CompletedAt });
+    var latest = PracticalAssessments.Latest(repository.GetEnrollments(actor.CompanyId, workerId))
+        .OrderByDescending(e => e.EnrolledAt).ToArray();
+    var assignments = latest.Select(e => new { e.Id, e.CourseId, e.Status, e.DueAt, e.CompletedAt });
     var certificates = repository.GetCertificatesForWorker(actor.CompanyId, workerId)
         .OrderByDescending(c => c.IssuedAt)
         .Select(c => new {
@@ -1266,7 +1302,10 @@ app.MapGet("/api/passports/{workerId:guid}", (Guid workerId, HttpRequest request
         });
     return Results.Ok(new {
         worker.FirstName, worker.LastName, worker.Department, actor.CompanyName,
-        CheckedAt = now, QrPng = qr, Assignments = assignments, Certificates = certificates
+        CheckedAt = now, QrPng = qr, Assignments = assignments, Certificates = certificates,
+        Assessments = practical.History(actor, workerId, latest),
+        Assessors = IsCompanyAdministrator(actor)
+            ? practical.Candidates(worker).Select(u => new { u.Id, u.FirstName, u.LastName }) : null
     });
 });
 

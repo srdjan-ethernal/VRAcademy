@@ -43,6 +43,9 @@ public sealed class AdminJournal(TrainingDbContext? db = null)
             Worker w => (w.CompanyId, w.Id),
             Enrollment e => (actor.CompanyId, e.Id),
             EnrollmentCompletionResponse result => (actor.CompanyId, result.Enrollment.Id),
+            PracticalAssigned assigned => (actor.CompanyId, assigned.Id),
+            _ when action == "practicalCancelled" && Guid.TryParse(request.RouteValues["id"]?.ToString(), out var assessmentId)
+                => (actor.CompanyId, assessmentId),
             _ when Guid.TryParse(request.RouteValues["companyId"]?.ToString(), out var id) => (id, id),
             _ => (actor.CompanyId, (Guid?)null)
         };

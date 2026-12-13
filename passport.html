@@ -8,7 +8,7 @@
     <meta name="description" content="VR Academy" />
     <title>VR Academy | Digital Safety Passport</title>
     <link rel="icon" href="assets/vr-academy-icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=passport-1" />
+    <link rel="stylesheet" href="styles.css?v=practical-1" />
   </head>
   <body data-page="passport">
     <header class="site-header" data-header>
@@ -44,10 +44,12 @@
     <main class="passport-shell" id="top">
       <div class="passport-top">
         <a data-passport-back></a>
+        <button type="button" class="button secondary compact" data-practical-jump hidden data-i18n="practical.title">Praktična procena</button>
         <button type="button" class="button secondary compact" data-passport-print hidden data-i18n="passport.print">Štampaj / PDF</button>
       </div>
       <h1 data-i18n="passport.title">Digitalni pasoš bezbednosti</h1>
       <p data-passport-status role="status"></p>
+      <div data-practical-only class="passport-records" hidden></div>
       <div data-passport-body hidden>
         <div class="passport-layout">
           <section class="passport-id" aria-labelledby="passport-worker">
@@ -67,12 +69,16 @@
               <h2 id="passport-training" data-i18n="passport.latest">Poslednja dodela po kursu</h2>
               <div data-passport-training></div>
             </section>
+            <section data-practical-section tabindex="-1" hidden>
+              <h2 data-i18n="practical.title">Praktična procena</h2>
+              <div data-practical-list></div>
+            </section>
           </div>
         </div>
         <p class="passport-note" data-i18n="passport.note"></p>
       </div>
     </main>
     <script src="global-languages.js?v=20261007-new-pages-i18n"></script>
-    <script src="script.js?v=passport-1"></script>
+    <script src="script.js?v=practical-1"></script>
   </body>
 </html>

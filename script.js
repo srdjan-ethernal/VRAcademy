@@ -1384,6 +1384,25 @@ for (const [lang, [title, time, training, certificates, language, save, saved, u
   if (translations[lang]) translations[lang].reminders = { title, time, training, certificates, language, save, saved, unavailable, stats };
 }
 
+const practicalCopy = {
+  sr: ["Praktična procena","Moji zadaci za procenu","Bez procene","Dodeli procenu","Procenjivač","Lokacija","Verzija obrasca","Kriterijumi (po jedan u redu)","Čeka procenu","Proceni","Ispunjeno","Nije ispunjeno","Napomena","Šta treba ponoviti?","Sačuvaj procenu","Položeno","Potrebno ponavljanje","Nova procena","Otkaži procenu","Otkazano","Ranija obuka","Digitalni test","Procena je sačuvana.","Proverite podatke ili osvežite stranicu.","Unesite 1–20 kriterijuma, do 300 znakova po stavci.","Nema dostupnih procenjivača."],
+  en: ["Practical assessment","My assessment tasks","Not assessed","Assign assessment","Assessor","Location","Form version","Criteria (one per line)","Pending assessment","Assess","Met","Not met","Notes","What needs more practice?","Save assessment","Passed","More practice needed","New assessment","Cancel assessment","Cancelled","Previous training","Digital test","Assessment saved.","Check the details or refresh the page.","Enter 1–20 criteria, up to 300 characters each.","No assessors available."],
+  de: ["Praxisprüfung","Meine Prüfaufträge","Nicht bewertet","Prüfung zuweisen","Prüfer","Ort","Formularversion","Kriterien (eins pro Zeile)","Prüfung ausstehend","Bewerten","Erfüllt","Nicht erfüllt","Notizen","Was muss geübt werden?","Bewertung speichern","Bestanden","Übungsbedarf","Neue Prüfung","Prüfung absagen","Abgesagt","Frühere Schulung","Digitaler Test","Bewertung gespeichert.","Angaben prüfen oder Seite aktualisieren.","1–20 Kriterien mit je bis zu 300 Zeichen eingeben.","Keine Prüfer verfügbar."],
+  es: ["Evaluación práctica","Mis tareas de evaluación","Sin evaluar","Asignar evaluación","Evaluador","Lugar","Versión del formulario","Criterios (uno por línea)","Pendiente de evaluación","Evaluar","Cumple","No cumple","Notas","¿Qué debe practicar?","Guardar evaluación","Aprobado","Necesita más práctica","Nueva evaluación","Cancelar evaluación","Cancelada","Formación anterior","Prueba digital","Evaluación guardada.","Revisa los datos o actualiza la página.","Introduce de 1 a 20 criterios de hasta 300 caracteres cada uno.","No hay evaluadores disponibles."],
+  fr: ["Évaluation pratique","Mes évaluations à réaliser","Non évalué","Attribuer une évaluation","Évaluateur","Lieu","Version du formulaire","Critères (un par ligne)","En attente","Évaluer","Acquis","Non acquis","Notes","Que faut-il retravailler ?","Enregistrer l’évaluation","Réussi","À retravailler","Nouvelle évaluation","Annuler l’évaluation","Annulée","Formation précédente","Test numérique","Évaluation enregistrée.","Vérifiez les données ou actualisez la page.","Saisissez 1 à 20 critères de 300 caractères maximum chacun.","Aucun évaluateur disponible."],
+  pt: ["Avaliação prática","Minhas avaliações pendentes","Não avaliado","Atribuir avaliação","Avaliador","Local","Versão do formulário","Critérios (um por linha)","Aguardando avaliação","Avaliar","Atendido","Não atendido","Notas","O que precisa de mais prática?","Salvar avaliação","Aprovado","Precisa de mais prática","Nova avaliação","Cancelar avaliação","Cancelada","Treinamento anterior","Teste digital","Avaliação salva.","Verifique os dados ou atualize a página.","Insira de 1 a 20 critérios de até 300 caracteres cada.","Nenhum avaliador disponível."],
+  ar: ["التقييم العملي","مهام التقييم الخاصة بي","لم يتم التقييم","إسناد تقييم","المقيّم","الموقع","إصدار النموذج","المعايير (واحد في كل سطر)","بانتظار التقييم","تقييم","مستوفى","غير مستوفى","ملاحظات","ما الذي يحتاج إلى مزيد من التدريب؟","حفظ التقييم","ناجح","يتطلب مزيدًا من التدريب","تقييم جديد","إلغاء التقييم","ملغى","تدريب سابق","الاختبار الرقمي","تم حفظ التقييم.","تحقق من البيانات أو حدّث الصفحة.","أدخل من 1 إلى 20 معيارًا بحد أقصى 300 حرف لكل معيار.","لا يوجد مقيّمون متاحون."],
+  zh: ["实操评估","我的评估任务","未评估","分配评估","评估员","地点","表单版本","评估标准（每行一项）","待评估","评估","达标","未达标","备注","哪些方面需要加强练习？","保存评估","已通过","需要加强练习","新建评估","取消评估","已取消","以往培训","在线测试","评估已保存。","请检查信息或刷新页面。","请输入 1 至 20 项标准，每项不超过 300 个字符。","暂无可用评估员。"],
+  ja: ["実技評価","担当する評価","未評価","評価を割り当てる","評価者","場所","様式の版","評価基準（1行に1項目）","評価待ち","評価する","達成","未達成","備考","再練習が必要な項目","評価を保存","合格","再練習が必要","新しい評価","評価を取り消す","取消済み","過去の研修","デジタル試験","評価を保存しました。","入力内容を確認するか、ページを更新してください。","基準を1〜20項目、各300文字以内で入力してください。","評価者がいません。"],
+  hi: ["व्यावहारिक मूल्यांकन","मेरे मूल्यांकन कार्य","मूल्यांकन नहीं हुआ","मूल्यांकन सौंपें","मूल्यांकनकर्ता","स्थान","फ़ॉर्म संस्करण","मानदंड (प्रति पंक्ति एक)","मूल्यांकन लंबित","मूल्यांकन करें","पूरा हुआ","पूरा नहीं हुआ","टिप्पणी","किसका और अभ्यास चाहिए?","मूल्यांकन सहेजें","उत्तीर्ण","और अभ्यास चाहिए","नया मूल्यांकन","मूल्यांकन रद्द करें","रद्द","पिछला प्रशिक्षण","डिजिटल परीक्षा","मूल्यांकन सहेजा गया।","विवरण जाँचें या पेज रीफ़्रेश करें।","1 से 20 मानदंड लिखें, प्रत्येक में अधिकतम 300 अक्षर।","कोई मूल्यांकनकर्ता उपलब्ध नहीं है।"],
+};
+for (const [lang, [title, inbox, none, assign, assessor, location, version, criteria, pending, assess, met, unmet, notes, action, save, passed, retry, again, cancel, cancelled, previous, digital, saved, error, limits, unavailable]] of Object.entries(practicalCopy)) {
+  if (translations[lang]) translations[lang].practical = {
+    title, inbox, none, assign, assessor, location, version, criteria, pending, assess, met, unmet, notes,
+    action, save, passed, retry, again, cancel, cancelled, previous, digital, saved, error, limits, unavailable
+  };
+}
+
 const passportCopy = {
   sr: ["Digitalni pasoš bezbednosti", "Štampaj / PDF", "Pristup uz prijavu", "Poslednja dodela po kursu", "Važeći", "Ističe uskoro", "Istekao", "Povučen", "Provereno", "Kartica nije dostupna ovom nalogu.", "Evidencija digitalne obuke nije ovlašćenje za rad."],
   en: ["Digital Safety Passport", "Print / PDF", "Sign-in required", "Latest assignment per course", "Valid", "Expiring soon", "Expired", "Revoked", "Checked", "This passport is unavailable to this account.", "Digital training records do not authorize work."],
@@ -3475,6 +3494,7 @@ function activityLabel(action, copy) {
     invited: p.inviteTitle, workerCreated: p.addWorkerSuccess, assigned: p.assignTraining,
     assignmentsReset: p.resetTraining, manualResult: p.completeTraining, reminder: p.notificationAction,
     checkout: p.financePayButton, reminderSettings: copy.reminders.title,
+    practicalAssigned: copy.practical.assign, practicalCancelled: copy.practical.cancel,
   })[action] || action;
 }
 
@@ -3695,6 +3715,7 @@ function updateEnrollmentPagination(totalItems, language) {
 }
 
 function renderPlatform(language, apiData = null) {
+  loadPracticalInbox(language, apiData?.courses);
   if (overview) {
     renderOverview(language, apiData);
     return;
@@ -4418,9 +4439,151 @@ function openPractice(plan, code, language) {
 
 const passportIdPattern = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i;
 const passportReturn = new URLSearchParams(location.hash.slice(1)).get("passport");
+async function loadPracticalInbox(language, courses) {
+  const box = document.querySelector("[data-practical-inbox]");
+  if (!box) return;
+  box.hidden = true;
+  const token = getAccessToken();
+  if (!courses || !token) return;
+  const response = await apiRequest("/api/practical/tasks", {auth:true});
+  if (token !== getAccessToken() || language !== currentLanguage || !response.ok || !response.data?.length) return;
+  box.innerHTML = `<h2>${translations[language].practical.inbox}</h2>` + response.data.map(task => {
+    const course = courses.find(c => c.id === task.courseId);
+    return `<a href="passport.html#${task.id}"><b>${escapeAttribute(getWorkerName(task))}</b>
+      ${escapeAttribute(overviewCourseTitle(course, language))}</a>`;
+  }).join("");
+  box.hidden = false;
+}
+
+function showPracticalForm(context, item, row, mode) {
+  const {language, workerId, workerName, courses, assessors} = context;
+  const t = translations[language].practical;
+  const course = courses.get(item.courseId);
+  const dialog = document.createElement("dialog");
+  dialog.className = "history-dialog practical-dialog";
+  dialog.setAttribute("aria-labelledby", "practical-dialog-heading");
+  const assign = mode === "assign";
+  const cancel = mode === "cancel";
+  const action = cancel ? t.cancel : assign ? t.assign : t.save;
+  let fields = "";
+  if (assign) {
+    const criteria = row?.criteria || assessmentTopics[getCourseCode(course)]?.[language] || [];
+    fields = `<label>${t.assessor}<select name="assessor" required>
+      <option value=""></option>${assessors.map(u => `<option value="${u.id}">${escapeAttribute(getWorkerName(u))}</option>`).join("")}
+      </select></label>
+      <label>${t.location}<input name="site" maxlength="160" required value="${escapeAttribute(row?.location)}"></label>
+      <label>${t.version}<input name="version" maxlength="60" required value="${escapeAttribute(row?.formVersion || "1")}"></label>
+      <label>${t.criteria}<textarea name="criteria" rows="6" required>${escapeAttribute(criteria.join("\n"))}</textarea></label>`;
+  } else {
+    fields = `<p>${escapeAttribute(row.location)} · ${t.version}: ${escapeAttribute(row.formVersion)}</p>`;
+    if (!cancel) fields += row.criteria.map((criterion, i) => `<fieldset>
+      <legend>${i+1}. ${escapeAttribute(criterion)}</legend>
+      <label><input type="radio" name="check${i}" value="yes" required>${t.met}</label>
+      <label><input type="radio" name="check${i}" value="no" required>${t.unmet}</label>
+    </fieldset>`).join("") +
+      `<label><span data-note-label>${t.notes}</span><textarea name="notes" rows="3" maxlength="1500"></textarea></label>`;
+  }
+  dialog.innerHTML = `<header><h2 id="practical-dialog-heading">${cancel ? t.cancel : assign ? t.assign : t.title}</h2>
+    <button type="button" class="button secondary" data-close aria-label="${translations[language].history.close}">&times;</button></header>
+    <p><b>${escapeAttribute(workerName)}</b> · ${escapeAttribute(overviewCourseTitle(course, language))}</p>
+    <form>${fields}<div role="alert"></div><button type="submit" class="button primary">${action}</button></form>`;
+  document.body.append(dialog);
+  dialog.onclose = () => dialog.remove();
+  dialog.querySelector("[data-close]").onclick = () => dialog.close();
+  const form = dialog.querySelector("form");
+  const alert = form.querySelector("[role=alert]");
+  const submit = form.querySelector("button");
+  form.onchange = () => {
+    if (!form.elements.notes) return;
+    const needsAction = !!form.querySelector('input[value=no]:checked');
+    form.elements.notes.required = needsAction;
+    form.querySelector("[data-note-label]").textContent = needsAction ? t.action + " *" : t.notes;
+  };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const values = new FormData(form);
+    const path = assign ? `/api/passports/${workerId}/practical` : `/api/practical/${row.id}/${mode}`;
+    let body;
+    if (assign) {
+      const criteria = values.get("criteria").split("\n").map(line => line.trim()).filter(Boolean);
+      if (!criteria.length || criteria.length > 20 || criteria.some(c => c.length > 300)) {
+        alert.textContent = t.limits;
+        return;
+      }
+      body = {enrollmentId:item.id, digitalPassedAt:item.completedAt, previousId:row?.id, assessorId:values.get("assessor"),
+        location:values.get("site").trim(), formVersion:values.get("version").trim(), criteria};
+    } else if (!cancel) {
+      body = {checks:row.criteria.map((_,i) => values.get("check"+i) === "yes"), notes:values.get("notes").trim()};
+    }
+    submit.disabled = true;
+    const result = await apiRequest(path, {auth:true, method:"POST", body});
+    if (!dialog.open) return;
+    submit.disabled = false;
+    if (!result.ok) {
+      alert.textContent = t.error;
+      return;
+    }
+    dialog.close();
+    await loadPassport(language, true);
+  };
+  dialog.showModal();
+}
+
+function renderPractical(element, context) {
+  const {language, courses, assessors, assessments, assignments} = context;
+  const t = translations[language].practical;
+  const time = value => new Intl.DateTimeFormat(language, {dateStyle:"medium",timeStyle:"short"}).format(new Date(value));
+  const records = [];
+  for (const item of assignments.filter(e => e.status === "Passed")) {
+    const latest = assessments.find(r => r.current && r.enrollmentId === item.id);
+    records.push({item, row:latest, latest:true});
+  }
+  for (const row of assessments) {
+    if (!records.some(record => record.row === row)) records.push({item:row, row, latest:false});
+  }
+  element.innerHTML = "";
+  for (const {item, row, latest} of records) {
+    const pending = row && !row.closedAt && row.current;
+    const state = !row ? t.none : pending ? t.pending : row.passed == null ? t.cancelled : row.passed ? t.passed : t.retry;
+    const tone = pending ? "soon" : row?.passed == null ? "" : row.passed ? "valid" : "expired";
+    const article = document.createElement("article");
+    article.className = "practical-row";
+    const title = overviewCourseTitle(courses.get(item.courseId), language);
+    article.innerHTML = `<div class="practical-heading"><h3>${escapeAttribute(title)}</h3>
+      <strong class="passport-state ${tone}">${state}</strong></div>
+      <span>${row && !row.current ? t.previous+" · " : ""}${t.digital}: ${time(row?.digitalPassedAt || item.completedAt)}</span>`;
+    if (row) {
+      article.insertAdjacentHTML("beforeend", `<span>${t.assessor}: ${escapeAttribute(row.assessorName)} · ${escapeAttribute(row.location)}</span>
+        <span>${t.title} #${row.sequence} · ${time(row.closedAt || row.assignedAt)} · ${t.version}: ${escapeAttribute(row.formVersion)}</span>
+        <ol>${row.criteria.map((c,i) => `<li>${escapeAttribute(c)}${row.checks ? `: <b>${row.checks[i] ? t.met : t.unmet}</b>` : ""}</li>`).join("")}</ol>
+        ${row.notes ? `<div class="practical-note"><b>${row.passed ? t.notes : t.action}</b> ${escapeAttribute(row.notes)}</div>` : ""}`);
+    }
+    const actions = document.createElement("div");
+    actions.className = "practical-actions";
+    const button = (mode, text) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "button compact " + (mode === "cancel" ? "secondary" : "primary");
+      btn.dataset.practical = mode;
+      btn.textContent = text;
+      btn.onclick = () => showPracticalForm(context, item, row, mode);
+      actions.append(btn);
+    };
+    if (row?.canAssess) button("complete", t.assess);
+    if (latest && assessors) {
+      if (pending) button("cancel", t.cancel);
+      else if (assessors.length) button("assign", row ? t.again : t.assign);
+      else actions.textContent = t.unavailable;
+    }
+    if (actions.hasChildNodes()) article.append(actions);
+    element.append(article);
+  }
+  return records.length > 0;
+}
+
 let passportRequest = 0;
 
-async function loadPassport(language) {
+async function loadPassport(language, saved = false) {
   if (pageName !== "passport") return;
   const sequence = ++passportRequest;
   const id = location.hash.slice(1);
@@ -4430,6 +4593,15 @@ async function loadPassport(language) {
   const body = document.querySelector("[data-passport-body]");
   const print = document.querySelector("[data-passport-print]");
   const back = document.querySelector("[data-passport-back]");
+  document.querySelector(".practical-dialog")?.close();
+  const delegated = document.querySelector("[data-practical-only]");
+  const jump = document.querySelector("[data-practical-jump]");
+  jump.hidden = true;
+  delegated.hidden = true;
+  delegated.replaceChildren();
+  const t = translations[language].practical;
+  const heading = document.querySelector(".passport-shell h1");
+  heading.textContent = copy.title;
   document.title = copy.title + " | VR Academy";
   body.hidden = print.hidden = true;
   const worker = isWorkerRole(getStoredUserRole());
@@ -4454,6 +4626,20 @@ async function loadPassport(language) {
     location.replace(login);
     return;
   }
+  if (worker && response.status === 404 && catalog.ok && Array.isArray(catalog.data)) {
+    const tasks = await apiRequest("/api/practical/tasks?workerId=" + id, {auth:true});
+    if (sequence !== passportRequest) return;
+    if (tasks.ok && (tasks.data?.length || saved)) {
+      document.title = t.title + " | VR Academy";
+      heading.textContent = t.title;
+      const workerName = tasks.data.length ? getWorkerName(tasks.data[0]) : "";
+      status.textContent = [saved ? t.saved : "", workerName].filter(Boolean).join(" ");
+      renderPractical(delegated, {language, workerId:id, workerName, courses:new Map(catalog.data.map(c => [c.id, c])),
+        assessments:tasks.data.map(task => task.assessment), assignments:[]});
+      delegated.hidden = false;
+      return;
+    }
+  }
   if (!response.ok || !response.data || !catalog.ok || !Array.isArray(catalog.data)) {
     status.textContent = [403,404].includes(response.status) ? copy.denied : p.apiFallback;
     return;
@@ -4465,6 +4651,16 @@ async function loadPassport(language) {
   const checked = Date.parse(data.checkedAt);
   status.textContent = copy.checked + ": " + new Intl.DateTimeFormat(language, {dateStyle:"medium",timeStyle:"short"}).format(checked);
   document.getElementById("passport-worker").textContent = getWorkerName(data);
+  const practicalList = body.querySelector("[data-practical-list]");
+  const practicalSection = body.querySelector("[data-practical-section]");
+  jump.hidden = practicalSection.hidden = !renderPractical(practicalList, {
+    language, workerId:id, workerName:getWorkerName(data), courses, assessments:data.assessments || [],
+    assessors:data.assessors, assignments:data.assignments
+  });
+  jump.onclick = () => {
+    practicalSection.focus({preventScroll:true});
+    practicalSection.scrollIntoView({block:"start"});
+  };
   body.querySelector("[data-passport-company]").textContent = data.companyName;
   body.querySelector("[data-passport-department]").textContent = departmentOf(data);
   body.querySelector("[data-passport-qr]").src = "data:image/png;base64," + data.qrPng;
@@ -4485,6 +4681,7 @@ async function loadPassport(language) {
   }).join("") || `<p>${p.workerNoAssignedTraining}</p>`;
   print.onclick = () => window.print();
   body.hidden = print.hidden = false;
+  if (saved) jump.onclick();
 }
 
 if (pageName === "passport") {
@@ -4496,6 +4693,7 @@ if (pageName === "passport") {
 }
 
 function renderWorkerPortal(language, apiData = null, message = "") {
+  loadPracticalInbox(language, apiData?.courses);
   if (!workerPortalEnrollments || !workerPortalCertificates) {
     return;
   }

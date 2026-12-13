@@ -2178,6 +2178,70 @@ h1 {
 .passport-state.soon { color: #894908; background: #fff1d5; }
 .passport-state.expired, .passport-state.revoked { color: #942e28; background: #fce9e6; }
 .passport-note { border-top: 1px solid var(--line); padding-top: 16px; }
+.practical-inbox[hidden], .passport-records[hidden], .passport-top [hidden] { display: none; }
+[data-practical-section] { scroll-margin-top: 100px; }
+.practical-inbox h2 { font-size: 1.2rem; margin-bottom: 12px; }
+.practical-inbox a {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 12px 0;
+  color: var(--teal-dark);
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.practical-inbox a:hover { text-decoration: underline; }
+.passport-records .practical-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.practical-heading, .practical-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.practical-heading { justify-content: space-between; }
+.practical-heading .passport-state { max-width: 100%; }
+.practical-actions { margin-top: 8px; }
+.practical-row ol { margin: 6px 0; padding-inline-start: 24px; font-size: .94rem; }
+.practical-row li { padding: 2px 0; }
+.practical-note { border-inline-start: 3px solid var(--teal); padding-inline-start: 12px; white-space: pre-line; }
+.practical-dialog form, .practical-dialog form > label { display: grid; gap: 8px; min-width: 0; }
+.practical-dialog form { gap: 16px; }
+.practical-dialog label, .practical-dialog legend { font-size: .95rem; font-weight: 650; }
+.practical-dialog :is(input:not([type=radio]), textarea, select) {
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  background: white;
+  border: 1px solid #afc1c8;
+  border-radius: 6px;
+  padding: 10px;
+}
+.practical-dialog fieldset { min-width: 0; border: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
+.practical-dialog legend { margin-bottom: 8px; }
+.practical-dialog fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.practical-dialog input[type=radio] { margin: 0; accent-color: var(--teal-dark); width: 18px; height: 18px; flex: none; }
+.practical-dialog label:has(:checked) { background: #e4f6f1; border-color: var(--teal-dark); }
+.practical-dialog label:has([value=no]:checked) { background: #fff1d5; border-color: #ae6d19; }
+.practical-dialog [role=alert] { color: #942e28; }
+.practical-dialog [role=alert]:empty { display: none; }
+.practical-dialog .button, .practical-actions .button { white-space: normal; height: auto; max-width: 100%; }
 @media (max-width: 760px) {
   .passport-shell { padding-block: 96px 34px; }
   .passport-shell h1 { font-size: 1.68rem; overflow-wrap: anywhere; }
@@ -2187,7 +2251,7 @@ h1 {
   .passport-id { padding: 16px; }
 }
 @media print {
-  [data-page="passport"] .site-header, .passport-top { display: none; }
+  [data-page="passport"] .site-header, .passport-top, .practical-actions { display: none; }
   .passport-shell { width: 100%; padding: 0; }
   .passport-layout { display: block; }
   .passport-id { break-inside: avoid; margin-bottom: 24px; }
