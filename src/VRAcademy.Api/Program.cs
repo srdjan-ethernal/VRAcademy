@@ -283,8 +283,10 @@ app.MapGet("/api", () => Results.Ok(new
         "GET /api/certificates/{certificateId}",
         "POST /api/notifications/reminders",
         "GET /api/worker-portal/me",
+        "POST /api/worker-portal/enrollments/{enrollmentId}/practice",
         "POST /api/worker-portal/enrollments/{enrollmentId}/start",
         "GET /api/enrollments/{enrollmentId}/attempts",
+        "GET /api/enrollments/topic-results",
         "GET /api/admin/activities",
         "POST /api/worker-portal/enrollments/{enrollmentId}/heights-test",
         "POST /api/worker-portal/enrollments/{enrollmentId}/field-test/{courseCode}",
@@ -605,6 +607,15 @@ app.MapGet("/api/admin/activities", (HttpRequest request, IAuthService auth, Adm
     request.HttpContext.Response.Headers.CacheControl = "no-store";
     var items = journal.Page(IsSystemAdministrator(actor) ? null : actor.CompanyId, page ?? 1);
     return Results.Ok(new { items = items.Take(25), hasMore = items.Count > 25 });
+});
+
+app.MapGet("/api/enrollments/topic-results", (HttpRequest request, IAuthService auth, ITrainingRepository repository) =>
+{
+    var actor = ResolveCurrentUser(request, auth).Value;
+    if (actor is null) return Results.Unauthorized();
+    if (!IsCompanyAdministrator(actor)) return Results.StatusCode(403);
+    request.HttpContext.Response.Headers.CacheControl = "no-store";
+    return Results.Ok(repository.GetTopicResults(actor.CompanyId));
 });
 
 app.MapGet("/api/enrollments/{enrollmentId:guid}/attempts", (Guid enrollmentId, HttpRequest request, IAuthService auth, ITrainingRepository repository) =>
@@ -1249,9 +1260,25 @@ app.MapGet("/api/worker-portal/me", (HttpRequest request, IAuthService authServi
                 .ToList();
             var certificates = repository.GetCertificatesForWorker(user.CompanyId, worker.Id);
 
-            return Results.Ok(new WorkerPortalResponse(worker, courses, enrollments, certificates));
+            request.HttpContext.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(new WorkerPortalResponse(worker, courses, enrollments, certificates,
+                repository.GetPracticePlans(user.CompanyId, worker.Id)));
         },
         _ => Results.Unauthorized());
+});
+
+app.MapPost("/api/worker-portal/enrollments/{enrollmentId:guid}/practice", (
+    Guid enrollmentId, PracticeSubmission submission, HttpRequest request,
+    IAuthService authService, ITrainingRepository repository) =>
+{
+    var actor = ResolveCurrentUser(request, authService).Value;
+    if (actor is null) return Results.Unauthorized();
+    if (!IsWorkerUser(actor)) return Results.StatusCode(403);
+    var worker = repository.GetWorkerByEmail(actor.CompanyId, actor.Email);
+    if (worker is null) return Results.NotFound();
+    return repository.CompletePractice(actor.CompanyId, worker.Id, enrollmentId, submission).Match(
+        plan => Results.Ok(plan),
+        error => Results.BadRequest(new ProblemResponse(error)));
 });
 
 app.MapPost("/api/worker-portal/enrollments/{enrollmentId:guid}/start", (

@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="icon" href="assets/vr-academy-icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=training-history-1" />
+    <link rel="stylesheet" href="styles.css?v=topic-results-1" />
   </head>
   <body data-page="platformAssignedTraining">
     <header class="site-header" data-header>
@@ -102,6 +102,20 @@
           </form>
         </section>
 
+        <section class="dashboard-panel topic-report" data-topic-report hidden aria-labelledby="topic-title">
+          <div class="panel-heading">
+            <h2 id="topic-title" data-i18n="topics.title">Greške po temama</h2>
+            <button type="button" class="button secondary compact" data-topic-export disabled>CSV</button>
+          </div>
+          <div class="topic-filters">
+            <label><span data-i18n="platform.assignCourse">Kurs</span><select data-topic-course></select></label>
+            <label><span data-i18n="platform.workerDepartment">Odeljenje</span><select data-topic-department></select></label>
+            <label><span data-i18n="topics.from">Dodeljeno od</span><input type="date" data-topic-from /></label>
+            <label><span data-i18n="topics.to">Do</span><input type="date" data-topic-to /></label>
+          </div>
+          <div data-topic-output aria-live="polite"></div>
+        </section>
+
         <section class="dashboard-panel enrollment-log" aria-labelledby="enrollment-log-title">
           <div class="panel-heading">
             <div>
@@ -147,6 +161,6 @@
     </footer>
 
     <script src="global-languages.js?v=20261008-course-multiselect"></script>
-    <script src="script.js?v=training-history-1"></script>
+    <script src="script.js?v=topic-results-1"></script>
   </body>
 </html>

@@ -23,6 +23,44 @@ public sealed class InMemoryTrainingRepository : ITrainingRepository
         }
     }
 
+    public IReadOnlyCollection<EnrollmentTopicResult> GetTopicResults(Guid companyId)
+    {
+        lock (_lock)
+        {
+            var workers = _workers.Where(w => w.CompanyId == companyId).Select(w => w.Id).ToHashSet();
+            var ids = _enrollments.Where(e => workers.Contains(e.WorkerId)).Select(e => e.Id).ToHashSet();
+            return EnrollmentTopicResult.Summarize(_attempts.Values.Where(a => ids.Contains(a.EnrollmentId)));
+        }
+    }
+
+    public IReadOnlyCollection<PracticePlan> GetPracticePlans(Guid companyId, Guid workerId)
+    {
+        lock (_lock)
+        {
+            if (!WorkerBelongsToCompany(workerId, companyId)) return [];
+            return _enrollments.Where(e => e.WorkerId == workerId &&
+                    e.Status is EnrollmentStatus.Passed or EnrollmentStatus.Failed)
+                .Select(e => _attempts.TryGetValue(e.ExamId, out var a) ? PracticePlan.From(a) : null)
+                .OfType<PracticePlan>().ToArray();
+        }
+    }
+
+    public Result<PracticePlan> CompletePractice(Guid companyId, Guid workerId, Guid enrollmentId, PracticeSubmission submission)
+    {
+        lock (_lock)
+        {
+            var plan = GetPracticePlans(companyId, workerId).SingleOrDefault(p => p.EnrollmentId == enrollmentId);
+            if (plan == null || !plan.IsComplete(submission))
+                return Result<PracticePlan>.Failure("Invalid or outdated practice.");
+            if (plan.CompletedAt == null)
+            {
+                plan = plan with { CompletedAt = DateTimeOffset.UtcNow };
+                _attempts[plan.ExamId] = _attempts[plan.ExamId] with { PracticeCompletedAt = plan.CompletedAt };
+            }
+            return Result<PracticePlan>.Success(plan);
+        }
+    }
+
     public InMemoryTrainingRepository()
     {
         _scenarios = SeedData.CreateScenarios();
@@ -227,7 +265,7 @@ public sealed class InMemoryTrainingRepository : ITrainingRepository
         }
     }
 
-    private Result<EnrollmentCompletionResponse> Finish(int index, Enrollment enrollment, Course course, int score, int durationMinutes)
+    private Result<EnrollmentCompletionResponse> Finish(int index, Enrollment enrollment, Course course, int score, int durationMinutes, string? assessmentJson = null)
     {
         if (enrollment.Status == EnrollmentStatus.InProgress)
         {
@@ -236,7 +274,7 @@ public sealed class InMemoryTrainingRepository : ITrainingRepository
             enrollment = enrollment with { Status = passed ? EnrollmentStatus.Passed : EnrollmentStatus.Failed,
                 Score = score, DurationMinutes = durationMinutes, CompletedAt = now };
             _enrollments[index] = enrollment;
-            _attempts[enrollment.ExamId] = _attempts[enrollment.ExamId].Finish(enrollment);
+            _attempts[enrollment.ExamId] = _attempts[enrollment.ExamId].Finish(enrollment) with { AssessmentJson = assessmentJson };
             if (passed)
                 _certificates.Add(new(enrollment.Id, $"SS-{UnityCourses.CertificatePrefix(course.Code)}-{Guid.NewGuid():N}",
                     enrollment.WorkerId, course.Id, now, now.AddMonths(course.ValidityMonths), CertificateStatus.Active));
@@ -246,7 +284,7 @@ public sealed class InMemoryTrainingRepository : ITrainingRepository
 
     public Result<EnrollmentCompletionResponse> SubmitFieldTest(Guid companyId, Guid workerId, Guid enrollmentId, string courseCode, FieldTestSubmission submission)
     {
-        if (!UnityCourses.HasFieldTest(courseCode) || submission.Grade() is not int score)
+        if (!UnityCourses.HasFieldTest(courseCode) || submission.Assess() is not { } assessment)
             return Result<EnrollmentCompletionResponse>.Failure("Invalid field assessment.");
         lock (_lock)
         {
@@ -257,7 +295,7 @@ public sealed class InMemoryTrainingRepository : ITrainingRepository
             var course = _courses.Single(c => c.Id == enrollment.CourseId);
             if (course.Code != courseCode || enrollment.Status == EnrollmentStatus.Enrolled)
                 return Result<EnrollmentCompletionResponse>.Failure("Start this assignment in My Portal first.");
-            return Finish(index, enrollment, course, score, submission.DurationMinutes);
+            return Finish(index, enrollment, course, assessment.Score, submission.DurationMinutes, assessment.Serialize());
         }
     }
 

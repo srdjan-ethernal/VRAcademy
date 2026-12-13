@@ -48,15 +48,49 @@ foreach (var repo in new ITrainingRepository[] { ef, new InMemoryTrainingReposit
             Check(!repo.SubmitFieldTest(company, worker.Id, id, course.Code == UnityCourses.Heights ? "forklift-safety" : UnityCourses.Heights, failedPaper).IsSuccess, "Wrong course cannot submit");
             var fail = repo.SubmitFieldTest(company, worker.Id, id, course.Code, failedPaper).Value!;
             Check(fail.Enrollment.Score == 60 && fail.Enrollment.Status == EnrollmentStatus.Failed && fail.Certificate is null, "Failure recorded without certificate");
+            var plan = repo.GetPracticePlans(company, worker.Id).Single(p => p.EnrollmentId == id);
+            Check(plan.Questions is [7,9] && plan.CompletedAt == null, "Alternate questions for missed topics only");
+            var answers = new PracticeSubmission(started.ExamId, [new(9,0),new(7,0)]);
+            Check(!repo.CompletePractice(Guid.NewGuid(), worker.Id, id, answers).IsSuccess &&
+                  !repo.CompletePractice(company, Guid.NewGuid(), id, answers).IsSuccess, "Private practice");
+            Check(!repo.CompletePractice(company, worker.Id, id, answers with { Answers = [new(7,0)] }).IsSuccess &&
+                  !repo.CompletePractice(company, worker.Id, id, answers with { Answers = [new(7,0),new(7,0)] }).IsSuccess &&
+                  !repo.CompletePractice(company, worker.Id, id, answers with { Answers = [new(6,0),new(9,0)] }).IsSuccess &&
+                  !repo.CompletePractice(company, worker.Id, id, answers with { Answers = [new(7,0),new(9,1)] }).IsSuccess,
+                  "Reject incomplete, duplicate, wrong variant and incorrect practice");
+            var done = repo.CompletePractice(company, worker.Id, id, answers).Value!;
+            Check(done.CompletedAt != null && repo.CompletePractice(company, worker.Id, id, answers).Value!.CompletedAt == done.CompletedAt &&
+                repo.GetPracticePlans(company, worker.Id).Single(p => p.EnrollmentId == id).CompletedAt == done.CompletedAt,
+                "Practice saved once");
+            var afterPractice = repo.GetEnrollments(company).Single(e => e.Id == id);
+            Check(afterPractice.Status == EnrollmentStatus.Failed && afterPractice.Score == 60 &&
+                afterPractice.BillingStatus == fail.Enrollment.BillingStatus && afterPractice.PriceCents == fail.Enrollment.PriceCents &&
+                !repo.GetCertificatesForWorker(company, worker.Id).Any(c => c.CourseId == course.Id),
+                "Practice does not change exam, charge or certificate");
             var retake = repo.StartEnrollment(company, worker.Id, id).Value!;
+            Check(!repo.GetPracticePlans(company, worker.Id).Any(p => p.EnrollmentId == id) &&
+                !repo.CompletePractice(company,worker.Id,id,answers).IsSuccess, "No practice from a previous attempt");
             Check(retake.ExamId != started.ExamId && !repo.SubmitFieldTest(company, worker.Id, id, course.Code, failedPaper).IsSuccess, "Discard stale attempt after restart");
             var pass = repo.SubmitFieldTest(company, worker.Id, id, course.Code, Answers(retake.ExamId, 4)).Value!;
-            var retry = repo.SubmitFieldTest(company, worker.Id, id, course.Code, Answers(retake.ExamId, 4)).Value!;
+            var retry = repo.SubmitFieldTest(company, worker.Id, id, course.Code, Answers(retake.ExamId, 5)).Value!;
+            var review = repo.GetTopicResults(company).Single(r => r.EnrollmentId == id);
+            Check(review.FirstMissed is [3, 4] && review.LatestMissed is [4] && retry.Enrollment.Score == 80,
+                "Keep first and last topic results without overwriting a submitted attempt");
+            Check(!repo.GetTopicResults(Guid.NewGuid()).Any(), "Company-scoped topic results");
+            Check(repo.GetPracticePlans(company, worker.Id).Single(p => p.EnrollmentId == id)
+                is { Questions: [9], CompletedAt: null }, "New practice after a passed retake");
+            Check(repo.CompletePractice(company, worker.Id, id, new(retake.ExamId, [new(9,0)])).IsSuccess,
+                "Practice after a pass");
             Check(pass.Enrollment.Status == EnrollmentStatus.Passed && pass.Enrollment.Score == 80 && pass.Enrollment.DurationMinutes == 12, "Actual Unity grade");
             Check(pass.Certificate?.WorkerId == worker.Id && pass.Certificate.CourseId == course.Id && pass.Certificate.Id == id &&
                 pass.Certificate == retry.Certificate && repo.GetCertificatesForWorker(company, worker.Id).Count(c => c.CourseId == course.Id) == 1, "Exactly one certificate for this assignment");
             Check(repo.VerifyCertificate(pass.Certificate!.CertificateNumber) is not null, "Public verification");
             var attempts = repo.GetAttempts(company, id, worker.Id);
+            Check(attempts.First().MissedTopics is [4] && attempts.Last().MissedTopics is [3, 4],
+                "Private topics for each attempt");
+            var json = System.Text.Json.JsonSerializer.Serialize(attempts.First());
+            Check(!json.Contains("AssessmentJson") && !json.Contains("Choice") && json.Contains("MissedTopics"),
+                "The API does not publish raw answers");
             Check(attempts.Count == 2 && attempts.First().Score == 80 && attempts.Last().Score == 60 &&
                 attempts.All(a => a.StartedAt != null && a.CompletedAt != null && a.DurationMinutes == 12), "Both attempts retained");
             Check(repo.GetAttempts(Guid.NewGuid(), id, null).Count == 0 &&
@@ -76,8 +110,12 @@ foreach (var repo in new ITrainingRepository[] { ef, new InMemoryTrainingReposit
         }
     }
     var open = repo.GetEnrollments(company).First(e => e.Status == EnrollmentStatus.InProgress);
+    var ungraded = repo.GetEnrollments(company).Single(e => e.CourseId == courses.Single(c => c.Code == "first-aid").Id);
+    Check(repo.GetTopicResults(company).Single(r => r.EnrollmentId == ungraded.Id)
+        is { FirstMissed: null, LatestMissed: null }, "No topic data inferred from a score");
     var passed = repo.GetEnrollments(company).First(e => e.Status == EnrollmentStatus.Passed);
     repo.ResetEnrollments(company);
+    Check(repo.GetPracticePlans(company,worker.Id).Count == 0, "Reset hides prior practice plans");
     Check(repo.GetAttempts(company, open.Id, worker.Id).Single().Status == "Reset" &&
         repo.GetAttempts(company, passed.Id, worker.Id).First().Status == "Passed", "Reset retains historical attempts");
     Check(repo.GetCertificatesForWorker(company, worker.Id).Count == 0, "Reset revokes test certificates");
@@ -93,7 +131,13 @@ foreach (var repo in new ITrainingRepository[] { ef, new InMemoryTrainingReposit
     Check(ef.CompleteExternalExam(legacy.ExamId, new("passed", 100, 15)).Error == UnityCourses.ComingSoon, "No external completion");
     Check(legacy.Status == EnrollmentStatus.InProgress && !db.Certificates.Any(c => c.CourseId == legacy.CourseId), "History unchanged");
 }
-Console.WriteLine("Passed: all 24 courses in both repositories, legacy assignments preserved, no invalid charge or certificate created.");
+var shuffled = new FieldTestSubmission("test", [new(9,0),new(1,0),new(7,0),new(5,1),new(3,0)], 5);
+var sample = TrainingAttempt.Start(Guid.NewGuid(), "test");
+Check((sample with { AssessmentJson = shuffled.Assess()!.Serialize() }).MissedTopics is [2],
+    "Topic uses the question pair, not display order");
+Check((sample with { AssessmentJson = (shuffled with { Answers = [new(9,0),new(1,0),new(7,0),new(5,0),new(3,0)] }).Assess()!.Serialize() })
+    .MissedTopics is [], "Perfect results are distinct from missing data");
+Console.WriteLine("Passed: all 24 courses in both repositories, including topic history, retakes and privacy.");
 if (args.Contains("--browser")) await HeightsBrowserCheck.Run();
 
 static void Check(bool condition, string detail)

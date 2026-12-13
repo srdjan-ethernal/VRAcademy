@@ -1384,6 +1384,90 @@ for (const [lang, [title, time, training, certificates, language, save, saved, u
   if (translations[lang]) translations[lang].reminders = { title, time, training, certificates, language, save, saved, unavailable, stats };
 }
 
+const practiceCopy = {
+  sr: ["Vežbaj", "Vežba završena", "Ponovi vežbu", "Bez dodatne naplate. Vežba ne menja rezultat testa ni sertifikat.", "Proveri odgovor", "Tačno", "Pokušaj ponovo", "Sledeće pitanje", "Završi vežbu", "Završetak nije sačuvan. Pokušaj ponovo ili osveži portal.", "Pitanja nisu dostupna."],
+  en: ["Practice", "Practice completed", "Practice again", "Free practice. Your test result and certificate stay unchanged.", "Check answer", "Correct", "Try again", "Next question", "Finish practice", "Practice not saved. Retry or refresh the portal.", "Questions unavailable."],
+  es: ["Practicar", "Práctica completada", "Repetir práctica", "Práctica gratuita. No modifica el resultado ni el certificado.", "Comprobar respuesta", "Correcto", "Reintentar", "Siguiente pregunta", "Finalizar práctica", "No se guardó. Reintenta o actualiza el portal.", "Preguntas no disponibles."],
+  fr: ["S’entraîner", "Entraînement terminé", "Recommencer", "Exercice gratuit, sans effet sur le résultat ni le certificat.", "Vérifier la réponse", "Correct", "Réessayer", "Question suivante", "Terminer", "Enregistrement impossible. Réessayez ou actualisez le portail.", "Questions indisponibles."],
+  de: ["Üben", "Übung abgeschlossen", "Erneut üben", "Kostenlose Übung. Testergebnis und Zertifikat bleiben unverändert.", "Antwort prüfen", "Richtig", "Erneut versuchen", "Nächste Frage", "Übung beenden", "Nicht gespeichert. Erneut versuchen oder Portal aktualisieren.", "Fragen nicht verfügbar."],
+  pt: ["Praticar", "Prática concluída", "Praticar novamente", "Prática gratuita. Não altera o resultado nem o certificado.", "Verificar resposta", "Correto", "Tentar novamente", "Próxima pergunta", "Concluir prática", "Não foi salvo. Tente novamente ou atualize o portal.", "Perguntas indisponíveis."],
+  ar: ["تدرّب", "اكتمل التدريب", "تدرّب مجددًا", "تدريب مجاني لا يغير النتيجة أو الشهادة.", "تحقق من الإجابة", "صحيح", "حاول مجددًا", "السؤال التالي", "إنهاء التدريب", "لم يتم الحفظ. حاول مجددًا أو حدّث الصفحة.", "الأسئلة غير متاحة."],
+  zh: ["练习", "练习已完成", "再次练习", "免费练习，不影响考试成绩或证书。", "检查答案", "正确", "再试一次", "下一题", "完成练习", "未保存。请重试或刷新页面。", "暂无题目。"],
+  ja: ["練習する", "練習完了", "もう一度練習", "無料の練習です。試験結果と証明書は変わりません。", "回答を確認", "正解", "もう一度", "次の問題", "練習を終了", "保存できませんでした。再試行するかページを更新してください。", "問題を表示できません。"],
+  hi: ["अभ्यास करें", "अभ्यास पूरा हुआ", "फिर अभ्यास करें", "निःशुल्क अभ्यास से परीक्षा परिणाम या प्रमाणपत्र नहीं बदलते।", "उत्तर जाँचें", "सही", "फिर प्रयास करें", "अगला प्रश्न", "अभ्यास पूरा करें", "सहेजा नहीं गया। पुनः प्रयास करें या पृष्ठ रीफ़्रेश करें।", "प्रश्न उपलब्ध नहीं हैं।"],
+};
+for (const [lang, [start, done, replay, note, check, correct, retry, next, finish, error, unavailable]] of Object.entries(practiceCopy)) {
+  if (translations[lang]) translations[lang].practice = { start, done, replay, note, check, correct, retry, next, finish, error, unavailable };
+}
+
+const topicCopy = {
+  sr: ["Greške po temama", "Dodeljeno od", "Do", "Polaznici", "Predali test", "Sa detaljima", "Tema", "Prvi test", "Poslednji test", "Za ponavljanje", "Sve teme tačne", "Detalji po temama nisu zabeleženi.", "Broj polaznika sa greškom / broj sa zabeleženim odgovorima. Poslednja dodela po osobi u periodu.", "Nema predatih testova.", "Neispravan period."],
+  en: ["Mistakes by topic", "Assigned from", "To", "Learners", "Submitted", "With details", "Topic", "First test", "Latest test", "Review", "All topics correct", "Topic details were not recorded.", "Learners with a mistake / learners with recorded answers. Latest assignment per person in this period.", "No tests submitted.", "Invalid date range."],
+  es: ["Errores por tema", "Asignado desde", "Hasta", "Participantes", "Entregados", "Con detalles", "Tema", "Primer examen", "Último examen", "Repasar", "Todos los temas correctos", "No se registraron detalles por tema.", "Personas con errores / personas con respuestas registradas. Última asignación por persona en el período.", "No hay exámenes entregados.", "Período no válido."],
+  fr: ["Erreurs par thème", "Attribué du", "Au", "Participants", "Tests remis", "Avec détails", "Thème", "Premier test", "Dernier test", "À revoir", "Tout est correct", "Détails par thème non enregistrés.", "Participants en erreur / participants avec réponses enregistrées. Dernière attribution par personne sur la période.", "Aucun test remis.", "Période incorrecte."],
+  de: ["Fehler nach Thema", "Zugewiesen ab", "Bis", "Teilnehmer", "Abgegeben", "Mit Details", "Thema", "Erster Test", "Letzter Test", "Wiederholen", "Alle Themen richtig", "Keine Themendetails erfasst.", "Personen mit Fehler / Personen mit erfassten Antworten. Letzte Zuweisung pro Person im Zeitraum.", "Keine Tests abgegeben.", "Ungültiger Zeitraum."],
+  pt: ["Erros por tema", "Atribuído de", "Até", "Participantes", "Entregues", "Com detalhes", "Tema", "Primeiro teste", "Último teste", "Rever", "Todos os temas corretos", "Detalhes por tema não registrados.", "Participantes com erro / participantes com respostas registradas. Última atribuição por pessoa no período.", "Nenhum teste entregue.", "Período inválido."],
+  ar: ["الأخطاء حسب الموضوع", "تاريخ التكليف من", "إلى", "المتدربون", "سلّموا الاختبار", "بتفاصيل", "الموضوع", "أول اختبار", "آخر اختبار", "للمراجعة", "جميع الإجابات صحيحة", "لم تسجل تفاصيل المواضيع.", "عدد المخطئين / عدد من سُجلت إجاباتهم. آخر تكليف لكل شخص في الفترة.", "لم تُسلّم اختبارات.", "فترة غير صالحة."],
+  zh: ["各主题答错情况", "分配起始日期", "截至", "学员", "已提交", "有明细", "主题", "首次测试", "最近测试", "建议复习", "全部正确", "未记录主题明细。", "答错人数 / 有答题记录的人数。每人仅统计该时段内最后一次分配。", "尚未提交测试。", "日期范围无效。"],
+  ja: ["項目別の誤答", "割り当て開始日", "終了日", "受講者", "提出済み", "詳細あり", "項目", "初回テスト", "最新テスト", "復習項目", "全問正解", "項目別の記録はありません。", "誤答者数 / 回答記録のある人数。期間内の各人の最新の割り当てが対象です。", "提出されたテストはありません。", "期間が正しくありません。"],
+  hi: ["विषय के अनुसार गलतियाँ", "आवंटन की शुरुआत", "तक", "प्रतिभागी", "जमा किए", "विवरण सहित", "विषय", "पहली परीक्षा", "नवीनतम परीक्षा", "दोहराएँ", "सभी उत्तर सही", "विषय का विवरण दर्ज नहीं है।", "गलती करने वाले / दर्ज उत्तर वाले प्रतिभागी। अवधि में हर व्यक्ति का अंतिम आवंटन।", "कोई परीक्षा जमा नहीं हुई।", "गलत अवधि।"],
+};
+for (const [lang, [title, from, to, learners, submitted, detailed, topic, first, latest, review, perfect, missing, basis, empty, invalid]] of Object.entries(topicCopy)) {
+  if (translations[lang]) translations[lang].topics = { title, from, to, learners, submitted, detailed, topic, first, latest, review, perfect, missing, basis, empty, invalid };
+}
+
+// Version 1: each pair of questions in the published assessment bank represents one topic.
+const assessmentTopics = {
+  "forklift-safety": {
+    sr: ["Ovlašćenje operatera", "Stanje vozila", "Teret i palete", "Pešaci i prolazi", "Odgovornost i evidencija"],
+    en: ["Operator authorization", "Vehicle condition", "Loads and pallets", "Pedestrians and aisles", "Accountability and records"],
+    es: ["Autorización", "Estado del vehículo", "Cargas y palés", "Peatones y pasillos", "Responsabilidad y registros"],
+    fr: ["Autorisation", "État du véhicule", "Charges et palettes", "Piétons et allées", "Responsabilités et registres"],
+    de: ["Fahrberechtigung", "Fahrzeugzustand", "Lasten und Paletten", "Fußgänger und Wege", "Verantwortung und Nachweise"],
+    pt: ["Autorização", "Estado do veículo", "Cargas e paletes", "Pedestres e corredores", "Responsabilidade e registros"],
+    ar: ["تصريح المشغل", "حالة المركبة", "الأحمال والمنصات", "المشاة والممرات", "المسؤولية والسجلات"],
+    zh: ["操作授权", "车辆状况", "载荷与托盘", "行人与通道", "责任与记录"],
+    ja: ["運転資格", "車両の状態", "荷物とパレット", "歩行者と通路", "責任と記録"],
+    hi: ["संचालक की अनुमति", "वाहन की स्थिति", "भार और पैलेट", "पैदल यात्री और रास्ते", "ज़िम्मेदारी और रिकॉर्ड"],
+  },
+  "working-at-heights": {
+    sr: ["Planiranje rada", "Zaštita prostora ispod", "Pregled opreme", "Platforma i ograde", "Plan spasavanja"],
+    en: ["Work planning", "Protection below", "Equipment inspection", "Platform and barriers", "Rescue planning"],
+    es: ["Planificación", "Protección inferior", "Inspección de equipos", "Plataforma y barreras", "Plan de rescate"],
+    fr: ["Planification", "Protection en contrebas", "Inspection du matériel", "Plateforme et barrières", "Plan de secours"],
+    de: ["Arbeitsplanung", "Schutz unterhalb", "Ausrüstungsprüfung", "Plattform und Geländer", "Rettungsplanung"],
+    pt: ["Planejamento", "Proteção da área inferior", "Inspeção do equipamento", "Plataforma e barreiras", "Plano de resgate"],
+    ar: ["تخطيط العمل", "الحماية في الأسفل", "فحص المعدات", "المنصة والحواجز", "خطة الإنقاذ"],
+    zh: ["作业计划", "下方防护", "设备检查", "平台和护栏", "救援计划"],
+    ja: ["作業計画", "下部の保護", "装備点検", "足場と手すり", "救助計画"],
+    hi: ["कार्य योजना", "नीचे के क्षेत्र की सुरक्षा", "उपकरण जाँच", "मंच और अवरोध", "बचाव योजना"],
+  },
+  "confined-space-entry": {
+    sr: ["Potreba za ulaskom", "Dozvola i izolacija", "Provera atmosfere", "Ventilacija i nadzor", "Spasavanje"],
+    en: ["Need for entry", "Permit and isolation", "Atmospheric checks", "Ventilation and supervision", "Rescue"],
+    es: ["Necesidad de entrada", "Permiso y aislamiento", "Atmósfera", "Ventilación y supervisión", "Rescate"],
+    fr: ["Nécessité de l’entrée", "Permis et isolation", "Atmosphère", "Ventilation et surveillance", "Secours"],
+    de: ["Einstiegsbedarf", "Erlaubnis und Isolierung", "Atmosphäre", "Lüftung und Aufsicht", "Rettung"],
+    pt: ["Necessidade de entrada", "Permissão e isolamento", "Atmosfera", "Ventilação e supervisão", "Resgate"],
+    ar: ["ضرورة الدخول", "التصريح والعزل", "فحص الجو", "التهوية والمراقبة", "الإنقاذ"],
+    zh: ["进入必要性", "许可与隔离", "空气检测", "通风和监护", "救援"],
+    ja: ["立入の必要性", "許可と隔離", "大気検査", "換気と監視", "救助"],
+    hi: ["प्रवेश की आवश्यकता", "अनुमति और अलगाव", "वायु जाँच", "वेंटिलेशन और निगरानी", "बचाव"],
+  },
+  "gas-leak-response": {
+    sr: ["Upozorenja", "Izvori paljenja", "Evakuacija", "Prijava i provera prisustva", "Odobrenje za povratak"],
+    en: ["Warnings", "Ignition sources", "Evacuation", "Reporting and head count", "Re-entry authorization"],
+    es: ["Alertas", "Fuentes de ignición", "Evacuación", "Aviso y recuento", "Permiso de regreso"],
+    fr: ["Alertes", "Sources d’inflammation", "Évacuation", "Signalement et comptage", "Autorisation de retour"],
+    de: ["Warnungen", "Zündquellen", "Evakuierung", "Meldung und Anwesenheit", "Rückkehrfreigabe"],
+    pt: ["Alertas", "Fontes de ignição", "Evacuação", "Relato e contagem", "Autorização de retorno"],
+    ar: ["التحذيرات", "مصادر الاشتعال", "الإخلاء", "الإبلاغ والحصر", "إذن العودة"],
+    zh: ["警报", "点火源", "疏散", "报告与清点", "返回许可"],
+    ja: ["警報", "着火源", "避難", "通報と点呼", "再入場許可"],
+    hi: ["चेतावनी", "प्रज्वलन स्रोत", "निकासी", "रिपोर्ट और गिनती", "वापसी की अनुमति"],
+  },
+};
+
 const overviewCopy = {
   sr: ["Učitavanje pregleda...", "Sva odeljenja", "Bez odeljenja", "Obučenost zaposlenih", "Sve obuke položene", "Nisu sve obuke položene", "Bez dodeljene obuke", "Napredak po kursu", "Nema dodeljenih obuka.", "Sertifikati pred istekom", "Narednih {days} dana", "Nema sertifikata koji ističu u ovom periodu."],
   en: ["Loading overview...", "All departments", "No department", "Employee training coverage", "Passed all assigned courses", "Training incomplete", "No training assigned", "Progress by course", "No training assigned.", "Expiring certificates", "Next {days} days", "No certificates expire in this period."],
@@ -2893,6 +2977,112 @@ function departmentOf(worker) {
   return name === "-" ? "" : name;
 }
 
+const topicReport = document.querySelector("[data-topic-report]");
+
+function renderTopicReport(language, data, result) {
+  const copy = translations[language].topics;
+  const p = translations[language].platform;
+  const overviewText = translations[language].overview;
+  const courseSelect = topicReport.querySelector("[data-topic-course]");
+  const department = topicReport.querySelector("[data-topic-department]");
+  const from = topicReport.querySelector("[data-topic-from]");
+  const to = topicReport.querySelector("[data-topic-to]");
+  const output = topicReport.querySelector("[data-topic-output]");
+  const download = topicReport.querySelector("[data-topic-export]");
+  const results = new Map((result?.ok && Array.isArray(result.data) ? result.data : []).map(r => [r.enrollmentId, r]));
+  const courses = data.courses.filter(hasFieldTest);
+  topicReport.hidden = !courses.length;
+  if (!courses.length) return;
+
+  const workers = new Map(data.workers.map(w => [getField(w, "id"), w]));
+  const departments = [...new Set(data.workers.map(departmentOf))].sort((a,b) => a.localeCompare(b, language));
+  const previousDepartment = department.value;
+  department.replaceChildren(new Option(overviewText.all, ""), ...departments.map(d => new Option(d || overviewText.other, ":" + d)));
+  if ([...department.options].some(o => o.value === previousDepartment)) department.value = previousDepartment;
+
+  const previousCourse = courseSelect.value;
+  const courseIds = new Set(data.enrollments.filter(e => results.get(getField(e, "id"))?.latestMissed).map(e => getField(e, "courseId")));
+  const preferred = courses.find(c => getField(c, "id") === previousCourse)
+    || courses.find(c => courseIds.has(getField(c, "id")))
+    || courses.find(c => getCourseCode(c) === "forklift-safety") || courses[0];
+  courseSelect.replaceChildren(...courses.map(c => new Option(getCourseTitle(c, language), getField(c, "id"))));
+  courseSelect.value = getField(preferred, "id");
+
+  function refresh() {
+    download.disabled = true;
+    download.onclick = null;
+    if (!result?.ok || !Array.isArray(result.data)) {
+      output.textContent = p.apiFallback;
+      return;
+    }
+    if (from.value && to.value && from.value > to.value) {
+      output.textContent = copy.invalid;
+      return;
+    }
+    const course = courses.find(c => getField(c, "id") === courseSelect.value);
+    const code = getCourseCode(course);
+    const labels = assessmentTopics[code][language];
+    const latest = new Map();
+    for (const e of data.enrollments) {
+      if (getField(e, "courseId") !== courseSelect.value) continue;
+      const workerId = getField(e, "workerId");
+      const worker = workers.get(workerId);
+      if (!worker || (department.value && department.value !== ":" + departmentOf(worker))) continue;
+      const assigned = new Date(getField(e, "enrolledAt"));
+      const day = [assigned.getFullYear(), String(assigned.getMonth()+1).padStart(2,"0"), String(assigned.getDate()).padStart(2,"0")].join("-");
+      if ((from.value && day < from.value) || (to.value && day > to.value)) continue;
+      if (!latest.has(workerId) || assigned > latest.get(workerId).assigned) {
+        latest.set(workerId, { assigned, worker, enrollment: e, result: results.get(getField(e, "id")) });
+      }
+    }
+    const submitted = [...latest.values()].filter(item => item.result);
+    const first = submitted.filter(item => Array.isArray(item.result.firstMissed));
+    const last = submitted.filter(item => Array.isArray(item.result.latestMissed));
+    output.innerHTML = `<div class="topic-counts">${[[copy.learners,latest.size],[copy.submitted,submitted.length],[copy.detailed,last.length]]
+      .map(([name,n]) => `<span>${name} <strong>${n}</strong></span>`).join("")}</div>`;
+    if (!last.length) {
+      const empty = document.createElement("p");
+      empty.textContent = submitted.length ? copy.missing : copy.empty;
+      output.append(empty);
+      return;
+    }
+
+    const rows = labels.map((label,index) => ({
+      label,
+      initial: first.filter(item => item.result.firstMissed.includes(index)).length,
+      review: last.filter(item => item.result.latestMissed.includes(index)),
+    })).sort((a,b) => b.review.length - a.review.length || b.initial - a.initial);
+
+    function metric(count, total) {
+      if (!total) return "–";
+      const percent = Math.round(100 * count / total);
+      return `<bdi>${count} / ${total}</bdi> <small>${percent}%</small><div class="topic-track" aria-hidden="true"><i style="width:${percent}%"></i></div>`;
+    }
+    output.insertAdjacentHTML("beforeend", `
+      <table class="topic-table">
+        <thead><tr><th scope="col">${copy.topic}</th><th scope="col">${copy.first}</th><th scope="col">${copy.latest}</th></tr></thead>
+        <tbody>${rows.map(r => `<tr>
+          <th scope="row">${r.review.length ? `<details><summary>${r.label}</summary><strong>${copy.review}</strong>
+            ${r.review.map(item => `<div>${escapeAttribute(getWorkerName(item.worker))} ${attemptLink(item.enrollment, language, course)}</div>`).join("")}
+          </details>` : r.label}</th>
+          <td>${metric(r.initial, first.length)}</td><td>${metric(r.review.length, last.length)}</td>
+        </tr>`).join("")}</tbody>
+      </table><p>${copy.basis}</p>`);
+    download.disabled = false;
+    download.onclick = () => {
+      const dept = department.selectedOptions[0].textContent;
+      downloadCsv("vr-academy-" + code + ".csv", [
+        [p.assignCourse, getCourseTitle(course,language)], [p.workerDepartment, /^[=+@-]/.test(dept) ? "'" + dept : dept],
+        [copy.from, from.value], [copy.to, to.value], [copy.learners, latest.size], [copy.submitted, submitted.length],
+        [copy.topic, copy.first, copy.first + " / " + copy.detailed, copy.latest, copy.latest + " / " + copy.detailed],
+        ...rows.map(r => [r.label, first.length ? r.initial : "", first.length, r.review.length, last.length]),
+      ]);
+    };
+  }
+  for (const control of [courseSelect, department, from, to]) control.onchange = refresh;
+  refresh();
+}
+
 function renderOverview(language, data) {
   overview.hidden = !data;
   departmentFilter.disabled = !data;
@@ -3255,9 +3445,9 @@ function getWorkerDetail(worker, language) {
   return `${getField(worker, "department") || "-"} · ${getField(worker, "employeeNumber") || ""}${email ? ` · ${email}` : ""}`;
 }
 
-function attemptLink(enrollment, language) {
+function attemptLink(enrollment, language, course) {
   const id = escapeAttribute(getField(enrollment, "id"));
-  return `<button class="history-link" type="button" data-attempt-history="${id}">${translations[language].history.attempts}</button>`;
+  return `<button class="history-link" type="button" data-attempt-history="${id}" data-course-code="${escapeAttribute(getCourseCode(course))}">${translations[language].history.attempts}</button>`;
 }
 
 function activityLabel(action, copy) {
@@ -3330,6 +3520,15 @@ async function showHistory(button) {
         meta.textContent = [record.companyId, record.targetId].filter(Boolean).join(" / ");
       }
       row.append(heading, detail, meta);
+      const topics = assessmentTopics[button.dataset.courseCode]?.[language];
+      if (id && topics && record.score != null) {
+        const review = document.createElement("span");
+        review.className = "attempt-topics";
+        review.textContent = !Array.isArray(record.missedTopics) ? copy.topics.missing
+          : record.missedTopics.length ? copy.topics.review + ": " + record.missedTopics.map(index => topics[index]).join(", ")
+          : copy.topics.perfect;
+        row.append(review);
+      }
       list.append(row);
     }
     list.scrollTop = 0;
@@ -3621,7 +3820,7 @@ function renderPlatform(language, apiData = null) {
               <div role="row" class="record-row enrollment-row">
                 <span role="cell">${getWorkerName(worker)}</span>
                 <span role="cell">${getCourseTitle(course, language) || "-"} ${availabilityBadge(course, language)}</span>
-                <span role="cell">${escapeAttribute(examId)}${attemptLink(enrollment, language)}</span>
+                <span role="cell">${escapeAttribute(examId)}${attemptLink(enrollment, language, course)}</span>
                 <span role="cell">${dueAt}</span>
                 <span role="cell">${getEnrollmentStatusLabel(getField(enrollment, "status"), language)}</span>
                 <span role="cell">${score ?? "-"}</span>
@@ -4060,6 +4259,146 @@ function setWorkerPortalMessage(message) {
   }
 }
 
+function practiceRow(plan, code, language) {
+  const labels = assessmentTopics[code]?.[language];
+  if (!plan?.questions?.length || !labels) return "";
+  const copy = translations[language].practice;
+  const topics = plan.questions.map(id => labels[Math.floor(id / 2)]).join(" · ");
+  const caption = plan.completedAt ? copy.done : translations[language].topics.review;
+  return `<div class="practice-row">
+    <span><strong>${caption}</strong> ${escapeAttribute(topics)}</span>
+    <button type="button" class="button secondary compact" data-practice="${escapeAttribute(plan.enrollmentId)}"
+      data-course-code="${escapeAttribute(code)}">${plan.completedAt ? copy.replay : copy.start}</button>
+  </div>`;
+}
+
+function openPractice(plan, code, language) {
+  const copy = translations[language].practice;
+  const bank = code === "working-at-heights"
+    ? (typeof heightsContent !== "undefined" && heightsContent)
+    : (typeof fieldCourses !== "undefined" && fieldCourses[code]);
+  if (!bank || !plan.questions.every(q => bank.en?.exam[q] && bank.sr?.exam[q])) {
+    setWorkerPortalMessage(copy.unavailable);
+    return;
+  }
+  const labels = assessmentTopics[code][language];
+  const dialog = document.createElement("dialog");
+  dialog.className = "history-dialog practice-dialog";
+  dialog.setAttribute("aria-labelledby", "practice-title");
+  dialog.innerHTML = `
+    <header>
+      <h2 id="practice-title">${copy.start}</h2>
+      <select aria-label="English / Srpski"><option value="en">English</option><option value="sr">Srpski</option></select>
+      <button type="button" class="button secondary" data-close aria-label="${translations[language].history.close}">&times;</button>
+    </header>
+    <p class="practice-note">${copy.note}</p>
+    <div class="practice-step"><strong></strong><bdi></bdi></div>
+    <progress max="${plan.questions.length}" value="0" aria-labelledby="practice-title"></progress>
+    <form>
+      <fieldset dir="ltr"></fieldset>
+      <div class="practice-feedback" role="status"></div>
+      <button type="submit" class="button primary"></button>
+    </form>`;
+  const selector = dialog.querySelector("select");
+  const progress = dialog.querySelector("progress");
+  const form = dialog.querySelector("form");
+  const fieldset = form.querySelector("fieldset");
+  const action = form.querySelector("button");
+  const feedback = form.querySelector(".practice-feedback");
+  const answers = [];
+  let order, state, selected;
+  selector.value = language === "sr" ? "sr" : "en";
+
+  function render() {
+    const question = plan.questions[answers.length];
+    const [prompt, choices, explanation] = bank[selector.value].exam[question];
+    dialog.querySelector(".practice-step strong").textContent = labels[Math.floor(question / 2)];
+    dialog.querySelector("bdi").textContent = (answers.length + 1) + " / " + plan.questions.length;
+    progress.value = answers.length + (state === "correct" ? 1 : 0);
+    fieldset.lang = selector.value;
+    fieldset.innerHTML = `<legend>${escapeAttribute(prompt)}</legend>` + order.map(i =>
+      `<label><input type="radio" name="choice" value="${i}" required ${i === selected ? "checked" : ""}>
+        <span>${escapeAttribute(choices[i])}</span></label>`).join("");
+    fieldset.disabled = state !== "question";
+    feedback.className = "practice-feedback " + state;
+    feedback.replaceChildren();
+    if (state !== "question") {
+      const reason = document.createElement("span");
+      reason.dir = "ltr";
+      reason.lang = selector.value;
+      reason.textContent = explanation;
+      feedback.append(state === "correct" ? copy.correct : copy.retry, reason);
+    }
+    action.disabled = state === "question" && selected == null;
+    action.textContent = state === "question" ? copy.check : state === "wrong" ? copy.retry :
+      answers.length + 1 < plan.questions.length ? copy.next : copy.finish;
+  }
+
+  function showQuestion() {
+    state = "question";
+    selected = null;
+    order = [0, 1, 2];
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    render();
+    if (dialog.open) fieldset.querySelector("input").focus();
+  }
+
+  selector.onchange = render;
+  fieldset.onchange = event => {
+    selected = Number(event.target.value);
+    action.disabled = false;
+  };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (action.disabled) return;
+    if (state === "question") {
+      state = selected === 0 ? "correct" : "wrong";
+      render();
+      action.focus();
+      return;
+    }
+    if (state === "wrong") return showQuestion();
+    const answer = { question: plan.questions[answers.length], choice: selected };
+    if (answers.length + 1 < plan.questions.length) {
+      answers.push(answer);
+      return showQuestion();
+    }
+    action.disabled = selector.disabled = true;
+    feedback.textContent = translations[language].checkPage.loading;
+    const result = await apiRequest(`/api/worker-portal/enrollments/${encodeURIComponent(plan.enrollmentId)}/practice`, {
+      method: "POST", auth: true, body: { examId: plan.examId, answers: [...answers, answer] },
+    });
+    if (!result.ok || !result.data?.completedAt) {
+      feedback.textContent = copy.error;
+      action.textContent = copy.retry;
+      action.disabled = selector.disabled = false;
+      return;
+    }
+    plan.completedAt = result.data.completedAt;
+    const trigger = workerPortalEnrollments.querySelector(`[data-practice="${CSS.escape(plan.enrollmentId)}"]`);
+    if (trigger) {
+      trigger.textContent = copy.replay;
+      trigger.closest(".practice-row").querySelector("strong").textContent = copy.done;
+    }
+    fieldset.remove();
+    selector.hidden = true;
+    feedback.textContent = copy.done;
+    action.textContent = translations[language].history.close;
+    action.disabled = false;
+    action.type = "button";
+    action.onclick = () => dialog.close();
+    if (dialog.open) action.focus();
+  };
+  dialog.querySelector("[data-close]").onclick = () => dialog.close();
+  dialog.addEventListener("close", () => dialog.remove(), { once:true });
+  showQuestion();
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
 function renderWorkerPortal(language, apiData = null, message = "") {
   if (!workerPortalEnrollments || !workerPortalCertificates) {
     return;
@@ -4085,6 +4424,7 @@ function renderWorkerPortal(language, apiData = null, message = "") {
   setWorkerPortalMetric("certificates", certificates.length);
   setWorkerPortalMessage(message || (worker ? dictionary.linkedWorker.replace("{name}", getWorkerName(worker)) : dictionary.noTraining));
 
+  const plans = new Map((data.practicePlans || []).map(plan => [plan.enrollmentId, plan]));
   workerPortalEnrollments.innerHTML = enrollments.length
     ? enrollments
         .map((enrollment) => {
@@ -4123,7 +4463,8 @@ function renderWorkerPortal(language, apiData = null, message = "") {
               <div>
                 <h3>${getCourseTitle(course, language) || "-"}</h3>
                 <p>${status} &middot; ${dictionary.dueDateLabel}: ${dueAt} &middot; ${dictionary.examIdLabel}: ${escapeAttribute(examId)} &middot; ${score == null ? "-" : score+"%"} ${translations[language].platform.score} &middot; ${getField(enrollment,"durationMinutes") ?? "-"} ${translations[language].platform.duration}</p>
-                ${getUnityBuildPath(course) ? attemptLink(enrollment, language) : ""}
+                ${getUnityBuildPath(course) ? attemptLink(enrollment, language, course) : ""}
+                ${practiceRow(plans.get(enrollmentId), getCourseCode(course), language)}
               </div>
               ${actionMarkup}
             </article>
@@ -4131,6 +4472,10 @@ function renderWorkerPortal(language, apiData = null, message = "") {
         })
         .join("")
     : `<article class="worker-item"><h3>${dictionary.noTraining}</h3><p>${dictionary.loginPrompt}</p></article>`;
+
+  for (const button of workerPortalEnrollments.querySelectorAll("[data-practice]")) {
+    button.onclick = () => openPractice(plans.get(button.dataset.practice), button.dataset.courseCode, language);
+  }
 
   workerPortalCertificates.innerHTML = certificates.length
     ? certificates
@@ -4500,13 +4845,14 @@ async function loadPlatformData(language) {
     return;
   }
 
-  const [profileResult, coursesResult, workersResult, certificatesResult, enrollmentsResult, usersResult] = await Promise.all([
+  const [profileResult, coursesResult, workersResult, certificatesResult, enrollmentsResult, usersResult, topicResult] = await Promise.all([
     apiRequest("/api/auth/me", { auth: true }),
     apiRequest("/api/courses"),
     apiRequest("/api/workers", { auth: true }),
     apiRequest("/api/certificates", { auth: true }),
     apiRequest("/api/enrollments", { auth: true }),
     overview ? null : apiRequest("/api/users", { auth: true }),
+    topicReport ? apiRequest("/api/enrollments/topic-results", { auth: true }) : null,
   ]);
   if (language !== currentLanguage) return;
 
@@ -4532,6 +4878,7 @@ async function loadPlatformData(language) {
     .replace("{company}", companyName);
 
   if (!coursesResult.ok || !workersResult.ok || !certificatesResult.ok || !enrollmentsResult.ok) {
+    if (topicReport) topicReport.hidden = true;
     platformDataLoadedFromApi = false;
     currentPlatformData = null;
     setPlatformSession(translations[language].platform.apiFallback, true);
@@ -4548,6 +4895,7 @@ async function loadPlatformData(language) {
     enrollments: enrollmentsResult.data || [],
     users: usersResult?.ok ? usersResult.data || [] : [],
   };
+  if (topicReport) renderTopicReport(language, currentPlatformData, topicResult);
   renderPlatform(language, {
     ...currentPlatformData,
   });

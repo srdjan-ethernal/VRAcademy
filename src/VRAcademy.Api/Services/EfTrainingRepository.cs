@@ -168,6 +168,43 @@ public sealed class EfTrainingRepository : ITrainingRepository
                 select a).ToList().OrderByDescending(a => a.StartedAt ?? a.CompletedAt).ToArray();
     }
 
+    public IReadOnlyCollection<EnrollmentTopicResult> GetTopicResults(Guid companyId)
+    {
+        var attempts = from a in _dbContext.TrainingAttempts.AsNoTracking()
+                       join e in _dbContext.Enrollments on a.EnrollmentId equals e.Id
+                       where e.Worker!.CompanyId == companyId && a.Score != null
+                       select a;
+        return EnrollmentTopicResult.Summarize(attempts);
+    }
+
+    private IQueryable<TrainingAttempt> PracticeAttempts(Guid companyId, Guid workerId) =>
+        from a in _dbContext.TrainingAttempts.AsNoTracking()
+        join e in _dbContext.Enrollments on a.EnrollmentId equals e.Id
+        where e.WorkerId == workerId && e.Worker!.CompanyId == companyId && a.ExamId == e.ExamId &&
+            (e.Status == EnrollmentStatus.Passed || e.Status == EnrollmentStatus.Failed) &&
+            a.AssessmentJson != null && a.Score < 100
+        select a;
+
+    public IReadOnlyCollection<PracticePlan> GetPracticePlans(Guid companyId, Guid workerId) =>
+        PracticeAttempts(companyId, workerId).AsEnumerable().Select(PracticePlan.From).OfType<PracticePlan>().ToArray();
+
+    public Result<PracticePlan> CompletePractice(Guid companyId, Guid workerId, Guid enrollmentId, PracticeSubmission submission)
+    {
+        var query = PracticeAttempts(companyId, workerId)
+            .Where(a => a.EnrollmentId == enrollmentId && a.ExamId == submission.ExamId);
+        var attempt = query.SingleOrDefault();
+        if (attempt == null || PracticePlan.From(attempt) is not { } plan || !plan.IsComplete(submission))
+            return Result<PracticePlan>.Failure("Invalid or outdated practice.");
+        if (plan.CompletedAt != null) return Result<PracticePlan>.Success(plan);
+
+        var now = DateTimeOffset.UtcNow;
+        query.Where(a => a.PracticeCompletedAt == null)
+            .ExecuteUpdate(s => s.SetProperty(a => a.PracticeCompletedAt, now));
+        var completed = query.Select(a => a.PracticeCompletedAt).SingleOrDefault();
+        return completed == null ? Result<PracticePlan>.Failure("Outdated practice.") :
+            Result<PracticePlan>.Success(plan with { CompletedAt = completed });
+    }
+
     public Result<Enrollment> StartEnrollment(Guid companyId, Guid workerId, Guid enrollmentId)
     {
         var enrollment = _dbContext.Enrollments.Include(e => e.Course)
@@ -227,13 +264,13 @@ public sealed class EfTrainingRepository : ITrainingRepository
 
     public Result<EnrollmentCompletionResponse> SubmitFieldTest(Guid companyId, Guid workerId, Guid enrollmentId, string courseCode, FieldTestSubmission submission)
     {
-        if (!UnityCourses.HasFieldTest(courseCode) || submission.Grade() is not int score)
+        if (!UnityCourses.HasFieldTest(courseCode) || submission.Assess() is not { } assessment)
             return Result<EnrollmentCompletionResponse>.Failure("Invalid field assessment.");
-        return Finish(companyId, workerId, enrollmentId, courseCode, submission.ExamId, score, submission.DurationMinutes);
+        return Finish(companyId, workerId, enrollmentId, courseCode, submission.ExamId, assessment.Score, submission.DurationMinutes, assessment.Serialize());
     }
 
     private Result<EnrollmentCompletionResponse> Finish(Guid companyId, Guid workerId, Guid enrollmentId,
-        string courseCode, string examId, int score, int durationMinutes)
+        string courseCode, string examId, int score, int durationMinutes, string? assessmentJson = null)
     {
         return _dbContext.Database.CreateExecutionStrategy().Execute(() =>
         {
@@ -258,10 +295,12 @@ public sealed class EfTrainingRepository : ITrainingRepository
             {
                 var updated = _dbContext.TrainingAttempts.Where(a => a.EnrollmentId == enrollmentId && a.ExamId == examId)
                     .ExecuteUpdate(s => s.SetProperty(a => a.Status, passed ? "Passed" : "Failed")
+                        .SetProperty(a => a.AssessmentJson, assessmentJson)
                         .SetProperty(a => a.Score, score).SetProperty(a => a.DurationMinutes, durationMinutes)
                         .SetProperty(a => a.CompletedAt, now));
                 if (updated == 0)
-                    _dbContext.TrainingAttempts.Add(new TrainingAttempt(enrollmentId, examId, null, now, completed.Status.ToString(), score, durationMinutes));
+                    _dbContext.TrainingAttempts.Add(new TrainingAttempt(enrollmentId, examId, null, now, completed.Status.ToString(), score, durationMinutes)
+                        { AssessmentJson = assessmentJson });
                 if (passed)
                     _dbContext.Certificates.Add(new CertificateEntity { Id = enrollmentId,
                         CertificateNumber = $"SS-{UnityCourses.CertificatePrefix(courseCode)}-{Guid.NewGuid():N}",

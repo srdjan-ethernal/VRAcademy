@@ -66,11 +66,18 @@ namespace VRAcademy.Api.Persistence.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("nvarchar(80)");
 
+                    b.Property<string>("AssessmentJson")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
                     b.Property<DateTimeOffset?>("CompletedAt")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<int?>("DurationMinutes")
                         .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("PracticeCompletedAt")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<int?>("Score")
                         .HasColumnType("int");

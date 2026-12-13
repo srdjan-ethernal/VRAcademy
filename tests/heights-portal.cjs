@@ -18,6 +18,10 @@ async function main() {
       data: { email:"heights@example.invalid", password:process.env.HEIGHTS_FIXTURE_PASSWORD } });
     assert(login.ok());
     const auth = await login.json();
+    assert.equal((await page.request.get(origin + "/api/enrollments/topic-results")).status(), 401);
+    assert.equal((await page.request.get(origin + "/api/enrollments/topic-results", {
+      headers: {Authorization:"Bearer " + auth.accessToken}
+    })).status(), 403);
     await page.addInitScript(({origin,auth}) => {
       if(location.origin !== origin) return;
       localStorage.setItem("safetySimApiBaseUrl", origin);
@@ -84,8 +88,41 @@ async function main() {
         assert.equal(await page.locator("[data-certificate-preview-name]").textContent(),"Test Worker");
         assert.equal(await page.locator("[data-certificate-preview-course]").textContent(),title);
       }
+      await page.goto(origin + "/worker.html");
+      const practice = page.locator(`[data-practice][data-course-code="${code}"]`);
+      await practice.click();
+      const dialog = page.locator(".practice-dialog");
+      const action = dialog.locator("form button");
+      for (let q = 0; q < 5 - correct; q++) {
+        if (correct === 3 && q === 0) {
+          await dialog.locator("select").selectOption("sr");
+          assert.equal(await dialog.locator("fieldset").getAttribute("lang"), "sr");
+          await dialog.locator("select").selectOption("en");
+          await dialog.locator('input[value="1"]').check();
+          await action.click();
+          await dialog.locator(".practice-feedback.wrong span").waitFor();
+          await action.click();
+        }
+        const prompt = await dialog.locator("legend").innerText();
+        const item = bank.exam.find(item => item[0] === prompt);
+        assert(item, prompt);
+        await dialog.getByLabel(item[1][0], {exact:true}).check();
+        await action.click();
+        await dialog.locator(".practice-feedback.correct span").waitFor();
+        await action.click();
+      }
+      await dialog.getByText("Practice completed",{exact:true}).waitFor();
+      await action.click();
+      await page.reload();
+      assert.equal(await practice.innerText(),"Practice again");
     }
-    console.log("Verified WebGL, fail, pass, certificate and retry: "+code);
+    await page.goto(origin + "/worker.html");
+    await page.locator(`[data-attempt-history][data-course-code="${code}"]`).click();
+    const reviews = page.locator(".attempt-topics");
+    await reviews.nth(1).waitFor();
+    assert.equal(await reviews.count(), 2);
+    assert.match(await reviews.first().innerText(), /^Review: .+/);
+    console.log("Verified WebGL, fail, pass, certificate, retry and topic feedback: "+code);
     }
     assert.deepEqual(errors,[]);
     console.log("Passed: portal launch, real WebGL, 60% failed, retake 80% passed, lost response retried, named certificate.");

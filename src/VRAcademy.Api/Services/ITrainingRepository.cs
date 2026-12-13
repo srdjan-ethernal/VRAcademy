@@ -19,6 +19,9 @@ public interface ITrainingRepository
 
     IReadOnlyCollection<Enrollment> GetEnrollments(Guid companyId);
     IReadOnlyCollection<TrainingAttempt> GetAttempts(Guid companyId, Guid enrollmentId, Guid? workerId);
+    IReadOnlyCollection<EnrollmentTopicResult> GetTopicResults(Guid companyId);
+    IReadOnlyCollection<PracticePlan> GetPracticePlans(Guid companyId, Guid workerId);
+    Result<PracticePlan> CompletePractice(Guid companyId, Guid workerId, Guid enrollmentId, PracticeSubmission submission);
 
     Result<Enrollment> CreateEnrollment(Guid companyId, CreateEnrollmentRequest request);
 
