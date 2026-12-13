@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Configuration;
 using VRAcademy.Api.Domain;
 using VRAcademy.Api.Persistence;
@@ -26,7 +27,14 @@ WebApplicationFactory<TrainingDbContext> Host() => new WebApplicationFactory<Tra
     {
         s.AddDbContext<TrainingDbContext>(o => o.UseSqlite($"Data Source={dbPath};Pooling=False")
             .ReplaceService<IModelCustomizer, TestDates>());
+        s.RemoveAll<IAuthService>();
+        s.RemoveAll<ITrainingRepository>();
+        s.RemoveAll<IBillingService>();
+        s.RemoveAll<AdminJournal>();
+        s.AddScoped<IBillingService, InMemoryBillingService>();
         s.AddScoped<IAuthService, EfAuthService>();
+        s.AddScoped<ITrainingRepository, EfTrainingRepository>();
+        s.AddScoped<AdminJournal>();
     }));
 void Check(bool ok, string name) { if (!ok) throw new InvalidOperationException(name); }
 if (preview)
@@ -76,7 +84,7 @@ try
         db.Companies.Add(northWorks);
         foreach (var role in roles)
             db.AuthSessions.Add(new AuthSessionEntity { AccessToken = role.ToString(), ExpiresAt = DateTimeOffset.UtcNow.AddHours(1),
-                User = new UserEntity { Id = Guid.NewGuid(), Company = company, Email = $"{role}@example.invalid", Role = role } });
+                User = new UserEntity { Id = Guid.NewGuid(), Company = company, Email = $"{role.ToString().ToLowerInvariant()}@example.invalid", Role = role } });
         await db.SaveChangesAsync();
         Check((await client.PostAsJsonAsync("/api/auth/register", account)).StatusCode == HttpStatusCode.Forbidden, "entry required");
         (await client.PostAsJsonAsync("/api/auth/panel", new { email = "tester@test.com" })).EnsureSuccessStatusCode();
@@ -85,13 +93,35 @@ try
             && (await unknown.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString() == "company_not_found", "unknown company handoff");
         Check(!db.Users.Any(u => u.Email == account.email) && !db.Workers.Any(w => w.Email == account.email)
             && !db.Companies.Any(c => c.Name == "Missing Company") && !db.DemoRequests.Any(), "no side effects for unknown company");
-        Check((await client.PostAsJsonAsync("/api/auth/register", account)).StatusCode == HttpStatusCode.Created, "worker registration without invitation");
+        Check((await client.PostAsJsonAsync("/api/auth/register", account)).StatusCode == HttpStatusCode.Forbidden, "uninvited registration denied");
+        var auth = scope.ServiceProvider.GetRequiredService<IAuthService>();
+        var invitation = auth.InviteCompanyUser(northWorks.Id, new(account.email, account.firstName, account.lastName, null, null, null), "http://localhost").Value!;
+        var signup = new { account.email, account.firstName, account.lastName, account.companyName, account.password, invitationCode = invitation.TemporaryPassword };
+        Check(!(await client.PostAsJsonAsync("/api/auth/login", account with { password = signup.invitationCode })).IsSuccessStatusCode, "temporary code is not a password");
+        Check((await client.PostAsJsonAsync("/api/auth/register", signup with { invitationCode = "invalid" })).StatusCode == HttpStatusCode.Forbidden, "incorrect code");
+        Check((await client.PostAsJsonAsync("/api/auth/register", signup with { password = signup.invitationCode })).StatusCode == HttpStatusCode.Forbidden, "new password required");
+        Check((await client.PostAsJsonAsync("/api/auth/register", signup)).StatusCode == HttpStatusCode.Created, "invited registration");
+        Check((await client.PostAsJsonAsync("/api/auth/register", signup)).StatusCode == HttpStatusCode.Forbidden, "code used once");
         Check(db.Workers.Single(w => w.Email == account.email).CompanyId == northWorks.Id &&
             db.Users.Single(u => u.Email == account.email).CompanyId == northWorks.Id, "selected tenant owns worker and user");
-        var auth = scope.ServiceProvider.GetRequiredService<IAuthService>();
         var external = new VRAcademy.Api.Models.ExternalLoginRequest("google@example.invalid", "Google", "Worker", true, northWorks.Id);
+        Check(!auth.LoginWithExternalProvider(external).IsSuccess, "uninvited Google registration denied");
+        auth.InviteCompanyUser(northWorks.Id, new(external.Email, "Google", "Worker", null, null, null), "http://localhost");
         Check(auth.LoginWithExternalProvider(external).Value?.User.CompanyId == northWorks.Id, "external signup uses selected tenant");
         Check(auth.LoginWithExternalProvider(external with { RegistrationCompanyId = company.Id }).Value?.User.CompanyId == northWorks.Id, "existing external user stays in original tenant");
+        client.DefaultRequestHeaders.Authorization = new("Bearer", roles[1].ToString());
+        var protectedReset = await client.PostAsJsonAsync("/api/users/reset-password",
+            new { email = "systemadministrator@example.invalid", newPassword = Guid.NewGuid().ToString("N") });
+        Check(protectedReset.StatusCode == HttpStatusCode.BadRequest, "company admin cannot reset a system administrator");
+        var invite = await client.PostAsJsonAsync("/api/invitations", new { email = "another@example.invalid", firstName = "Other", lastName = "Worker" });
+        invite.EnsureSuccessStatusCode();
+        var temporary = (await invite.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("temporaryPassword").GetString()!;
+        var journal = scope.ServiceProvider.GetRequiredService<AdminJournal>();
+        journal.Append(new(Guid.NewGuid(), northWorks.Id, Guid.NewGuid(), "admin@north.invalid", "assigned", null, DateTimeOffset.UtcNow));
+        var log = await client.GetFromJsonAsync<JsonElement>("/api/admin/activities");
+        Check(log.GetProperty("items").GetArrayLength() == 1 && log.GetProperty("items")[0].GetProperty("action").GetString() == "invited"
+            && !log.ToString().Contains(temporary), "tenant activity only, no secrets");
+        client.DefaultRequestHeaders.Authorization = null;
         for (var i = 1; i <= 26; i++)
         {
             var post = await client.PostAsJsonAsync("/api/demo-requests", new { firstName = $"Visitor {i}", lastName = "Test",
@@ -102,6 +132,15 @@ try
     Environment.SetEnvironmentVariable("Features__RequestDemo", null);
     using var restarted = Host();
     using var reader = restarted.CreateClient();
+    var resultUrl = "/api/exams/unknown/result";
+    var grade = new { status = "passed", score = 92, durationMinutes = 10 };
+    var settings = restarted.Services.GetRequiredService<IConfiguration>();
+    settings["ExamResults:Key"] = null;
+    Check((await reader.PostAsJsonAsync(resultUrl, grade)).StatusCode == HttpStatusCode.ServiceUnavailable, "external results disabled by default");
+    settings["ExamResults:Key"] = Guid.NewGuid().ToString("N");
+    Check((await reader.PostAsJsonAsync(resultUrl, grade)).StatusCode == HttpStatusCode.Unauthorized, "external results require a valid server key");
+    Check((await reader.PostAsJsonAsync($"/api/worker-portal/enrollments/{Guid.NewGuid()}/complete", grade)).StatusCode == HttpStatusCode.NotFound,
+        "legacy worker score submission removed");
     Check((await reader.PostAsJsonAsync("/api/auth/panel", new { email = "tester@test.com" })).StatusCode == HttpStatusCode.NotFound, "entry disabled by default");
     var demo = await reader.PostAsJsonAsync("/api/demo-requests", new { firstName = "Visitor 27", lastName = "New", email = "lead@example.invalid", industry = "Energy", company = "Missing Company" });
     Check(demo.StatusCode == HttpStatusCode.NoContent, "demo intake works with direct login");
@@ -116,6 +155,7 @@ try
         Check((await reader.GetAsync(url)).StatusCode == HttpStatusCode.Forbidden, "non-system role denied");
     }
     reader.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", roles[0].ToString());
+    Check((await reader.GetFromJsonAsync<JsonElement>("/api/admin/activities")).GetProperty("items").GetArrayLength() == 2, "system history across companies after restart");
     var first = await reader.GetAsync(url);
     first.EnsureSuccessStatusCode();
     Check(first.Headers.CacheControl?.NoStore == true, "no caching of contacts");
@@ -127,7 +167,9 @@ try
     Check(rows.Select(r => r.GetProperty("firstName").GetString())
         .SequenceEqual(Enumerable.Range(1,27).Reverse().Select(i => $"Visitor {i}")), "newest first across pages");
     Check((await reader.GetAsync(url + "?page=0")).StatusCode == HttpStatusCode.BadRequest, "invalid page");
-    Console.WriteLine("PASS: worker registration and login across restart, persisted demo requests, newest first, pagination and all three access levels.");
+    reader.DefaultRequestHeaders.Authorization = new("Bearer", roles[2].ToString());
+    Check((await reader.GetAsync("/api/admin/activities")).StatusCode == HttpStatusCode.Forbidden, "no worker access to journal");
+    Console.WriteLine("PASS: invitation activation, login across restart, tenant activity and demo access, persistence and paging.");
 }
 finally { File.Delete(dbPath); }
 
@@ -139,5 +181,6 @@ sealed class TestDates(ModelCustomizerDependencies dependencies) : ModelCustomiz
         // SQLite cannot order DateTimeOffset columns directly. Production uses SQL Server.
         model.Entity<DemoRequestEntity>().Property(r => r.CreatedAtUtc).HasConversion<long>();
         model.Entity<AuthSessionEntity>().Property(s => s.ExpiresAt).HasConversion<long>();
+        model.Entity<AdminActivity>().Property(a => a.OccurredAt).HasConversion<long>();
     }
 }

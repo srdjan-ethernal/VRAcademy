@@ -35,12 +35,25 @@ public sealed class EfAuthService : IAuthService
         if (companyId is null) return Result<AuthResponse>.Failure(PublicRegistration.CompanyNotFound);
         var normalizedEmail = NormalizeEmail(request.Email);
 
-        if (_dbContext.Users.Any(user => user.Email == normalizedEmail))
-        {
-            return Result<AuthResponse>.Failure("Korisnik sa ovom email adresom vec postoji.");
-        }
+        var invited = _dbContext.Users.Include(u => u.Company)
+            .SingleOrDefault(u => u.CompanyId == companyId && u.Email == normalizedEmail);
+        if (invited?.Company is null || invited.InvitationExpiresAt is not { } until || until <= DateTimeOffset.UtcNow ||
+            string.IsNullOrWhiteSpace(request.InvitationCode) || request.InvitationCode == request.Password ||
+            !VerifyPassword(request.InvitationCode, invited.PasswordHash, invited.PasswordSalt))
+            return Result<AuthResponse>.Failure(PublicRegistration.InvitationRequired);
 
-        return RegisterWorker(companyId, normalizedEmail, request.FirstName, request.LastName, request.Password);
+        return Activate(invited, request.Password);
+    }
+
+    private Result<AuthResponse> Activate(UserEntity user, string password)
+    {
+        var credentials = HashPassword(password);
+        user.PasswordHash = credentials.Hash;
+        user.PasswordSalt = credentials.Salt;
+        user.InvitationExpiresAt = null;
+        try { _dbContext.SaveChanges(); }
+        catch (DbUpdateConcurrencyException) { return Result<AuthResponse>.Failure(PublicRegistration.InvitationRequired); }
+        return Result<AuthResponse>.Success(CreateAuthResponse(user, user.Company!));
     }
 
     public Guid? FindRegistrationCompanyId(string name)
@@ -63,7 +76,7 @@ public sealed class EfAuthService : IAuthService
             .Include(existingUser => existingUser.Company)
             .SingleOrDefault(existingUser => existingUser.Email == normalizedEmail);
 
-        if (user is null || !VerifyPassword(request.Password, user.PasswordHash, user.PasswordSalt))
+        if (user is null || user.InvitationExpiresAt.HasValue || !VerifyPassword(request.Password, user.PasswordHash, user.PasswordSalt))
         {
             return Result<AuthResponse>.Failure("Email ili lozinka nisu ispravni.");
         }
@@ -84,51 +97,14 @@ public sealed class EfAuthService : IAuthService
             .Include(existingUser => existingUser.Company)
             .SingleOrDefault(existingUser => existingUser.Email == normalizedEmail);
 
-        if (user?.Company is not null)
+        if (user?.Company is null) return Result<AuthResponse>.Failure(PublicRegistration.InvitationRequired);
+        if (user.InvitationExpiresAt is { } until)
         {
-            return Result<AuthResponse>.Success(CreateAuthResponse(user, user.Company));
+            if (until <= DateTimeOffset.UtcNow || (request.RegistrationCompanyId.HasValue && request.RegistrationCompanyId != user.CompanyId))
+                return Result<AuthResponse>.Failure(PublicRegistration.InvitationRequired);
+            return Activate(user, CreateTemporaryPassword());
         }
-
-        if (!request.AllowRegistration)
-        {
-            return Result<AuthResponse>.Failure("Google nalog nije registrovan. Otvorite tab Registracija.");
-        }
-
-        return RegisterWorker(request.RegistrationCompanyId, normalizedEmail, request.FirstName, request.LastName, CreateTemporaryPassword());
-    }
-
-    private Result<AuthResponse> RegisterWorker(Guid? companyId, string email, string firstName, string lastName, string plainTextPassword)
-    {
-        var company = companyId.HasValue ? _dbContext.Companies.Find(companyId.Value) : null;
-        if (company is null)
-        {
-            return Result<AuthResponse>.Failure(PublicRegistration.CompanyNotFound);
-        }
-
-        // A public signup must not inherit a worker's existing training records.
-        if (_dbContext.Workers.Any(worker => worker.CompanyId == company.Id && worker.Email.ToLower() == email))
-        {
-            return Result<AuthResponse>.Failure(PublicRegistration.WorkerAlreadyExists);
-        }
-
-        var password = HashPassword(plainTextPassword);
-        var user = new UserEntity
-        {
-            Id = Guid.NewGuid(),
-            CompanyId = company.Id,
-            Email = email,
-            FirstName = firstName.Trim(),
-            LastName = lastName.Trim(),
-            Role = UserRole.User,
-            CreatedAt = DateTimeOffset.UtcNow,
-            PasswordHash = password.Hash,
-            PasswordSalt = password.Salt
-        };
-
-        _dbContext.Users.Add(user);
-        UserWorkerProvisioner.EnsureWorker(_dbContext, user);
-        _dbContext.SaveChanges();
-        return Result<AuthResponse>.Success(CreateAuthResponse(user, company));
+        return Result<AuthResponse>.Success(CreateAuthResponse(user, user.Company));
     }
 
     public Result<UserProfileResponse> GetCurrentUser(string accessToken)
@@ -199,7 +175,10 @@ public sealed class EfAuthService : IAuthService
             .ToList();
     }
 
-    public Result<UserProfileResponse> CreateCompanyUser(Guid companyId, CreateCompanyUserRequest request)
+    public Result<UserProfileResponse> CreateCompanyUser(Guid companyId, CreateCompanyUserRequest request) =>
+        CreateCompanyUser(companyId, request, null);
+
+    private Result<UserProfileResponse> CreateCompanyUser(Guid companyId, CreateCompanyUserRequest request, DateTimeOffset? invitationExpiresAt)
     {
         var validationError = ValidateCompanyUser(request);
         if (validationError is not null)
@@ -233,6 +212,7 @@ public sealed class EfAuthService : IAuthService
             FirstName = request.FirstName.Trim(),
             LastName = request.LastName.Trim(),
             Role = request.Role,
+            InvitationExpiresAt = invitationExpiresAt,
             CreatedAt = DateTimeOffset.UtcNow,
             PasswordHash = password.Hash,
             PasswordSalt = password.Salt
@@ -294,18 +274,19 @@ public sealed class EfAuthService : IAuthService
             request.FirstName,
             request.LastName,
             UserRole.User);
-        var userResult = CreateCompanyUser(companyId, createUserRequest);
+        var expires = DateTimeOffset.UtcNow.AddDays(7);
+        var userResult = CreateCompanyUser(companyId, createUserRequest, expires);
         if (!userResult.IsSuccess || userResult.Value is null)
         {
             return Result<InvitationResponse>.Failure(userResult.Error ?? "Korisnik nije kreiran.");
         }
 
-        var invitationUrl = $"{baseUrl.TrimEnd('/')}/login.html?email={Uri.EscapeDataString(userResult.Value.Email)}";
+        var invitationUrl = $"{baseUrl.TrimEnd('/')}/login.html?invite=1&email={Uri.EscapeDataString(userResult.Value.Email)}";
         return Result<InvitationResponse>.Success(new InvitationResponse(
             userResult.Value,
             temporaryPassword,
             invitationUrl,
-            DateTimeOffset.UtcNow.AddDays(7)));
+            expires));
     }
 
     public Result<UserProfileResponse> ResetPassword(Guid? companyId, ResetPasswordRequest request)
@@ -324,7 +305,7 @@ public sealed class EfAuthService : IAuthService
         var query = _dbContext.Users.Include(user => user.Company).Where(user => user.Email == normalizedEmail);
         if (companyId.HasValue)
         {
-            query = query.Where(user => user.CompanyId == companyId.Value);
+            query = query.Where(user => user.CompanyId == companyId.Value && user.Role != UserRole.SystemAdministrator);
         }
 
         var user = query.SingleOrDefault();
@@ -336,6 +317,7 @@ public sealed class EfAuthService : IAuthService
         var password = HashPassword(request.NewPassword);
         user.PasswordHash = password.Hash;
         user.PasswordSalt = password.Salt;
+        user.InvitationExpiresAt = null;
         _dbContext.AuthSessions.RemoveRange(_dbContext.AuthSessions.Where(session => session.UserId == user.Id));
         _dbContext.SaveChanges();
 

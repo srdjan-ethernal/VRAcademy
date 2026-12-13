@@ -87,8 +87,11 @@ Before DNS is moved, the application is also available at `http://SERVER_IP`. Th
 
 ### Private testing and demo requests
 
-Direct sign-in and registration are the default. New workers must enter the
-name of an existing company. An unknown name opens Request Demo instead of
+The sign-in panel opens directly by default. Existing accounts keep working.
+For a new worker, use **Platform > Workers > Invite employee**. Share the link
+and temporary code securely. The worker enters their company, invited email,
+the code and a different new password within seven days. Verified Google sign-in
+can activate a valid invitation for the same email. An unknown company opens Request Demo instead of
 creating an account or tenant. The intake API stays available in both modes;
 requests are saved only on submission. To make the demo form the default entry,
 set `REQUEST_DEMO_ENABLED=true` in the server's existing .env and run the deploy
@@ -213,6 +216,19 @@ bash deploy/hetzner/deploy.sh
 
 The database volume is preserved while the application container is rebuilt.
 
+## Training results
+
+Before deploying the first release with attempt history, take a database backup.
+The app applies the TrainingReliability migration at startup. Only the latest
+known state per existing assignment is available for migration.
+
+The four graded Unity simulations submit assessments. Fire protection, First Aid
+and Radioactive material handling do not report a trusted grade from the current
+browser builds; checking an assignment does not create a grade. PPE is practice.
+To integrate an external grading server, set `EXAM_RESULT_KEY` to a random
+secret (generate with `openssl rand -hex 32`), redeploy and configure the same
+secret on the grading server only. See [API](../../src/VRAcademy.Api/README.md).
+
 ## Database backup
 
 Create a verified SQL Server backup and copy it to `deploy/hetzner/backups`:
@@ -224,16 +240,25 @@ bash deploy/hetzner/backup.sh
 
 The script keeps local backups for 14 days. Copy these files to another machine or an external storage service because a backup stored only on the same VPS does not protect against total server loss.
 
-To run a backup every night at 02:30:
+The script checks SQL Server backup checksums with RESTORE VERIFYONLY and
+compares the host and container file hashes. To run once and then daily at
+02:30 UTC, install the timer (for /opt/vracademy only). Remove any old cron
+entry for this script first to avoid duplicate schedules.
 
 ```bash
-crontab -e
+cd /opt/vracademy
+sudo bash deploy/hetzner/install-backup-timer.sh
+sudo journalctl -u vracademy-backup.service -n 25
 ```
 
-Add:
+For a full restore drill use a **separate Linux Docker host** with enough RAM
+and disk for SQL Server and the restored database. Transfer a trusted backup
+securely. The script starts a disposable SQL Server Express container with no
+network, shared volumes or exposed ports, runs RESTORE and DBCC CHECKDB, and
+removes the container. It does not replace or modify the live database.
 
-```text
-30 2 * * * cd /opt/vracademy && bash deploy/hetzner/backup.sh >> /var/log/vracademy-backup.log 2>&1
+```bash
+bash deploy/hetzner/restore-check.sh /path/to/vracademy-YYYYMMDD-HHMMSS.bak
 ```
 
 ## Security notes

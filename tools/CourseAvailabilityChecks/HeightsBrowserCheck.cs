@@ -33,7 +33,9 @@ internal static class HeightsBrowserCheck
             var repo = scope.ServiceProvider.GetRequiredService<ITrainingRepository>();
             var password = Guid.NewGuid().ToString("N");
             const string email = "heights@example.invalid";
-            var user = auth.Register(new(email, password, "Test", "Worker", "Ethernal")).Value!.User;
+            var companyId = auth.FindRegistrationCompanyId("Ethernal")!.Value;
+            var invitation = auth.InviteCompanyUser(companyId, new(email, "Test", "Worker", null, null, null), "http://localhost").Value!;
+            var user = auth.Register(new(email, password, "Test", "Worker", "Ethernal", invitation.TemporaryPassword)).Value!.User;
             var worker = repo.GetWorkerByEmail(user.CompanyId, email)!;
             var courses = repo.GetCourses().Where(c => UnityCourses.HasFieldTest(c.Code)).ToArray();
             foreach(var course in courses)

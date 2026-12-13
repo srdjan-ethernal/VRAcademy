@@ -56,8 +56,32 @@ foreach (var repo in new ITrainingRepository[] { ef, new InMemoryTrainingReposit
             Check(pass.Certificate?.WorkerId == worker.Id && pass.Certificate.CourseId == course.Id && pass.Certificate.Id == id &&
                 pass.Certificate == retry.Certificate && repo.GetCertificatesForWorker(company, worker.Id).Count(c => c.CourseId == course.Id) == 1, "Exactly one certificate for this assignment");
             Check(repo.VerifyCertificate(pass.Certificate!.CertificateNumber) is not null, "Public verification");
+            var attempts = repo.GetAttempts(company, id, worker.Id);
+            Check(attempts.Count == 2 && attempts.First().Score == 80 && attempts.Last().Score == 60 &&
+                attempts.All(a => a.StartedAt != null && a.CompletedAt != null && a.DurationMinutes == 12), "Both attempts retained");
+            Check(repo.GetAttempts(Guid.NewGuid(), id, null).Count == 0 &&
+                repo.GetAttempts(company, id, Guid.NewGuid()).Count == 0, "Private attempt history");
+        }
+        else if (course.Code == "first-aid")
+        {
+            var id = result.Value!.Id;
+            var started = repo.StartEnrollment(company, worker.Id, id).Value!;
+            Check(repo.GetAttempts(company,id,null).Count == 1, "Resume is not a new attempt");
+            Check(!repo.CompleteExternalExam(started.ExamId, new("Passed", 10, 1)).IsSuccess, "Conflicting pass rejected");
+            Check(repo.CompleteExternalExam(started.ExamId, new("Failed", 50, 6)).IsSuccess, "Legacy failure recorded");
+            var next = repo.StartEnrollment(company, worker.Id, id).Value!;
+            Check(next.ExamId != started.ExamId && !repo.CompleteExternalExam(started.ExamId, new("Passed", 95, 3)).IsSuccess, "No stale results");
+            Check(repo.CompleteExternalExam(next.ExamId, new("Passed", 95, 7)).IsSuccess &&
+                repo.GetAttempts(company,id,null).Count == 2, "New confirmed result");
         }
     }
+    var open = repo.GetEnrollments(company).First(e => e.Status == EnrollmentStatus.InProgress);
+    var passed = repo.GetEnrollments(company).First(e => e.Status == EnrollmentStatus.Passed);
+    repo.ResetEnrollments(company);
+    Check(repo.GetAttempts(company, open.Id, worker.Id).Single().Status == "Reset" &&
+        repo.GetAttempts(company, passed.Id, worker.Id).First().Status == "Passed", "Reset retains historical attempts");
+    Check(repo.GetCertificatesForWorker(company, worker.Id).Count == 0, "Reset revokes test certificates");
+    Check(!repo.CompleteExternalExam(open.ExamId, new("Passed", 90, 6)).IsSuccess, "Reset invalidates outstanding exam identifiers");
     if (repo != ef) continue;
     Check(db.Enrollments.Count() == released.Count, "No new billable assignment for unreleased courses");
     var legacy = new EnrollmentEntity { Id = Guid.NewGuid(), WorkerId = worker.Id, CourseId = courses.First(c => !c.IsAvailable).Id,
@@ -83,5 +107,6 @@ sealed class SqliteDates(ModelCustomizerDependencies dependencies) : ModelCustom
     {
         base.Customize(model, context);
         model.Entity<CertificateEntity>().Property(c => c.IssuedAt).HasConversion<long>();
+        model.Entity<EnrollmentEntity>().Property(e => e.EnrolledAt).HasConversion<long>();
     }
 }

@@ -160,215 +160,122 @@ public sealed class EfTrainingRepository : ITrainingRepository
         return Result<Enrollment>.Success(ToDomain(enrollment));
     }
 
+    public IReadOnlyCollection<TrainingAttempt> GetAttempts(Guid companyId, Guid enrollmentId, Guid? workerId)
+    {
+        return (from a in _dbContext.TrainingAttempts.AsNoTracking()
+                join e in _dbContext.Enrollments on a.EnrollmentId equals e.Id
+                where e.Id == enrollmentId && e.Worker!.CompanyId == companyId && (workerId == null || e.WorkerId == workerId)
+                select a).ToList().OrderByDescending(a => a.StartedAt ?? a.CompletedAt).ToArray();
+    }
+
     public Result<Enrollment> StartEnrollment(Guid companyId, Guid workerId, Guid enrollmentId)
     {
-        var enrollment = _dbContext.Enrollments
-            .Include(existingEnrollment => existingEnrollment.Course)
-            .Include(existingEnrollment => existingEnrollment.Worker)
-            .SingleOrDefault(existingEnrollment =>
-                existingEnrollment.Id == enrollmentId &&
-                existingEnrollment.WorkerId == workerId &&
-                existingEnrollment.Worker != null &&
-                existingEnrollment.Worker.CompanyId == companyId);
+        var enrollment = _dbContext.Enrollments.Include(e => e.Course)
+            .SingleOrDefault(e => e.Id == enrollmentId && e.WorkerId == workerId && e.Worker!.CompanyId == companyId);
+        if (enrollment is null) return Result<Enrollment>.Failure("Training assignment not found.");
+        if (!UnityCourses.IsReleased(enrollment.Course?.Code)) return Result<Enrollment>.Failure(UnityCourses.ComingSoon);
+        if (enrollment.Status == EnrollmentStatus.Passed) return Result<Enrollment>.Failure("This assignment is already complete.");
+        if (enrollment.Status == EnrollmentStatus.InProgress) return Result<Enrollment>.Success(ToDomain(enrollment));
 
-        if (enrollment is null)
-        {
-            return Result<Enrollment>.Failure("Upis na kurs nije pronadjen.");
-        }
-
-        if (!UnityCourses.IsReleased(enrollment.Course?.Code))
-            return Result<Enrollment>.Failure(UnityCourses.ComingSoon);
-
-        if (UnityCourses.HasFieldTest(enrollment.Course?.Code))
-        {
-            var attempt = _dbContext.Enrollments.Where(e => e.Id == enrollmentId && e.WorkerId == workerId && e.Worker!.CompanyId == companyId);
-            var nextExamId = CreateExamId();
-            attempt.Where(e => e.Status == EnrollmentStatus.Enrolled || e.Status == EnrollmentStatus.Failed)
-                .ExecuteUpdate(s => s.SetProperty(e => e.Status, EnrollmentStatus.InProgress)
-                    .SetProperty(e => e.ExamId, nextExamId).SetProperty(e => e.Score, (int?)null)
-                    .SetProperty(e => e.DurationMinutes, (int?)null).SetProperty(e => e.CompletedAt, (DateTimeOffset?)null));
-            var current = attempt.AsNoTracking().Single();
-            return current.Status == EnrollmentStatus.InProgress
-                ? Result<Enrollment>.Success(ToDomain(current))
-                : Result<Enrollment>.Failure("This assignment is already complete.");
-        }
-
-        if (enrollment.Status == EnrollmentStatus.Passed)
-        {
-            return Result<Enrollment>.Failure("Polozena obuka ne moze ponovo da se pokrene.");
-        }
-
+        enrollment.ExamId = CreateExamId();
         enrollment.Status = EnrollmentStatus.InProgress;
         enrollment.CompletedAt = null;
         enrollment.Score = null;
         enrollment.DurationMinutes = null;
-        _dbContext.SaveChanges();
-
+        _dbContext.TrainingAttempts.Add(TrainingAttempt.Start(enrollment.Id, enrollment.ExamId));
+        try { _dbContext.SaveChanges(); }
+        catch (DbUpdateConcurrencyException)
+        {
+            _dbContext.ChangeTracker.Clear();
+            var current = _dbContext.Enrollments.AsNoTracking().SingleOrDefault(e =>
+                e.Id == enrollmentId && e.WorkerId == workerId && e.Worker!.CompanyId == companyId);
+            if (current?.Status != EnrollmentStatus.InProgress)
+                return Result<Enrollment>.Failure("This assignment has changed.");
+            return Result<Enrollment>.Success(ToDomain(current));
+        }
         return Result<Enrollment>.Success(ToDomain(enrollment));
     }
 
     public Result<EnrollmentCompletionResponse> CompleteEnrollment(Guid companyId, Guid enrollmentId, CompleteTrainingRequest request)
     {
-        var enrollment = _dbContext.Enrollments
-            .Include(existingEnrollment => existingEnrollment.Worker)
-            .SingleOrDefault(existingEnrollment =>
-                existingEnrollment.Id == enrollmentId &&
-                existingEnrollment.Worker != null &&
-                existingEnrollment.Worker.CompanyId == companyId);
+        var enrollment = _dbContext.Enrollments.AsNoTracking().Include(e => e.Course)
+            .SingleOrDefault(e => e.Id == enrollmentId && e.Worker!.CompanyId == companyId);
+        if (enrollment is null) return Result<EnrollmentCompletionResponse>.Failure("Training assignment not found.");
+        return CompleteLegacy(companyId, enrollment, request, null);
+    }
 
-        if (enrollment is null)
-        {
-            return Result<EnrollmentCompletionResponse>.Failure("Upis na kurs nije pronadjen.");
-        }
+    public Result<EnrollmentCompletionResponse> CompleteExternalExam(string examId, ExternalExamResultRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(examId)) return Result<EnrollmentCompletionResponse>.Failure("ExamId required.");
+        var enrollment = _dbContext.Enrollments.AsNoTracking().Include(e => e.Course).Include(e => e.Worker)
+            .SingleOrDefault(e => e.ExamId == examId.Trim());
+        if (enrollment?.Worker is null) return Result<EnrollmentCompletionResponse>.Failure("ExamId not found.");
+        return CompleteLegacy(enrollment.Worker.CompanyId, enrollment, new(request.Score, request.DurationMinutes), request);
+    }
 
-        if (enrollment.Status is EnrollmentStatus.Passed or EnrollmentStatus.Failed)
-        {
-            return Result<EnrollmentCompletionResponse>.Failure("Obuka je vec zavrsena.");
-        }
-
-        var course = _dbContext.Courses.Single(course => course.Id == enrollment.CourseId);
-        if (!UnityCourses.IsReleased(course.Code))
-            return Result<EnrollmentCompletionResponse>.Failure(UnityCourses.ComingSoon);
-        if (UnityCourses.HasFieldTest(course.Code))
-            return Result<EnrollmentCompletionResponse>.Failure(UnityCourses.FieldTestRequired);
-        var passed = request.Score >= course.PassScore;
-
-        enrollment.Status = passed ? EnrollmentStatus.Passed : EnrollmentStatus.Failed;
-        enrollment.CompletedAt = DateTimeOffset.UtcNow;
-        enrollment.Score = request.Score;
-        enrollment.DurationMinutes = request.DurationMinutes;
-
-        CertificateEntity? certificate = null;
-        if (passed)
-        {
-            certificate = new CertificateEntity
-            {
-                Id = Guid.NewGuid(),
-                CertificateNumber = CreateCertificateNumber(course.Code),
-                WorkerId = enrollment.WorkerId,
-                CourseId = enrollment.CourseId,
-                IssuedAt = DateTimeOffset.UtcNow,
-                ValidUntil = DateTimeOffset.UtcNow.AddMonths(course.ValidityMonths),
-                Status = CertificateStatus.Active
-            };
-
-            _dbContext.Certificates.Add(certificate);
-        }
-
-        _dbContext.SaveChanges();
-
-        return Result<EnrollmentCompletionResponse>.Success(new EnrollmentCompletionResponse(
-            ToDomain(enrollment),
-            certificate is null ? null : ToDomain(certificate)));
+    private Result<EnrollmentCompletionResponse> CompleteLegacy(Guid companyId, EnrollmentEntity enrollment,
+        CompleteTrainingRequest request, ExternalExamResultRequest? external)
+    {
+        var course = enrollment.Course!;
+        if (!UnityCourses.IsReleased(course.Code)) return Result<EnrollmentCompletionResponse>.Failure(UnityCourses.ComingSoon);
+        if (UnityCourses.HasFieldTest(course.Code)) return Result<EnrollmentCompletionResponse>.Failure(UnityCourses.FieldTestRequired);
+        if (enrollment.Status != EnrollmentStatus.InProgress || request.Score is < 0 or > 100 ||
+            request.DurationMinutes is < 1 or > 1440 || (external != null && !external.MatchesScore(course.PassScore)))
+            return Result<EnrollmentCompletionResponse>.Failure("Invalid result or inactive attempt.");
+        return Finish(companyId, enrollment.WorkerId, enrollment.Id, course.Code, enrollment.ExamId, request.Score, request.DurationMinutes);
     }
 
     public Result<EnrollmentCompletionResponse> SubmitFieldTest(Guid companyId, Guid workerId, Guid enrollmentId, string courseCode, FieldTestSubmission submission)
     {
         if (!UnityCourses.HasFieldTest(courseCode) || submission.Grade() is not int score)
             return Result<EnrollmentCompletionResponse>.Failure("Invalid field assessment.");
+        return Finish(companyId, workerId, enrollmentId, courseCode, submission.ExamId, score, submission.DurationMinutes);
+    }
 
+    private Result<EnrollmentCompletionResponse> Finish(Guid companyId, Guid workerId, Guid enrollmentId,
+        string courseCode, string examId, int score, int durationMinutes)
+    {
         return _dbContext.Database.CreateExecutionStrategy().Execute(() =>
         {
             using var tx = _dbContext.Database.BeginTransaction();
             var attempt = _dbContext.Enrollments.AsNoTracking().Where(e =>
                 e.Id == enrollmentId && e.WorkerId == workerId && e.Worker!.CompanyId == companyId &&
-                e.ExamId == submission.ExamId && e.Course!.Code == courseCode);
+                e.ExamId == examId && e.Course!.Code == courseCode);
             var course = attempt.Select(e => new { e.CourseId, e.Course!.PassScore, e.Course.ValidityMonths }).SingleOrDefault();
             if (course is null) return Result<EnrollmentCompletionResponse>.Failure("Training attempt not found.");
 
             var passed = score >= course.PassScore;
             var now = DateTimeOffset.UtcNow;
             var changed = _dbContext.Enrollments.Where(e => e.Id == enrollmentId && e.WorkerId == workerId &&
-                    e.CourseId == course.CourseId && e.ExamId == submission.ExamId && e.Status == EnrollmentStatus.InProgress)
+                    e.CourseId == course.CourseId && e.ExamId == examId && e.Status == EnrollmentStatus.InProgress)
                 .ExecuteUpdate(s => s.SetProperty(e => e.Status, passed ? EnrollmentStatus.Passed : EnrollmentStatus.Failed)
-                    .SetProperty(e => e.Score, score).SetProperty(e => e.DurationMinutes, submission.DurationMinutes)
+                    .SetProperty(e => e.Score, score).SetProperty(e => e.DurationMinutes, durationMinutes)
                     .SetProperty(e => e.CompletedAt, now));
-            // One certificate per assignment, in the same transaction as the grade.
-            if (changed == 1 && passed)
-            {
-                _dbContext.Certificates.Add(new CertificateEntity { Id = enrollmentId,
-                    CertificateNumber = $"SS-{UnityCourses.CertificatePrefix(courseCode)}-{Guid.NewGuid():N}",
-                    WorkerId = workerId, CourseId = course.CourseId, IssuedAt = now,
-                    ValidUntil = now.AddMonths(course.ValidityMonths), Status = CertificateStatus.Active });
-                _dbContext.SaveChanges();
-            }
             var completed = attempt.SingleOrDefault();
             if (completed is null || completed.Status is not (EnrollmentStatus.Passed or EnrollmentStatus.Failed))
                 return Result<EnrollmentCompletionResponse>.Failure("Start this assignment in My Portal first.");
+            if (changed == 1)
+            {
+                var updated = _dbContext.TrainingAttempts.Where(a => a.EnrollmentId == enrollmentId && a.ExamId == examId)
+                    .ExecuteUpdate(s => s.SetProperty(a => a.Status, passed ? "Passed" : "Failed")
+                        .SetProperty(a => a.Score, score).SetProperty(a => a.DurationMinutes, durationMinutes)
+                        .SetProperty(a => a.CompletedAt, now));
+                if (updated == 0)
+                    _dbContext.TrainingAttempts.Add(new TrainingAttempt(enrollmentId, examId, null, now, completed.Status.ToString(), score, durationMinutes));
+                if (passed)
+                    _dbContext.Certificates.Add(new CertificateEntity { Id = enrollmentId,
+                        CertificateNumber = $"SS-{UnityCourses.CertificatePrefix(courseCode)}-{Guid.NewGuid():N}",
+                        WorkerId = workerId, CourseId = course.CourseId, IssuedAt = now,
+                        ValidUntil = now.AddMonths(course.ValidityMonths), Status = CertificateStatus.Active });
+                _dbContext.SaveChanges();
+            }
             var certificate = completed.Status == EnrollmentStatus.Passed
                 ? _dbContext.Certificates.AsNoTracking().SingleOrDefault(c => c.Id == enrollmentId) : null;
             tx.Commit();
+            // ExecuteUpdate bypasses tracking. A subsequent retake must see the final state.
+            _dbContext.ChangeTracker.Clear();
             return Result<EnrollmentCompletionResponse>.Success(new(ToDomain(completed), certificate is null ? null : ToDomain(certificate)));
         });
-    }
-
-    public Result<EnrollmentCompletionResponse> CompleteExternalExam(string examId, ExternalExamResultRequest request)
-    {
-        if (string.IsNullOrWhiteSpace(examId))
-        {
-            return Result<EnrollmentCompletionResponse>.Failure("ExamId je obavezan.");
-        }
-
-        if (request.Score < 0 || request.Score > 100)
-        {
-            return Result<EnrollmentCompletionResponse>.Failure("Rezultat mora biti izmedju 0 i 100.");
-        }
-
-        if (request.DurationMinutes <= 0)
-        {
-            return Result<EnrollmentCompletionResponse>.Failure("Trajanje obuke mora biti vece od 0.");
-        }
-
-        var normalizedStatus = request.Status.Trim().ToLowerInvariant();
-        var passed = normalizedStatus is "passed" or "pass" or "polozeno" or "prosao";
-        var failed = normalizedStatus is "failed" or "fail" or "pao" or "nije polozeno";
-        if (!passed && !failed)
-        {
-            return Result<EnrollmentCompletionResponse>.Failure("Status mora biti Passed ili Failed.");
-        }
-
-        var enrollment = _dbContext.Enrollments
-            .SingleOrDefault(existingEnrollment => existingEnrollment.ExamId == examId.Trim());
-        if (enrollment is null)
-        {
-            return Result<EnrollmentCompletionResponse>.Failure("ExamId nije pronadjen.");
-        }
-
-        if (enrollment.Status is EnrollmentStatus.Passed or EnrollmentStatus.Failed)
-        {
-            return Result<EnrollmentCompletionResponse>.Failure("Obuka je vec zavrsena.");
-        }
-
-        var course = _dbContext.Courses.Single(course => course.Id == enrollment.CourseId);
-        if (!UnityCourses.IsReleased(course.Code))
-            return Result<EnrollmentCompletionResponse>.Failure(UnityCourses.ComingSoon);
-        if (UnityCourses.HasFieldTest(course.Code))
-            return Result<EnrollmentCompletionResponse>.Failure(UnityCourses.FieldTestRequired);
-        enrollment.Status = passed ? EnrollmentStatus.Passed : EnrollmentStatus.Failed;
-        enrollment.CompletedAt = DateTimeOffset.UtcNow;
-        enrollment.Score = request.Score;
-        enrollment.DurationMinutes = request.DurationMinutes;
-
-        CertificateEntity? certificate = null;
-        if (passed)
-        {
-            certificate = new CertificateEntity
-            {
-                Id = Guid.NewGuid(),
-                CertificateNumber = CreateCertificateNumber(course.Code),
-                WorkerId = enrollment.WorkerId,
-                CourseId = enrollment.CourseId,
-                IssuedAt = DateTimeOffset.UtcNow,
-                ValidUntil = DateTimeOffset.UtcNow.AddMonths(course.ValidityMonths),
-                Status = CertificateStatus.Active
-            };
-            _dbContext.Certificates.Add(certificate);
-        }
-
-        _dbContext.SaveChanges();
-        return Result<EnrollmentCompletionResponse>.Success(new EnrollmentCompletionResponse(
-            ToDomain(enrollment),
-            certificate is null ? null : ToDomain(certificate)));
     }
 
     public ResetEnrollmentsResponse ResetEnrollments(Guid companyId)
@@ -389,8 +296,15 @@ public sealed class EfTrainingRepository : ITrainingRepository
             .Where(certificate => enrollmentKeys.Contains(CreateEnrollmentCertificateKey(certificate.WorkerId, certificate.CourseId)))
             .ToList();
 
+        var open = _dbContext.TrainingAttempts
+            .Where(a => a.Status == "InProgress" && _dbContext.Enrollments.Any(e =>
+                e.Id == a.EnrollmentId && e.Worker!.CompanyId == companyId)).ToList();
+        foreach (var a in open)
+            _dbContext.Entry(a).CurrentValues.SetValues(a with { Status = "Reset", CompletedAt = DateTimeOffset.UtcNow });
+
         foreach (var enrollment in enrollments)
         {
+            enrollment.ExamId = CreateExamId();
             enrollment.Status = EnrollmentStatus.Enrolled;
             enrollment.CompletedAt = null;
             enrollment.Score = null;
@@ -614,11 +528,6 @@ public sealed class EfTrainingRepository : ITrainingRepository
             certificate.IssuedAt,
             certificate.ValidUntil,
             certificate.Status);
-    }
-
-    private static string CreateCertificateNumber(string courseCode)
-    {
-        return $"SS-{courseCode.ToUpperInvariant()}-{DateTimeOffset.UtcNow:yyyyMMddHHmmss}";
     }
 
     private static string CreateExamId()

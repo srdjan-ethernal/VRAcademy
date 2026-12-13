@@ -38,6 +38,7 @@ services:
       Features__RequestDemo: ${REQUEST_DEMO_ENABLED:-false}
       Database__Provider: SqlServer
       Database__ApplyMigrations: "true"
+      ExamResults__Key: ${EXAM_RESULT_KEY:-}
       Database__EnsureCreated: "false"
       Database__FallbackToInMemory: "false"
       Cors__AllowAnyOrigin: "false"

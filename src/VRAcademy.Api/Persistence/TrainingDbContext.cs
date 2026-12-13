@@ -13,6 +13,8 @@ public sealed class TrainingDbContext : DbContext
     }
 
     public DbSet<AuthSessionEntity> AuthSessions => Set<AuthSessionEntity>();
+    public DbSet<TrainingAttempt> TrainingAttempts => Set<TrainingAttempt>();
+    public DbSet<AdminActivity> AdminActivities => Set<AdminActivity>();
     public DbSet<DemoRequestEntity> DemoRequests => Set<DemoRequestEntity>();
 
     public DbSet<CertificateEntity> Certificates => Set<CertificateEntity>();
@@ -42,6 +44,20 @@ public sealed class TrainingDbContext : DbContext
         ConfigureWorkers(modelBuilder);
         ConfigureEnrollments(modelBuilder);
         ConfigureCertificates(modelBuilder);
+        modelBuilder.Entity<TrainingAttempt>(e =>
+        {
+            e.HasKey(a => new { a.EnrollmentId, a.ExamId });
+            e.Property(a => a.ExamId).HasMaxLength(80);
+            e.Property(a => a.Status).HasMaxLength(24);
+            e.HasOne<EnrollmentEntity>().WithMany().HasForeignKey(a => a.EnrollmentId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<AdminActivity>(e =>
+        {
+            e.HasKey(a => a.Id);
+            e.Property(a => a.ActorEmail).HasMaxLength(254);
+            e.Property(a => a.Action).HasMaxLength(64);
+            e.HasIndex(a => new { a.CompanyId, a.OccurredAt });
+        });
         SeedCatalog(modelBuilder);
     }
 
@@ -69,6 +85,7 @@ public sealed class TrainingDbContext : DbContext
             entity.Property(user => user.Role).HasConversion<string>().HasMaxLength(40).IsRequired();
             entity.Property(user => user.PasswordHash).HasMaxLength(128).IsRequired();
             entity.Property(user => user.PasswordSalt).HasMaxLength(64).IsRequired();
+            entity.Property(user => user.InvitationExpiresAt).IsConcurrencyToken();
             entity.HasIndex(user => user.Email).IsUnique();
             entity.HasOne(user => user.Company)
                 .WithMany(company => company.Users)
@@ -164,8 +181,8 @@ public sealed class TrainingDbContext : DbContext
         {
             entity.ToTable("Enrollments");
             entity.HasKey(enrollment => enrollment.Id);
-            entity.Property(enrollment => enrollment.ExamId).HasMaxLength(80);
-            entity.Property(enrollment => enrollment.Status).HasConversion<string>().HasMaxLength(40).IsRequired();
+            entity.Property(enrollment => enrollment.ExamId).HasMaxLength(80).IsConcurrencyToken();
+            entity.Property(enrollment => enrollment.Status).HasConversion<string>().HasMaxLength(40).IsRequired().IsConcurrencyToken();
             entity.Property(enrollment => enrollment.BillingStatus).HasConversion<string>().HasMaxLength(40).IsRequired();
             entity.Property(enrollment => enrollment.PriceCents).HasDefaultValue(2999).IsRequired();
             entity.Property(enrollment => enrollment.StripeCheckoutSessionId).HasMaxLength(255);

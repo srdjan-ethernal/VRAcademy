@@ -14,13 +14,24 @@ async function run() {
     const worker = { id: "w", firstName: "Test", lastName: "Worker" };
     const enrollments = codes.map(courseId => ({ id: "e-" + courseId, workerId: "w", courseId, status: "InProgress" }));
     courses.push({ id:"electronic-waste", code:"electronic-waste", nameEn:"Electronic Waste" });
-    let role = "CompanyAdministrator", writes = 0;
+    let role = "CompanyAdministrator", writes = 0, signup;
     await page.route("**/*", route => {
       const url = new URL(route.request().url());
       if (url.origin !== origin) return route.abort();
       if (url.pathname.startsWith("/api/")) {
         if (route.request().method() !== "GET") writes++;
+        if (url.pathname === "/api/auth/register") {
+          signup = route.request().postDataJSON();
+          return signup.companyName === "Missing"
+            ? route.fulfill({status:422, json:{code:"company_not_found"}})
+            : route.fulfill({status:403, json:{code:"invitation_required"}});
+        }
+        if (url.pathname.endsWith("/attempts")) return route.fulfill({ json: [
+          { status: "InProgress", examId: "new-attempt", startedAt: "2026-12-01T11:00:00Z" },
+          { status: "Failed", examId: "first-attempt", score: 0, durationMinutes: 3, completedAt: "2026-12-01T10:00:00Z" },
+        ] });
         const fixtures = {
+          "/api/admin/activities": {items:[{ action:"invited", actorEmail:"admin@example.invalid", occurredAt:"2026-12-01T12:00:00Z" }], hasMore:false},
           "/api/auth/me": { role }, "/api/courses": courses, "/api/workers": [worker],
           "/api/enrollments": enrollments, "/api/certificates": [], "/api/users": [],
           "/api/worker-portal/me": {worker, courses, enrollments, certificates: []},
@@ -60,6 +71,13 @@ async function run() {
     assert(await newCourse.locator("input").isDisabled());
     assert(!(await newCourse.locator("input").isChecked()));
     assert.equal(await page.locator("[data-enrollment-records] .course-coming-soon").count(),1);
+    await page.locator("[data-attempt-history]").first().click();
+    await page.locator("dialog strong").filter({hasText:"0%"}).waitFor();
+    await page.keyboard.press("Escape");
+    await page.goto(origin + "/platform-account.html");
+    await page.locator("[data-admin-activity]").click();
+    await page.locator("dialog span").filter({hasText:"admin@example.invalid"}).waitFor();
+    await page.locator("dialog [data-close]").click();
     await page.goto(origin + "/platform-finance.html");
     await page.locator("[data-billing-items] .course-coming-soon").first().waitFor();
     role = "User";
@@ -69,6 +87,11 @@ async function run() {
     await pending.waitFor();
     assert.equal(await pending.locator("button").count(),0);
     assert.equal(await page.locator("[data-worker-start-enrollment]").count(),8);
+    await page.setViewportSize({width:390, height:844});
+    await page.locator('[data-attempt-history="e-first-aid"]').click();
+    await page.locator("dialog small").filter({hasText:"first-attempt"}).waitFor();
+    assert(await page.locator("dialog").evaluate(el => el.scrollWidth <= el.clientWidth));
+    await page.keyboard.press("Escape");
     const query = "?courseId=chemical-waste&enrollmentId=e-chemical-waste";
     await page.goto(origin + "/training.html" + query);
     await page.locator("[data-training-message]").filter({hasText:"Coming soon"}).waitFor();
@@ -88,14 +111,30 @@ async function run() {
       assert.equal((await frame.getAttribute("src")).split("?")[0],entry);
       if(field.includes(code)) {
         assert.equal(new URL(await frame.getAttribute("src"),origin).searchParams.get("Scenario"),code);
-        await page.goto(origin+"/check.html?courseId="+code+"&enrollmentId=e-"+code);
-        await page.locator("[data-check-result].is-pending").waitFor();
       }
+      await page.goto(origin+"/check.html?courseId="+code+"&enrollmentId=e-"+code);
+      await page.locator("[data-check-result].is-pending").waitFor();
+      assert.equal(writes,0,"Result check must be read-only: " + code);
     }
     await page.goto(origin + "/check.html?courseId=working-at-heights&enrollmentId=e-working-at-heights");
     await page.locator("[data-check-result].is-pending").waitFor();
     assert.equal(writes,0,"Opening the Heights result must not submit a grade");
-    console.log("Passed: all catalog languages, assignments, billing, worker portal, check page and eight Unity courses.");
+    await page.evaluate(() => localStorage.removeItem("safetySimAuth"));
+    await page.goto(origin + "/login.html?invite=1&email=worker%40example.invalid");
+    const registration = page.locator('[data-auth-panel="register"]');
+    await registration.waitFor();
+    assert.equal(await registration.locator("[name=email]").inputValue(), "worker@example.invalid");
+    for (const [name, value] of Object.entries({firstName:"Test",lastName:"Worker",companyName:"Existing",password:"new-pass",invitationCode:"example-code"}))
+      await registration.locator("[name="+name+"]").fill(value);
+    await registration.locator("button[type=submit]").click();
+    await page.locator("[data-auth-message]").filter({hasText:"valid company invitation"}).waitFor();
+    assert.equal(signup.invitationCode, "example-code");
+    await registration.locator("[name=companyName]").fill("Missing");
+    await registration.locator("button[type=submit]").click();
+    await page.locator("[data-demo-panel]").waitFor();
+    assert.equal(await registration.locator("[name=invitationCode]").inputValue(), "");
+    assert.equal(await registration.locator("[name=password]").inputValue(), "");
+    console.log("Passed: catalog languages, assignments, billing, worker portal, read-only checks, eight Unity courses, histories and invitation sign-up.");
   } finally { await browser.close(); }
 }
 run().catch(err => { console.error(err); process.exitCode = 1; });

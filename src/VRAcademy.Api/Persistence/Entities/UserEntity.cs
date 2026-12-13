@@ -17,6 +17,7 @@ public sealed class UserEntity
     public UserRole Role { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? InvitationExpiresAt { get; set; }
 
     public byte[] PasswordHash { get; set; } = Array.Empty<byte>();
 

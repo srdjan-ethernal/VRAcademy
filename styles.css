@@ -1269,6 +1269,41 @@ h1 {
   font-size: 13px;
 }
 
+.history-link {
+  display: block;
+  padding: 6px 0;
+  background: none;
+  border: 0;
+  color: #0b706b;
+  font: inherit;
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+}
+.history-link:hover { text-decoration: underline; }
+.history-dialog {
+  width: min(600px, 94vw);
+  max-height: 90dvh;
+  border: 1px solid #d8e4e9;
+  border-radius: 8px;
+  color: #17212a;
+  padding: 18px;
+  overflow-wrap: anywhere;
+}
+.history-dialog::backdrop { background: rgb(12 30 38 / 44%); }
+.history-dialog header, .history-dialog footer:not([hidden]) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.history-dialog h2 { margin: 0; font-size: 1.25rem; }
+.history-dialog [data-close] { font-size: 1.5rem; padding: 0; width: 44px; min-height: 44px; }
+.history-list { margin-block: 12px; overflow-y: auto; max-height: 55dvh; }
+.history-list > div { display: grid; gap: 5px; padding-block: 12px; border-top: 1px solid #d8e4e9; }
+.history-list small { color: #536678; }
+
 .check-result {
   display: flex;
   gap: 14px;

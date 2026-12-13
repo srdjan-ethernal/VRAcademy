@@ -116,12 +116,14 @@ if (useInMemoryServices)
     builder.Services.AddSingleton<ITrainingRepository, InMemoryTrainingRepository>();
     builder.Services.AddSingleton<IAuthService, InMemoryAuthService>();
     builder.Services.AddSingleton<IBillingService, InMemoryBillingService>();
+    builder.Services.AddSingleton(new AdminJournal());
 }
 else
 {
     builder.Services.AddScoped<ITrainingRepository, EfTrainingRepository>();
     builder.Services.AddScoped<IAuthService, EfAuthService>();
     builder.Services.AddScoped<IBillingService, EfBillingService>();
+    builder.Services.AddScoped<AdminJournal>();
 }
 builder.Services.AddScoped<IEmailNotificationService, SmtpEmailNotificationService>();
 builder.Services.Configure<StripePaymentOptions>(builder.Configuration.GetSection(StripePaymentOptions.SectionName));
@@ -280,7 +282,10 @@ app.MapGet("/api", () => Results.Ok(new
         "POST /api/notifications/reminders",
         "GET /api/worker-portal/me",
         "POST /api/worker-portal/enrollments/{enrollmentId}/start",
-        "POST /api/worker-portal/enrollments/{enrollmentId}/complete",
+        "GET /api/enrollments/{enrollmentId}/attempts",
+        "GET /api/admin/activities",
+        "POST /api/worker-portal/enrollments/{enrollmentId}/heights-test",
+        "POST /api/worker-portal/enrollments/{enrollmentId}/field-test/{courseCode}",
         "POST /api/exams/{examId}/result"
     }
 }));
@@ -372,7 +377,9 @@ gatedAuth.MapPost("/register", (RegisterUserRequest request, IAuthService authSe
     var result = authService.Register(request);
     return result.Match(
         auth => Results.Created($"/api/users/{auth.User.Id}", auth),
-        error => error == PublicRegistration.CompanyNotFound
+        error => error == PublicRegistration.InvitationRequired
+            ? Results.Json(new { code = error, message = "A valid company invitation is required." }, statusCode: 403)
+            : error == PublicRegistration.CompanyNotFound
             ? Results.Json(new { code = error, message = "A registered company is required. You can request a demo on its behalf." }, statusCode: 422)
             : Results.BadRequest(new ProblemResponse(error)));
 });
@@ -572,6 +579,46 @@ app.MapGet("/api/system/demo-requests", async (HttpContext context, IAuthService
     return Results.Ok(new { items = rows.Take(pageSize), hasMore = rows.Count > pageSize });
 });
 
+RouteGroupBuilder AdminChanges(string action) => app.MapGroup("").AddEndpointFilter(async (context, next) =>
+{
+    var http = context.HttpContext;
+    var actor = ResolveCurrentUser(http.Request, http.RequestServices.GetRequiredService<IAuthService>()).Value;
+    if (actor is null) return Results.Unauthorized();
+    if (!IsCompanyAdministrator(actor)) return Results.StatusCode(403);
+    var result = await next(context);
+    if (result is IStatusCodeHttpResult { StatusCode: >= 200 and < 300 })
+    {
+        var journal = http.RequestServices.GetRequiredService<AdminJournal>();
+        journal.Append(AdminJournal.Entry(actor, action, (result as IValueHttpResult)?.Value, http.Request));
+    }
+    return result;
+});
+
+app.MapGet("/api/admin/activities", (HttpRequest request, IAuthService auth, AdminJournal journal, int? page) =>
+{
+    var actor = ResolveCurrentUser(request, auth).Value;
+    if (actor is null) return Results.Unauthorized();
+    if (!IsCompanyAdministrator(actor)) return Results.StatusCode(403);
+    if (page is < 1 or > 100000) return Results.BadRequest();
+    request.HttpContext.Response.Headers.CacheControl = "no-store";
+    var items = journal.Page(IsSystemAdministrator(actor) ? null : actor.CompanyId, page ?? 1);
+    return Results.Ok(new { items = items.Take(25), hasMore = items.Count > 25 });
+});
+
+app.MapGet("/api/enrollments/{enrollmentId:guid}/attempts", (Guid enrollmentId, HttpRequest request, IAuthService auth, ITrainingRepository repository) =>
+{
+    var actor = ResolveCurrentUser(request, auth).Value;
+    if (actor is null) return Results.Unauthorized();
+    Guid? workerId = null;
+    if (!IsCompanyAdministrator(actor))
+    {
+        workerId = repository.GetWorkerByEmail(actor.CompanyId, actor.Email)?.Id;
+        if (!IsWorkerUser(actor) || workerId is null) return Results.StatusCode(403);
+    }
+    request.HttpContext.Response.Headers.CacheControl = "no-store";
+    return Results.Ok(repository.GetAttempts(actor.CompanyId, enrollmentId, workerId));
+});
+
 app.MapGet("/api/system/companies", (HttpRequest request, IAuthService authService) =>
 {
     var currentUser = ResolveCurrentUser(request, authService);
@@ -582,7 +629,7 @@ app.MapGet("/api/system/companies", (HttpRequest request, IAuthService authServi
         _ => Results.Unauthorized());
 });
 
-app.MapPost("/api/system/companies", (CreateCompanyRequest request, HttpRequest httpRequest, IAuthService authService) =>
+AdminChanges("companyCreated").MapPost("/api/system/companies", (CreateCompanyRequest request, HttpRequest httpRequest, IAuthService authService) =>
 {
     var currentUser = ResolveCurrentUser(httpRequest, authService);
     return currentUser.Match(
@@ -648,7 +695,7 @@ app.MapGet("/api/system/companies/{companyId:guid}/workers", (
         _ => Results.Unauthorized());
 });
 
-app.MapPatch("/api/system/companies/{companyId:guid}/subscription", (
+AdminChanges("subscriptionChanged").MapPatch("/api/system/companies/{companyId:guid}/subscription", (
     Guid companyId,
     UpdateCompanySubscriptionRequest request,
     HttpRequest httpRequest,
@@ -671,7 +718,7 @@ app.MapPatch("/api/system/companies/{companyId:guid}/subscription", (
         _ => Results.Unauthorized());
 });
 
-app.MapDelete("/api/system/companies/{companyId:guid}", (
+AdminChanges("companyDeleted").MapDelete("/api/system/companies/{companyId:guid}", (
     Guid companyId,
     HttpRequest httpRequest,
     IAuthService authService) =>
@@ -708,7 +755,7 @@ app.MapGet("/api/users", (HttpRequest request, IAuthService authService) =>
         _ => Results.Unauthorized());
 });
 
-app.MapPost("/api/users", (CreateCompanyUserRequest request, HttpRequest httpRequest, IAuthService authService) =>
+AdminChanges("userCreated").MapPost("/api/users", (CreateCompanyUserRequest request, HttpRequest httpRequest, IAuthService authService) =>
 {
     var currentUser = ResolveCurrentUser(httpRequest, authService);
     return currentUser.Match(
@@ -727,7 +774,7 @@ app.MapPost("/api/users", (CreateCompanyUserRequest request, HttpRequest httpReq
         _ => Results.Unauthorized());
 });
 
-app.MapPatch("/api/users/{userId:guid}/role", (
+AdminChanges("roleChanged").MapPatch("/api/users/{userId:guid}/role", (
     Guid userId,
     UpdateUserRoleRequest request,
     HttpRequest httpRequest,
@@ -755,7 +802,7 @@ app.MapPatch("/api/users/{userId:guid}/role", (
         _ => Results.Unauthorized());
 });
 
-app.MapPatch("/api/system/users/{userId:guid}/role", (
+AdminChanges("roleChanged").MapPatch("/api/system/users/{userId:guid}/role", (
     Guid userId,
     UpdateUserRoleRequest request,
     HttpRequest httpRequest,
@@ -783,7 +830,7 @@ app.MapPatch("/api/system/users/{userId:guid}/role", (
         _ => Results.Unauthorized());
 });
 
-app.MapPost("/api/users/reset-password", (ResetPasswordRequest request, HttpRequest httpRequest, IAuthService authService) =>
+AdminChanges("passwordReset").MapPost("/api/users/reset-password", (ResetPasswordRequest request, HttpRequest httpRequest, IAuthService authService) =>
 {
     var currentUser = ResolveCurrentUser(httpRequest, authService);
     return currentUser.Match(
@@ -803,7 +850,7 @@ app.MapPost("/api/users/reset-password", (ResetPasswordRequest request, HttpRequ
         _ => Results.Unauthorized());
 });
 
-app.MapPost("/api/invitations", (
+AdminChanges("invited").MapPost("/api/invitations", (
     InviteUserRequest request,
     HttpRequest httpRequest,
     IAuthService authService,
@@ -891,7 +938,7 @@ app.MapGet("/api/workers", (HttpRequest request, IAuthService authService, ITrai
         _ => Results.Unauthorized());
 });
 
-app.MapPost("/api/workers", (CreateWorkerRequest request, HttpRequest httpRequest, IAuthService authService, ITrainingRepository repository) =>
+AdminChanges("workerCreated").MapPost("/api/workers", (CreateWorkerRequest request, HttpRequest httpRequest, IAuthService authService, ITrainingRepository repository) =>
 {
     if (string.IsNullOrWhiteSpace(request.FirstName) || string.IsNullOrWhiteSpace(request.LastName))
     {
@@ -925,7 +972,7 @@ app.MapPost("/api/workers", (CreateWorkerRequest request, HttpRequest httpReques
         _ => Results.Unauthorized());
 });
 
-app.MapPost("/api/enrollments", (CreateEnrollmentRequest request, HttpRequest httpRequest, IAuthService authService, ITrainingRepository repository) =>
+AdminChanges("assigned").MapPost("/api/enrollments", (CreateEnrollmentRequest request, HttpRequest httpRequest, IAuthService authService, ITrainingRepository repository) =>
 {
     var currentUser = ResolveCurrentUser(httpRequest, authService);
     return currentUser.Match(
@@ -954,7 +1001,7 @@ app.MapGet("/api/enrollments", (HttpRequest request, IAuthService authService, I
         _ => Results.Unauthorized());
 });
 
-app.MapPost("/api/enrollments/reset", (HttpRequest request, IAuthService authService, ITrainingRepository repository) =>
+AdminChanges("assignmentsReset").MapPost("/api/enrollments/reset", (HttpRequest request, IAuthService authService, ITrainingRepository repository) =>
 {
     var currentUser = ResolveCurrentUser(request, authService);
     return currentUser.Match(
@@ -983,7 +1030,7 @@ app.MapGet("/api/billing/summary", (
         _ => Results.Unauthorized());
 });
 
-app.MapPost("/api/billing/checkout", async (
+AdminChanges("checkout").MapPost("/api/billing/checkout", async (
     HttpRequest request,
     IAuthService authService,
     IBillingService billingService,
@@ -1024,7 +1071,7 @@ app.MapPost("/api/billing/webhook", async (
         error => Results.BadRequest(new ProblemResponse(error)));
 });
 
-app.MapPost("/api/enrollments/{enrollmentId:guid}/complete", (
+AdminChanges("manualResult").MapPost("/api/enrollments/{enrollmentId:guid}/complete", (
     Guid enrollmentId,
     CompleteTrainingRequest request,
     HttpRequest httpRequest,
@@ -1096,7 +1143,7 @@ app.MapGet("/api/certificates/{certificateId:guid}", (Guid certificateId, HttpRe
         _ => Results.Unauthorized());
 });
 
-app.MapPost("/api/notifications/reminders", (
+AdminChanges("reminder").MapPost("/api/notifications/reminders", (
     SendReminderRequest request,
     HttpRequest httpRequest,
     IAuthService authService,
@@ -1207,64 +1254,16 @@ static IResult SubmitFieldTest(
         },
         _ => Results.Unauthorized());
 
-app.MapPost("/api/worker-portal/enrollments/{enrollmentId:guid}/complete", (
-    Guid enrollmentId,
-    CompleteTrainingRequest request,
-    HttpRequest httpRequest,
-    IAuthService authService,
-    ITrainingRepository repository) =>
-{
-    if (request.Score < 0 || request.Score > 100)
-    {
-        return Results.BadRequest(new ProblemResponse("Rezultat mora biti izmedju 0 i 100."));
-    }
-
-    if (request.DurationMinutes <= 0)
-    {
-        return Results.BadRequest(new ProblemResponse("Trajanje obuke mora biti vece od 0."));
-    }
-
-    var currentUser = ResolveCurrentUser(httpRequest, authService);
-    return currentUser.Match(
-        user =>
-        {
-            if (!IsWorkerUser(user))
-            {
-                return Results.Forbid();
-            }
-
-            var worker = repository.GetWorkerByEmail(user.CompanyId, user.Email);
-            if (worker is null)
-            {
-                return Results.NotFound(new ProblemResponse("Radnik sa email adresom prijavljenog korisnika nije pronadjen."));
-            }
-
-            var enrollment = repository.GetEnrollments(user.CompanyId)
-                .FirstOrDefault(item => item.Id == enrollmentId && item.WorkerId == worker.Id);
-            if (enrollment is null)
-            {
-                return Results.NotFound(new ProblemResponse("Upis na kurs nije pronadjen za prijavljenog radnika."));
-            }
-
-            if (repository.GetCourses().Any(course => course.Id == enrollment.CourseId
-                    && course.Code.Equals("personal-protective-equipment", StringComparison.OrdinalIgnoreCase)))
-            {
-                return Results.Conflict(new ProblemResponse("PPE vezba ne evidentira zvanican rezultat kursa."));
-            }
-
-            var result = repository.CompleteEnrollment(user.CompanyId, enrollmentId, request);
-            return result.Match(
-                completion => Results.Ok(completion),
-                error => Results.BadRequest(new ProblemResponse(error)));
-        },
-        _ => Results.Unauthorized());
-});
-
+// Only a trusted server may submit legacy exam results, never the browser using an ExamId alone.
 app.MapPost("/api/exams/{examId}/result", (
-    string examId,
-    ExternalExamResultRequest request,
+    string examId, ExternalExamResultRequest request, HttpRequest http, IConfiguration config,
     ITrainingRepository repository) =>
 {
+    var expected = config["ExamResults:Key"];
+    if (string.IsNullOrWhiteSpace(expected) || expected.Length < 32) return Results.StatusCode(503);
+    var provided = http.Headers["X-Exam-Result-Key"].ToString();
+    if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(expected), Encoding.UTF8.GetBytes(provided)))
+        return Results.Unauthorized();
     var result = repository.CompleteExternalExam(examId, request);
     return result.Match(
         completion => Results.Ok(completion),

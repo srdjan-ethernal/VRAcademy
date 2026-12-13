@@ -116,11 +116,12 @@ Ako je rezultat kursa najmanje 80, backend automatski izdaje sertifikat koji vaz
   "password": "TestPass123",
   "firstName": "Srdjan",
   "lastName": "Test",
-  "companyName": "Ethernal"
+  "companyName": "Ethernal",
+  "invitationCode": "<privremena lozinka iz pozivnice>"
 }
 ```
 
-Naziv postojece kompanije je obavezan. Registracija kreira nalog sa ulogom `User` i profil radnika u toj kompaniji. Nepoznat naziv vraca HTTP 422 sa kodom `company_not_found`, bez kreiranja naloga ili kompanije. Portal tada otvara Request Demo. Za postojece profile radnika nalog dodaje administrator kompanije.
+Registracija aktivira pozvani nalog za navedenu kompaniju i email. Pozivnica vazi sedam dana i koristi se jednom, uz novu lozinku razlicitu od privremene. Neispravna pozivnica vraca HTTP 403 (`invitation_required`). Nepoznata kompanija vraca HTTP 422 (`company_not_found`) i otvara Request Demo bez kreiranja naloga.
 
 ### Login
 
@@ -156,7 +157,7 @@ Backend radi Google OAuth callback na:
 GET /api/auth/google/callback
 ```
 
-Postojeci Google korisnik ostaje u svojoj kompaniji. Za novi nalog koristi se kompanija proverena pri pokretanju Google registracije; uloga je `User`.
+Postojeci Google korisnik ostaje u svojoj kompaniji. Za prvu aktivaciju potrebna je vazeca pozivnica na istu verifikovanu Google adresu.
 
 Potrebna konfiguracija:
 
@@ -266,7 +267,9 @@ Body:
 
 `dueAt` je opcioni rok do kada zaposleni treba da polozi kurs. Dodelu kurseva i pregled svih statusa vidi samo `CompanyAdministrator` ili `SystemAdministrator`. Obican `User` vidi samo svoje kurseve kroz `GET /api/worker-portal/me`.
 
-Odgovor za dodeljenu obuku sadrzi `examId`. Poseban program za polaganje dobija taj identifikator, a rezultat vraca ovako:
+Za svaki novi pokusaj preuzeti `examId` iz odgovora na `POST /api/worker-portal/enrollments/{enrollmentId}/start`, ne iz prvobitne dodele. Nastavak otvorenog pokusaja zadrzava isti ID. Istorija: `GET /api/enrollments/{enrollmentId}/attempts` (radnik samo svoja polaganja). Dnevnik uspesnih administrativnih promena: `GET /api/admin/activities?page=1`, po 25 stavki.
+
+Za obuke bez integrisanog testa rezultat salje pouzdani serverski servis, nikada browser. Podesiti `ExamResults__Key` (na Hetzneru `EXAM_RESULT_KEY`, najmanje 32 znaka). Bez konfiguracije ruta vraca 503, bez ispravnog kljuca 401. Status mora da odgovara oceni i pragu prolaznosti kursa.
 
 ```json
 {
@@ -280,4 +283,5 @@ Ruta:
 
 ```text
 POST /api/exams/{examId}/result
+X-Exam-Result-Key: <serverski kljuc>
 ```

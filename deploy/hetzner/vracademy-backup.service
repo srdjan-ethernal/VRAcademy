@@ -1,0 +1,11 @@
+[Unit]
+Description=VR Academy SQL Server backup and integrity verification
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/vracademy
+ExecStart=/bin/bash /opt/vracademy/deploy/hetzner/backup.sh
+TimeoutStartSec=1h
+UMask=0077

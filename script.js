@@ -1368,6 +1368,22 @@ for (const [lang, [title, received, refresh, loading, empty, error, page]] of Ob
   if (translations[lang]) translations[lang].demoInbox = {title, received, refresh, loading, empty, error, page};
 }
 
+const reliabilityCopy = {
+  sr: ["Istorija pokušaja","Aktivnosti administratora","Nema zapisa.","Zatvori","Resetovano","Privremena lozinka iz pozivnice","Unesite važeću pozivnicu administratora kompanije i izaberite drugačiju novu lozinku."],
+  en: ["Attempt history","Admin activity","No records yet.","Close","Reset","Temporary password from invitation","Use a valid company invitation and choose a different new password."],
+  es: ["Historial de intentos","Actividad administrativa","Sin registros.","Cerrar","Reiniciado","Contraseña temporal de la invitación","Usa una invitación válida de la empresa y elige una contraseña diferente."],
+  fr: ["Historique des tentatives","Activité des administrateurs","Aucune entrée.","Fermer","Réinitialisé","Mot de passe temporaire de l’invitation","Utilisez une invitation valide de votre entreprise et choisissez un autre mot de passe."],
+  de: ["Versuchsverlauf","Administratoraktivitäten","Keine Einträge.","Schließen","Zurückgesetzt","Temporäres Passwort aus der Einladung","Verwenden Sie eine gültige Firmeneinladung und wählen Sie ein anderes Passwort."],
+  pt: ["Histórico de tentativas","Atividade administrativa","Sem registos.","Fechar","Reiniciado","Senha temporária do convite","Use um convite válido da empresa e escolha outra senha."],
+  ar: ["سجل المحاولات","نشاط المسؤولين","لا توجد سجلات.","إغلاق","تمت إعادة الضبط","كلمة المرور المؤقتة في الدعوة","استخدم دعوة صالحة من الشركة واختر كلمة مرور جديدة مختلفة."],
+  zh: ["尝试记录","管理员活动","暂无记录。","关闭","已重置","邀请中的临时密码","请使用有效的公司邀请并设置不同的新密码。"],
+  ja: ["受験履歴","管理者の操作履歴","記録はありません。","閉じる","リセット済み","招待の一時パスワード","有効な会社の招待を使い、別のパスワードを設定してください。"],
+  hi: ["प्रयासों का इतिहास","प्रशासक की गतिविधि","कोई रिकॉर्ड नहीं।","बंद करें","रीसेट","निमंत्रण का अस्थायी पासवर्ड","कंपनी के मान्य निमंत्रण का उपयोग करें और अलग नया पासवर्ड चुनें।"],
+};
+for (const [lang, [attempts, activity, empty, close, reset, code, inviteError]] of Object.entries(reliabilityCopy)) {
+  if (translations[lang]) translations[lang].history = { attempts, activity, empty, close, reset, code, inviteError };
+}
+
 const scenarios = [
   {
     code: "fire-protection",
@@ -1976,7 +1992,7 @@ if (pageName === "login") {
 
   const authError = new URLSearchParams(window.location.search).get("authError");
   if (authError) {
-    window.setTimeout(() => setAuthMessage(authError, "error"), 0);
+    window.setTimeout(() => setAuthMessage(authError === "invitation_required" ? translations[currentLanguage].history.inviteError : authError, "error"), 0);
   }
 }
 
@@ -3090,6 +3106,99 @@ function getWorkerDetail(worker, language) {
   return `${getField(worker, "department") || "-"} · ${getField(worker, "employeeNumber") || ""}${email ? ` · ${email}` : ""}`;
 }
 
+function attemptLink(enrollment, language) {
+  const id = escapeAttribute(getField(enrollment, "id"));
+  return `<button class="history-link" type="button" data-attempt-history="${id}">${translations[language].history.attempts}</button>`;
+}
+
+function activityLabel(action, copy) {
+  const p = copy.platform;
+  const s = copy.systemAdmin;
+  return ({
+    companyCreated: s.createSuccess, subscriptionChanged: s.updateSuccess, companyDeleted: s.deleteSuccess,
+    userCreated: copy.auth.registerButton, roleChanged: p.roleChangeSuccess, passwordReset: p.resetTitle,
+    invited: p.inviteTitle, workerCreated: p.addWorkerSuccess, assigned: p.assignTraining,
+    assignmentsReset: p.resetTraining, manualResult: p.completeTraining, reminder: p.notificationAction,
+    checkout: p.financePayButton,
+  })[action] || action;
+}
+
+async function showHistory(button) {
+  const language = currentLanguage;
+  const copy = translations[language];
+  const id = button.dataset.attemptHistory;
+  const dialog = document.createElement("dialog");
+  dialog.className = "history-dialog";
+  dialog.setAttribute("aria-labelledby", "history-heading");
+  dialog.innerHTML = `
+    <header><h2 id="history-heading"></h2><button type="button" class="button secondary" data-close>&times;</button></header>
+    <div class="history-list" aria-live="polite"></div>
+    <footer hidden><button type="button" class="button secondary"></button><span></span><button type="button" class="button secondary"></button></footer>`;
+  dialog.querySelector("h2").textContent = id ? copy.history.attempts : copy.history.activity;
+  const close = dialog.querySelector("[data-close]");
+  close.setAttribute("aria-label", copy.history.close);
+  close.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => dialog.remove(), { once: true });
+  const list = dialog.querySelector(".history-list");
+  const footer = dialog.querySelector("footer");
+  const [previous, next] = footer.querySelectorAll("button");
+  previous.textContent = copy.platform.paginationPrevious;
+  next.textContent = copy.platform.paginationNext;
+  const formatter = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" });
+  const date = value => value ? formatter.format(new Date(value)) : "";
+  document.body.append(dialog);
+  dialog.showModal();
+
+  async function load(page) {
+    previous.disabled = next.disabled = true;
+    list.textContent = copy.checkPage.loading;
+    const path = id ? `/api/enrollments/${encodeURIComponent(id)}/attempts` : `/api/admin/activities?page=${page}`;
+    const result = await apiRequest(path, { auth: true });
+    if (!dialog.open) return;
+    const records = id ? result.data : result.data?.items;
+    if (!result.ok || !Array.isArray(records)) {
+      list.textContent = copy.platform.apiFallback;
+      previous.disabled = page <= 1;
+      previous.onclick = () => load(page - 1);
+      return;
+    }
+    list.textContent = records.length ? "" : copy.history.empty;
+    for (const record of records) {
+      const row = document.createElement("div");
+      const heading = document.createElement("strong");
+      const detail = document.createElement("span");
+      const meta = document.createElement("small");
+      if (id) {
+        const status = record.status === "Reset" ? copy.history.reset : getEnrollmentStatusLabel(record.status, language);
+        const score = record.score == null ? "" : record.score + "%";
+        const duration = record.durationMinutes == null ? "" : record.durationMinutes + " " + copy.platform.duration;
+        heading.textContent = [status, score, duration].filter(Boolean).join(" · ");
+        detail.textContent = [date(record.startedAt), date(record.completedAt)].filter(Boolean).join(" → ");
+        meta.textContent = copy.checkPage.examId + ": " + record.examId;
+      } else {
+        heading.textContent = activityLabel(record.action, copy);
+        detail.textContent = [date(record.occurredAt), record.actorEmail].join(" · ");
+        meta.textContent = [record.companyId, record.targetId].filter(Boolean).join(" / ");
+      }
+      row.append(heading, detail, meta);
+      list.append(row);
+    }
+    list.scrollTop = 0;
+    footer.hidden = page === 1 && !result.data.hasMore;
+    footer.querySelector("span").textContent = page;
+    previous.disabled = page <= 1;
+    next.disabled = !result.data.hasMore;
+    previous.onclick = () => load(page - 1);
+    next.onclick = () => load(page + 1);
+  }
+  await load(1);
+}
+
+document.addEventListener("click", event => {
+  const button = event.target.closest("[data-attempt-history], [data-admin-activity]");
+  if (button) showHistory(button);
+});
+
 function getEnrollmentStatusLabel(status, language) {
   const normalized = String(status || "Enrolled").toLowerCase();
   const dictionary = translations[language].platform;
@@ -3383,7 +3492,7 @@ function renderPlatform(language, apiData = null) {
               <div role="row" class="record-row enrollment-row">
                 <span role="cell">${getWorkerName(worker)}</span>
                 <span role="cell">${getCourseTitle(course, language) || "-"} ${availabilityBadge(course, language)}</span>
-                <span role="cell">${examId}</span>
+                <span role="cell">${escapeAttribute(examId)}${attemptLink(enrollment, language)}</span>
                 <span role="cell">${dueAt}</span>
                 <span role="cell">${getEnrollmentStatusLabel(getField(enrollment, "status"), language)}</span>
                 <span role="cell">${score ?? "-"}</span>
@@ -3861,7 +3970,7 @@ function renderWorkerPortal(language, apiData = null, message = "") {
           const normalizedStatus = String(getField(enrollment, "status") || "").toLowerCase();
           const canStart =
             normalizedStatus === "enrolled" || normalizedStatus === "inprogress" || normalizedStatus === "failed";
-          const canCheck = normalizedStatus === "inprogress" || (hasFieldTest(course) && ["passed", "failed"].includes(normalizedStatus));
+          const canCheck = ["inprogress", "passed", "failed"].includes(normalizedStatus);
           const actionMarkup = !getUnityBuildPath(course) ? availabilityBadge(course, language) : canStart || canCheck
             ? `
               <div class="worker-course-actions">
@@ -3884,7 +3993,8 @@ function renderWorkerPortal(language, apiData = null, message = "") {
               <img src="${getCourseImage(course)}" alt="${getCourseAlt(course, language)}" loading="lazy" />
               <div>
                 <h3>${getCourseTitle(course, language) || "-"}</h3>
-                <p>${status} &middot; ${dictionary.dueDateLabel}: ${dueAt} &middot; ${dictionary.examIdLabel}: ${examId} &middot; ${score ?? "-"}% ${translations[language].platform.score} &middot; ${duration} ${translations[language].platform.duration}</p>
+                <p>${status} &middot; ${dictionary.dueDateLabel}: ${dueAt} &middot; ${dictionary.examIdLabel}: ${escapeAttribute(examId)} &middot; ${score == null ? "-" : score+"%"} ${translations[language].platform.score} &middot; ${getField(enrollment,"durationMinutes") ?? "-"} ${translations[language].platform.duration}</p>
+                ${getUnityBuildPath(course) ? attemptLink(enrollment, language) : ""}
               </div>
               ${actionMarkup}
             </article>
@@ -4056,9 +4166,7 @@ function renderCheckPage(language) {
   const title = getCourseTitle(course, language) || dictionary.title;
   const normalizedStatus = String(getField(enrollment, "status") || "").toLowerCase();
   const passed = normalizedStatus === "passed";
-  const graded = hasFieldTest(course);
-  const pending = (graded || getCourseCode(course) === "personal-protective-equipment")
-    && !passed && normalizedStatus !== "failed";
+  const pending = !passed && normalizedStatus !== "failed";
   const canShowCertificate = Boolean(certificate) && passed;
   const score = getField(enrollment, "score");
 
@@ -4076,7 +4184,9 @@ function renderCheckPage(language) {
   checkResult.classList.toggle("is-pending", pending);
   checkResult.querySelector("[data-check-result-mark]").textContent = pending ? "..." : passed ? "OK" : "!";
   checkResultTitle.textContent = pending ? dictionary.pendingTitle : passed ? dictionary.passedTitle : dictionary.failedTitle;
-  checkResultCopy.textContent = pending ? (graded ? "" : dictionary.pendingCopy) : passed ? dictionary.passedCopy : dictionary.failedCopy;
+  checkResultCopy.textContent = pending
+    ? (getCourseCode(course) === "personal-protective-equipment" ? dictionary.pendingCopy : "")
+    : passed ? dictionary.passedCopy : dictionary.failedCopy;
   checkCertificateLink.hidden = !canShowCertificate;
 
   if (canShowCertificate) {
@@ -4109,7 +4219,6 @@ async function loadCheckPage(language) {
   const params = new URLSearchParams(window.location.search);
   const courseId = params.get("courseId")?.trim();
   const enrollmentId = params.get("enrollmentId")?.trim();
-  const durationMinutes = Number(params.get("durationMinutes")) || 35;
 
   checkContent.hidden = true;
   checkMessage.textContent = dictionary.loading;
@@ -4133,7 +4242,7 @@ async function loadCheckPage(language) {
     const enrollments = getField(portalResult.data, "enrollments") || [];
     const certificates = getField(portalResult.data, "certificates") || [];
     const course = findCourseForRecord(courses, courseId);
-    let enrollment = enrollments.find(
+    const enrollment = enrollments.find(
       (item) =>
         String(getField(item, "id")) === String(enrollmentId) &&
         String(getField(item, "courseId")) === String(courseId),
@@ -4150,32 +4259,11 @@ async function loadCheckPage(language) {
       return;
     }
 
-    const graded = hasFieldTest(course);
-    let certificate = certificates.find(item => String(getField(item, "courseId")) === String(courseId)
-      && (!graded || String(getField(item, "id")) === enrollmentId));
-
-    if (!graded && getCourseCode(course) !== "personal-protective-equipment" &&
-        String(getField(enrollment, "status") || "").toLowerCase() === "inprogress") {
-      const completionResult = await apiRequest(
-        `/api/worker-portal/enrollments/${encodeURIComponent(enrollmentId)}/complete`,
-        {
-          method: "POST",
-          auth: true,
-          body: {
-            score: 100,
-            durationMinutes,
-          },
-        },
-      );
-
-      if (!completionResult.ok) {
-        checkMessage.textContent = completionResult.error || dictionary.unavailable;
-        return;
-      }
-
-      enrollment = getField(completionResult.data, "enrollment") || enrollment;
-      certificate = getField(completionResult.data, "certificate") || certificate;
-    }
+    // Legacy certificates predate the shared assignment/certificate ID.
+    const matches = certificates.filter(item => String(getField(item, "courseId")) === courseId);
+    const certificate = matches.find(item => String(getField(item, "id")) === enrollmentId)
+      || (!hasFieldTest(course) && matches.find(item => Math.abs(
+        Date.parse(getField(item, "issuedAt")) - Date.parse(getField(enrollment, "completedAt"))) < 1000));
 
     checkPageData = { worker, course, enrollment, certificate };
     renderCheckPage(currentLanguage);
@@ -4218,36 +4306,6 @@ function checkWorkerPortalEnrollment(enrollmentId, courseId, durationMinutes) {
   }
 
   window.location.href = getCheckPageUrl(courseId, enrollmentId, durationMinutes);
-}
-
-async function completeWorkerPortalEnrollment(enrollmentId, score, durationMinutes) {
-  if (!getAccessToken()) {
-    setWorkerPortalMessage(translations[currentLanguage].workerPortal.loginRequired);
-    return;
-  }
-
-  setWorkerPortalMessage(translations[currentLanguage].workerPortal.completeWorking);
-  const result = await apiRequest(`/api/worker-portal/enrollments/${encodeURIComponent(enrollmentId)}/complete`, {
-    method: "POST",
-    auth: true,
-    body: {
-      score,
-      durationMinutes,
-    },
-  });
-
-  if (!result.ok) {
-    setWorkerPortalMessage(result.error || translations[currentLanguage].workerPortal.actionUnavailable);
-    return;
-  }
-
-  const certificate = getField(result.data, "certificate");
-  setWorkerPortalMessage(
-    certificate
-      ? translations[currentLanguage].workerPortal.completePassed
-      : translations[currentLanguage].workerPortal.completeFailed,
-  );
-  loadWorkerPortalData(currentLanguage);
 }
 
 async function loadPlatformData(language) {
@@ -4864,6 +4922,12 @@ authTabs.forEach((tab) => {
   });
 });
 
+if (registerForm && new URLSearchParams(location.search).get("invite") === "1") {
+  document.querySelector('[data-auth-tab="register"]').click();
+  registerForm.elements.email.value = new URLSearchParams(location.search).get("email") || "";
+  history.replaceState(null, "", location.pathname);
+}
+
 authPanels.forEach((form) => {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -4880,6 +4944,7 @@ authPanels.forEach((form) => {
           firstName: formData.get("firstName")?.toString().trim(),
           lastName: formData.get("lastName")?.toString().trim(),
           companyName: formData.get("companyName")?.toString().trim(),
+          invitationCode: formData.get("invitationCode")?.toString().trim(),
         }
       : {
           email: formData.get("email")?.toString().trim(),
@@ -4900,11 +4965,12 @@ authPanels.forEach((form) => {
       if (isRegisterForm && result.code === "company_not_found") {
         setAuthMessage("");
         form.elements.password.value = "";
+        form.elements.invitationCode.value = "";
         history.pushState(null, "", "?demo=company");
         openRegistrationDemo({firstName: body.firstName, lastName: body.lastName, email: body.email, company: body.companyName});
         return;
       }
-      setAuthMessage(result.error || dictionary.apiUnavailable, "error");
+      setAuthMessage(result.code === "invitation_required" ? translations[currentLanguage].history.inviteError : result.error || dictionary.apiUnavailable, "error");
       return;
     }
 
@@ -5159,23 +5225,6 @@ document.addEventListener("click", (event) => {
   const durationMinutes = checkButton.dataset.workerDuration;
   if (enrollmentId) {
     checkWorkerPortalEnrollment(enrollmentId, courseId, durationMinutes);
-  }
-});
-
-document.addEventListener("submit", (event) => {
-  const form = event.target.closest("[data-worker-complete-form]");
-  if (!form) {
-    return;
-  }
-
-  event.preventDefault();
-  const enrollmentId = form.dataset.workerEnrollmentId;
-  const formData = new FormData(form);
-  const score = Number(formData.get("score"));
-  const durationMinutes = Number(formData.get("durationMinutes"));
-
-  if (enrollmentId) {
-    completeWorkerPortalEnrollment(enrollmentId, score, durationMinutes);
   }
 });
 

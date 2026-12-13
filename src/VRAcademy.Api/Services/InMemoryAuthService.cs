@@ -40,13 +40,21 @@ public sealed class InMemoryAuthService : IAuthService
                 return Result<AuthResponse>.Failure(PublicRegistration.InvalidCompany);
             var companyId = FindRegistrationCompanyId(request.CompanyName!);
             if (companyId is null) return Result<AuthResponse>.Failure(PublicRegistration.CompanyNotFound);
-            if (_users.Any(user => user.Email.Equals(normalizedEmail, StringComparison.OrdinalIgnoreCase)))
-            {
-                return Result<AuthResponse>.Failure("Korisnik sa ovom email adresom vec postoji.");
-            }
-
-            return RegisterWorker(companyId, normalizedEmail, request.FirstName, request.LastName, request.Password);
+            var invited = _users.SingleOrDefault(u => u.CompanyId == companyId && u.Email == normalizedEmail);
+            if (invited?.InvitationExpiresAt is not { } until || until <= DateTimeOffset.UtcNow ||
+                string.IsNullOrWhiteSpace(request.InvitationCode) || request.InvitationCode == request.Password ||
+                !VerifyPassword(request.InvitationCode, invited.PasswordHash, invited.PasswordSalt))
+                return Result<AuthResponse>.Failure(PublicRegistration.InvitationRequired);
+            return Activate(invited, request.Password);
         }
+    }
+
+    private Result<AuthResponse> Activate(StoredUser invited, string password)
+    {
+        var credentials = HashPassword(password);
+        var active = invited with { PasswordHash = credentials.Hash, PasswordSalt = credentials.Salt, InvitationExpiresAt = null };
+        _users[_users.IndexOf(invited)] = active;
+        return Result<AuthResponse>.Success(CreateAuthResponse(active, _companies.Single(c => c.Id == active.CompanyId)));
     }
 
     public Guid? FindRegistrationCompanyId(string name)
@@ -69,7 +77,7 @@ public sealed class InMemoryAuthService : IAuthService
             var storedUser = _users.SingleOrDefault(user =>
                 user.Email.Equals(normalizedEmail, StringComparison.OrdinalIgnoreCase));
 
-            if (storedUser is null || !VerifyPassword(request.Password, storedUser.PasswordHash, storedUser.PasswordSalt))
+            if (storedUser is null || storedUser.InvitationExpiresAt.HasValue || !VerifyPassword(request.Password, storedUser.PasswordHash, storedUser.PasswordSalt))
             {
                 return Result<AuthResponse>.Failure("Email ili lozinka nisu ispravni.");
             }
@@ -92,48 +100,15 @@ public sealed class InMemoryAuthService : IAuthService
         {
             var storedUser = _users.SingleOrDefault(user =>
                 user.Email.Equals(normalizedEmail, StringComparison.OrdinalIgnoreCase));
-            if (storedUser is not null)
+            if (storedUser is null) return Result<AuthResponse>.Failure(PublicRegistration.InvitationRequired);
+            if (storedUser.InvitationExpiresAt is { } until)
             {
-                var existingCompany = _companies.Single(company => company.Id == storedUser.CompanyId);
-                return Result<AuthResponse>.Success(CreateAuthResponse(storedUser, existingCompany));
+                if (until <= DateTimeOffset.UtcNow || (request.RegistrationCompanyId.HasValue && request.RegistrationCompanyId != storedUser.CompanyId))
+                    return Result<AuthResponse>.Failure(PublicRegistration.InvitationRequired);
+                return Activate(storedUser, CreateTemporaryPassword());
             }
-
-            if (!request.AllowRegistration)
-            {
-                return Result<AuthResponse>.Failure("Google nalog nije registrovan. Otvorite tab Registracija.");
-            }
-
-            return RegisterWorker(request.RegistrationCompanyId, normalizedEmail, request.FirstName, request.LastName, CreateTemporaryPassword());
+            return Result<AuthResponse>.Success(CreateAuthResponse(storedUser, _companies.Single(c => c.Id == storedUser.CompanyId)));
         }
-    }
-
-    private Result<AuthResponse> RegisterWorker(Guid? companyId, string email, string firstName, string lastName, string plainTextPassword)
-    {
-        var company = _companies.SingleOrDefault(c => c.Id == companyId);
-        if (company is null)
-        {
-            return Result<AuthResponse>.Failure(PublicRegistration.CompanyNotFound);
-        }
-
-        if (_trainingRepository.GetWorkerByEmail(company.Id, email) is not null)
-        {
-            return Result<AuthResponse>.Failure(PublicRegistration.WorkerAlreadyExists);
-        }
-
-        var password = HashPassword(plainTextPassword);
-        var account = new UserAccount(
-            Guid.NewGuid(),
-            company.Id,
-            email,
-            firstName.Trim(),
-            lastName.Trim(),
-            UserRole.User,
-            DateTimeOffset.UtcNow);
-        var storedUser = new StoredUser(account, password.Hash, password.Salt);
-        _users.Add(storedUser);
-        EnsureWorker(storedUser);
-
-        return Result<AuthResponse>.Success(CreateAuthResponse(storedUser, company));
     }
 
     public Result<UserProfileResponse> GetCurrentUser(string accessToken)
@@ -228,7 +203,10 @@ public sealed class InMemoryAuthService : IAuthService
         }
     }
 
-    public Result<UserProfileResponse> CreateCompanyUser(Guid companyId, CreateCompanyUserRequest request)
+    public Result<UserProfileResponse> CreateCompanyUser(Guid companyId, CreateCompanyUserRequest request) =>
+        CreateCompanyUser(companyId, request, null);
+
+    private Result<UserProfileResponse> CreateCompanyUser(Guid companyId, CreateCompanyUserRequest request, DateTimeOffset? invitationExpiresAt)
     {
         var validationError = ValidateCompanyUser(request);
         if (validationError is not null)
@@ -266,7 +244,7 @@ public sealed class InMemoryAuthService : IAuthService
                 request.Role,
                 DateTimeOffset.UtcNow);
 
-            var storedUser = new StoredUser(account, password.Hash, password.Salt);
+            var storedUser = new StoredUser(account, password.Hash, password.Salt) { InvitationExpiresAt = invitationExpiresAt };
             _users.Add(storedUser);
             EnsureWorker(storedUser);
 
@@ -297,15 +275,7 @@ public sealed class InMemoryAuthService : IAuthService
                 return Result<UserProfileResponse>.Failure("System administrator status se ne menja kroz ovaj ekran.");
             }
 
-            var account = new UserAccount(
-                storedUser.Id,
-                storedUser.CompanyId,
-                storedUser.Email,
-                storedUser.FirstName,
-                storedUser.LastName,
-                request.Role,
-                storedUser.CreatedAt);
-            var updatedUser = new StoredUser(account, storedUser.PasswordHash, storedUser.PasswordSalt);
+            var updatedUser = storedUser with { Role = request.Role };
             _users[userIndex] = updatedUser;
             _sessions.RemoveAll(session => session.UserId == updatedUser.Id);
 
@@ -326,23 +296,24 @@ public sealed class InMemoryAuthService : IAuthService
         var temporaryPassword = string.IsNullOrWhiteSpace(request.TemporaryPassword)
             ? CreateTemporaryPassword()
             : request.TemporaryPassword.Trim();
+        var expires = DateTimeOffset.UtcNow.AddDays(7);
         var userResult = CreateCompanyUser(companyId, new CreateCompanyUserRequest(
             request.Email,
             temporaryPassword,
             request.FirstName,
             request.LastName,
-            UserRole.User));
+            UserRole.User), expires);
         if (!userResult.IsSuccess || userResult.Value is null)
         {
             return Result<InvitationResponse>.Failure(userResult.Error ?? "Korisnik nije kreiran.");
         }
 
-        var invitationUrl = $"{baseUrl.TrimEnd('/')}/login.html?email={Uri.EscapeDataString(userResult.Value.Email)}";
+        var invitationUrl = $"{baseUrl.TrimEnd('/')}/login.html?invite=1&email={Uri.EscapeDataString(userResult.Value.Email)}";
         return Result<InvitationResponse>.Success(new InvitationResponse(
             userResult.Value,
             temporaryPassword,
             invitationUrl,
-            DateTimeOffset.UtcNow.AddDays(7)));
+            expires));
     }
 
     public Result<UserProfileResponse> ResetPassword(Guid? companyId, ResetPasswordRequest request)
@@ -362,7 +333,7 @@ public sealed class InMemoryAuthService : IAuthService
         {
             var userIndex = _users.FindIndex(user =>
                 user.Email.Equals(normalizedEmail, StringComparison.OrdinalIgnoreCase) &&
-                (!companyId.HasValue || user.CompanyId == companyId.Value));
+                (!companyId.HasValue || (user.CompanyId == companyId.Value && user.Role != UserRole.SystemAdministrator)));
             if (userIndex < 0)
             {
                 return Result<UserProfileResponse>.Failure("Korisnik nije pronadjen.");
@@ -373,7 +344,8 @@ public sealed class InMemoryAuthService : IAuthService
             var updatedUser = storedUser with
             {
                 PasswordHash = password.Hash,
-                PasswordSalt = password.Salt
+                PasswordSalt = password.Salt,
+                InvitationExpiresAt = null
             };
             _users[userIndex] = updatedUser;
             _sessions.RemoveAll(session => session.UserId == updatedUser.Id);
@@ -676,6 +648,7 @@ public sealed class InMemoryAuthService : IAuthService
         byte[] PasswordHash,
         byte[] PasswordSalt)
     {
+        public DateTimeOffset? InvitationExpiresAt { get; init; }
         public StoredUser(UserAccount account, byte[] passwordHash, byte[] passwordSalt)
             : this(
                 account.Id,

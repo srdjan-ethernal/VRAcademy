@@ -5,5 +5,6 @@ public sealed record RegisterUserRequest(
     string Password,
     string FirstName,
     string LastName,
-    string? CompanyName);
+    string? CompanyName,
+    string? InvitationCode = null);
 
