@@ -346,7 +346,7 @@ const translations = {
       navWorkers: "Radnici",
       navTraining: "Obuke",
       navAssignedTraining: "Dodeljene obuke",
-      navCertificates: "Sertifikati i izvestaji",
+      navCertificates: "Sertifikati i izveštaji",
       navFinance: "Finansije",
       navAccount: "Nalozi",
       demoSession: "Prijavite se da biste videli podatke iz baze.",
@@ -355,19 +355,19 @@ const translations = {
       metricsLabel: "Pregled statusa",
       metricCoursesLabel: "Aktivni kursevi",
       metricWorkersLabel: "Radnici u obuci",
-      metricCertificatesLabel: "Vazeci sertifikati",
-      metricScoreLabel: "Prosecan rezultat",
+      metricCertificatesLabel: "Važeći sertifikati",
+      metricScoreLabel: "Prosečan rezultat",
       notificationsLabel: "Obavestenja",
-      notificationsTitle: "Sta zahteva paznju",
+      notificationsTitle: "Šta zahteva pažnju",
       notificationNoneTitle: "Nema hitnih stavki",
       notificationNoneCopy: "Svi dostupni podaci trenutno izgledaju uredno.",
-      notificationExpiringTitle: "Sertifikat uskoro istice",
-      notificationExpiringCopy: "{worker} - {course}, vazi do {date}.",
-      notificationFailedTitle: "Obuka nije polozena",
+      notificationExpiringTitle: "Sertifikat uskoro ističe",
+      notificationExpiringCopy: "{worker} - {course}, važi do {date}.",
+      notificationFailedTitle: "Obuka nije položena",
       notificationFailedCopy: "{worker} - {course}, rezultat {score}.",
       notificationUnassignedTitle: "Radnik bez obuke",
-      notificationUnassignedCopy: "{worker} jos nema dodeljenu obuku.",
-      notificationAction: "Pripremi podsetnik",
+      notificationUnassignedCopy: "{worker} još nema dodeljenu obuku.",
+      notificationAction: "Pošalji podsetnik",
       reminderPrepared: "Podsetnik je pripremljen za sledeci korak email slanja.",
       reminderSent: "Podsetnik je poslat.",
       reminderSending: "Slanje podsetnika...",
@@ -386,7 +386,7 @@ const translations = {
       workersLabel: "Radnici",
       workersTitle: "Status obuke",
       emptyWorkers: "Nema radnika za prikaz.",
-      workerAssignedSummary: "{passed}/{total} polozeno",
+      workerAssignedSummary: "{passed}/{total} položeno",
       workerNoAssignedTraining: "Nema dodeljenih kurseva",
       organizationUsersLabel: "Organizacija",
       organizationUsersTitle: "Zaposleni",
@@ -406,7 +406,7 @@ const translations = {
       recordWorker: "Radnik",
       recordCourse: "Kurs",
       recordDate: "Datum",
-      recordValid: "Vazi do",
+      recordValid: "Važi do",
       recordCertificateNumber: "Broj sertifikata",
       validityMonthsShort: "meseci vazi",
       workerFirstName: "Ime",
@@ -465,7 +465,7 @@ const translations = {
       enrollmentScore: "Rezultat",
       enrollmentEmpty: "Nema dodeljenih obuka.",
       paginationPrevious: "Prethodna",
-      paginationNext: "Sledeca",
+      paginationNext: "Sledeća",
       paginationStatus: "Strana {page} od {pages} · ukupno {total}",
       financeTitle: "Finansije",
       financeCopy: "Pregled naplate za sve kurseve dodeljene zaposlenima u kompaniji.",
@@ -1018,7 +1018,7 @@ const translations = {
       notificationFailedCopy: "{worker} - {course}, score {score}.",
       notificationUnassignedTitle: "Worker without training",
       notificationUnassignedCopy: "{worker} has no assigned training yet.",
-      notificationAction: "Prepare reminder",
+      notificationAction: "Send reminder",
       reminderPrepared: "The reminder is prepared for the next email-sending step.",
       reminderSent: "The reminder has been sent.",
       reminderSending: "Sending reminder...",
@@ -1368,6 +1368,22 @@ for (const [lang, [title, received, refresh, loading, empty, error, page]] of Ob
   if (translations[lang]) translations[lang].demoInbox = {title, received, refresh, loading, empty, error, page};
 }
 
+const overviewCopy = {
+  sr: ["Učitavanje pregleda...", "Sva odeljenja", "Bez odeljenja", "Obučenost zaposlenih", "Sve obuke položene", "Nisu sve obuke položene", "Bez dodeljene obuke", "Napredak po kursu", "Nema dodeljenih obuka.", "Sertifikati pred istekom", "Narednih {days} dana", "Nema sertifikata koji ističu u ovom periodu."],
+  en: ["Loading overview...", "All departments", "No department", "Employee training coverage", "Passed all assigned courses", "Training incomplete", "No training assigned", "Progress by course", "No training assigned.", "Expiring certificates", "Next {days} days", "No certificates expire in this period."],
+  es: ["Cargando resumen...", "Todos los departamentos", "Sin departamento", "Formación del personal", "Todos los cursos aprobados", "Formación incompleta", "Sin formación asignada", "Progreso por curso", "No hay formación asignada.", "Certificados por vencer", "Próximos {days} días", "Ningún certificado vence en este período."],
+  fr: ["Chargement du bilan...", "Tous les services", "Sans service", "Formation du personnel", "Tous les cours validés", "Formation incomplète", "Aucune formation attribuée", "Progression par cours", "Aucune formation attribuée.", "Certificats arrivant à échéance", "Prochains {days} jours", "Aucun certificat n’expire durant cette période."],
+  de: ["Übersicht wird geladen...", "Alle Abteilungen", "Ohne Abteilung", "Schulungsstand", "Alle Kurse bestanden", "Schulung unvollständig", "Keine Schulung zugewiesen", "Fortschritt nach Kurs", "Keine Schulung zugewiesen.", "Ablaufende Zertifikate", "Nächste {days} Tage", "In diesem Zeitraum laufen keine Zertifikate ab."],
+  pt: ["A carregar resumo...", "Todos os departamentos", "Sem departamento", "Formação dos colaboradores", "Aprovação em todos os cursos", "Formação incompleta", "Sem formação atribuída", "Progresso por curso", "Sem formação atribuída.", "Certificados a expirar", "Próximos {days} dias", "Nenhum certificado expira neste período."],
+  ar: ["جارٍ تحميل الملخص...", "جميع الأقسام", "بدون قسم", "تدريب الموظفين", "اجتازوا جميع الدورات", "تدريب غير مكتمل", "لم يُسند تدريب", "التقدم حسب الدورة", "لا توجد دورات مسندة.", "الشهادات التي تنتهي قريبًا", "خلال {days} يومًا", "لا تنتهي أي شهادة خلال هذه الفترة."],
+  zh: ["正在加载概览…", "所有部门", "无部门", "员工培训覆盖率", "已通过所有指定课程", "培训未完成", "未分配培训", "各课程进度", "暂无已分配的培训。", "即将到期的证书", "未来 {days} 天", "此期间没有到期的证书。"],
+  ja: ["概要を読み込み中…", "すべての部署", "部署なし", "従業員の研修状況", "全指定コースに合格", "研修未完了", "研修未割り当て", "コース別の進捗", "割り当てられた研修はありません。", "有効期限が近い証明書", "今後{days}日間", "この期間に期限が切れる証明書はありません。"],
+  hi: ["सारांश लोड हो रहा है...", "सभी विभाग", "कोई विभाग नहीं", "कर्मचारी प्रशिक्षण की स्थिति", "सभी निर्धारित कोर्स पास", "प्रशिक्षण अधूरा", "प्रशिक्षण नहीं सौंपा गया", "कोर्स के अनुसार प्रगति", "कोई प्रशिक्षण नहीं सौंपा गया।", "समाप्त होने वाले प्रमाणपत्र", "अगले {days} दिन", "इस अवधि में कोई प्रमाणपत्र समाप्त नहीं होगा।"],
+};
+for (const [lang, [loading, all, other, coverage, complete, partial, unassigned, progress, noTraining, expiry, days, empty]] of Object.entries(overviewCopy)) {
+  if (translations[lang]) translations[lang].overview = { loading, all, other, coverage, complete, partial, unassigned, progress, noTraining, expiry, days, empty };
+}
+
 const reliabilityCopy = {
   sr: ["Istorija pokušaja","Aktivnosti administratora","Nema zapisa.","Zatvori","Resetovano","Privremena lozinka iz pozivnice","Unesite važeću pozivnicu administratora kompanije i izaberite drugačiju novu lozinku."],
   en: ["Attempt history","Admin activity","No records yet.","Close","Reset","Temporary password from invitation","Use a valid company invitation and choose a different new password."],
@@ -1392,7 +1408,7 @@ const scenarios = [
     demoUrl: "https://www.youtube.com/watch?v=J9PR-glKDrQ",
     content: {
       sr: {
-        title: "Protivpozarna zastita",
+        title: "Protivpožarna zaštita",
         label: "Bezbednosna obuka",
         alt: "VR obuka za protivpozarnu zastitu",
         description:
@@ -1601,7 +1617,7 @@ const catalogCourses = [
     code: "first-aid",
     labelSr: "Hitne situacije",
     labelEn: "Emergency response",
-    titleSr: "Prva pomoc",
+    titleSr: "Prva pomoć",
     titleEn: "First Aid Training",
     descriptionSr: "Procena situacije, KPR, kontrola krvarenja i pravilna upotreba AED uredjaja.",
     descriptionEn: "Situation assessment, CPR, bleeding control, and correct use of an AED.",
@@ -1619,7 +1635,7 @@ const catalogCourses = [
     code: "forklift-safety",
     labelSr: "Industrijska vozila",
     labelEn: "Industrial vehicles",
-    titleSr: "Bezbedno upravljanje viljuskarom",
+    titleSr: "Bezbedno upravljanje viljuškarom",
     titleEn: "Forklift Safety",
     descriptionSr: "Pregled vozila, bezbedno upravljanje, rukovanje teretom i kretanje kroz radnu zonu.",
     descriptionEn: "Vehicle inspection, safe operation, load handling, and workplace navigation.",
@@ -1637,7 +1653,7 @@ const catalogCourses = [
     code: "personal-protective-equipment",
     labelSr: "Licna zastita",
     labelEn: "Personal protection",
-    titleSr: "Licna zastitna oprema",
+    titleSr: "Lična zaštitna oprema",
     titleEn: "Personal Protective Equipment",
     descriptionSr: "Procena rizika, izbor, pregled, pravilno koriscenje i odrzavanje zastitne opreme.",
     descriptionEn: "Risk assessment, selection, inspection, correct use, and maintenance of PPE.",
@@ -1872,6 +1888,10 @@ const billingCheckoutButton = document.querySelector("[data-billing-checkout]");
 const billingMessage = document.querySelector("[data-billing-message]");
 const platformMetrics = document.querySelectorAll("[data-platform-metric]");
 const notificationList = document.querySelector("[data-notification-list]");
+const overview = document.querySelector("[data-overview]");
+const departmentFilter = document.querySelector("[data-department-filter]");
+const expiryRange = document.querySelector("[data-expiry-range]");
+let expiryPage = 1;
 const workerForm = document.querySelector("[data-worker-form]");
 const workerMessage = document.querySelector("[data-worker-message]");
 const workerSearchInput = document.querySelector("[data-worker-search]");
@@ -2811,10 +2831,10 @@ function setPlatformMetric(metricName, value) {
 function getAverageScore(enrollments) {
   const scoredEnrollments = enrollments
     .map((enrollment) => getField(enrollment, "score"))
-    .filter((score) => Number.isFinite(Number(score)));
+    .filter((score) => score != null && Number.isFinite(Number(score)));
 
   if (!scoredEnrollments.length) {
-    return "0%";
+    return "–";
   }
 
   const average = scoredEnrollments.reduce((total, score) => total + Number(score), 0) / scoredEnrollments.length;
@@ -2848,43 +2868,163 @@ function getCheckPageUrl(courseId, enrollmentId, durationMinutes) {
   return `check.html?${params.toString()}`;
 }
 
-function buildNotifications({ workers, courses, certificates, enrollments, language, workerMap, courseMap }) {
+function overviewCourseTitle(course, language) {
+  return getScenarioContentByCode(getCourseCode(course), language)?.title || getCourseTitle(course, language) || "-";
+}
+
+function departmentOf(worker) {
+  const name = String(getField(worker, "department") || "").trim();
+  return name === "-" ? "" : name;
+}
+
+function renderOverview(language, data) {
+  overview.hidden = !data;
+  departmentFilter.disabled = !data;
+  document.querySelector("[data-overview-loading]").hidden = true;
+  if (!data) return;
+
+  const copy = translations[language].overview;
+  const filter = departmentFilter.value;
+  const departments = [...new Set(data.workers.map(departmentOf))].sort((a, b) => a.localeCompare(b, language));
+  departmentFilter.replaceChildren(new Option(copy.all, ""),
+    ...departments.map(name => new Option(name || copy.other, ":" + name)));
+  if ([...departmentFilter.options].some(option => option.value === filter)) departmentFilter.value = filter;
+  const workers = data.workers.filter(w => !departmentFilter.value || ":" + departmentOf(w) === departmentFilter.value);
+  const workerMap = new Map(workers.map(w => [String(getField(w, "id")), w]));
+  const courseMap = new Map(data.courses.map(c => [String(getField(c, "id")), c]));
+
+  // A renewal supersedes a previous pass for the same worker and course.
+  const latest = new Map();
+  for (const assignment of data.enrollments) {
+    const workerId = String(getField(assignment, "workerId"));
+    const courseId = String(getField(assignment, "courseId"));
+    if (!workerMap.has(workerId) || !getUnityBuildPath(courseMap.get(courseId))) continue;
+    const key = workerId + ":" + courseId;
+    const previous = latest.get(key);
+    if (!previous || Date.parse(getField(assignment, "enrolledAt")) > Date.parse(getField(previous, "enrolledAt"))) {
+      latest.set(key, assignment);
+    }
+  }
+  const enrollments = [...latest.values()];
+  const assigned = new Set();
+  const incomplete = new Set();
+  const perCourse = new Map();
+  for (const assignment of enrollments) {
+    const workerId = String(getField(assignment, "workerId"));
+    const course = courseMap.get(String(getField(assignment, "courseId")));
+    const progress = perCourse.get(course) || { passed: 0, total: 0 };
+    assigned.add(workerId);
+    progress.total++;
+    if (String(getField(assignment, "status")).toLowerCase() === "passed") progress.passed++;
+    else incomplete.add(workerId);
+    perCourse.set(course, progress);
+  }
+
+  const now = Date.now();
+  const valid = data.certificates.filter(c => workerMap.has(String(getField(c, "workerId"))) &&
+    String(getField(c, "status")).toLowerCase() === "active" && Date.parse(getField(c, "validUntil")) >= now);
+  setPlatformMetric("workers", workers.length);
+  setPlatformMetric("assignments", enrollments.length);
+  setPlatformMetric("certificates", valid.length);
+  setPlatformMetric("score", getAverageScore(enrollments));
+
+  const complete = assigned.size - incomplete.size;
+  const ratio = workers.length ? complete / workers.length : 0;
+  const ring = overview.querySelector("[data-coverage-ring]");
+  ring.style.setProperty("--trained", ratio * 100 + "%");
+  ring.style.setProperty("--assigned", (workers.length ? assigned.size / workers.length : 0) * 100 + "%");
+  ring.classList.toggle("is-empty", workers.length === 0);
+  overview.querySelector("[data-coverage-rate]").textContent = workers.length ? Math.round(ratio * 100) + "%" : "–";
+  const counts = { complete, partial: incomplete.size, unassigned: workers.length - assigned.size };
+  for (const label of overview.querySelectorAll("[data-coverage-count]")) label.textContent = counts[label.dataset.coverageCount];
+  const progressList = overview.querySelector("[data-course-progress]");
+  progressList.innerHTML = [...perCourse.entries()].sort(([, a], [, b]) => b.total - a.total)
+    .map(([course, { passed, total }]) => {
+      const title = overviewCourseTitle(course, language);
+      const caption = translations[language].platform.workerAssignedSummary.replace("{passed}", passed).replace("{total}", total);
+      return `<div class="course-progress-row">
+        <img src="${escapeAttribute(getCourseImage(course))}" alt="" width="44" height="36" />
+        <span>${escapeAttribute(title)}</span>
+        <strong>${escapeAttribute(caption)}</strong>
+        <progress aria-label="${escapeAttribute(title)}" value="${passed}" max="${total}"></progress>
+      </div>`;
+    }).join("");
+  if (!perCourse.size) progressList.textContent = copy.noTraining;
+
+  const showExpiry = page => {
+    expiryPage = page;
+    renderExpiry(valid, workerMap, courseMap, language, now);
+  };
+  expiryRange.onchange = () => showExpiry(1);
+  overview.querySelector("[data-expiry-prev]").onclick = () => showExpiry(expiryPage - 1);
+  overview.querySelector("[data-expiry-next]").onclick = () => showExpiry(expiryPage + 1);
+  showExpiry(expiryPage);
+  renderNotifications(buildNotifications({ workers, enrollments, language, workerMap, courseMap }), language);
+}
+
+function reminderButton(item, language) {
+  if (!item.email) return "";
+  return `<button type="button" class="overview-reminder" data-reminder-action
+    data-reminder-worker-id="${escapeAttribute(item.workerId)}"
+    data-reminder-email="${escapeAttribute(item.email)}"
+    data-reminder-subject="${escapeAttribute(item.emailSubject || item.title)}"
+    data-reminder-body="${escapeAttribute(item.emailBody || item.copy)}"
+  >${translations[language].platform.notificationAction}</button>`;
+}
+
+function renderExpiry(valid, workerMap, courseMap, language, now) {
+  const { overview: copy, platform: labels } = translations[language];
+  for (const option of expiryRange.options) option.textContent = copy.days.replace("{days}", option.value);
+  const end = now + Number(expiryRange.value) * 86400000;
+  const expiry = cert => Date.parse(getField(cert, "validUntil"));
+  const upcoming = valid.filter(c => expiry(c) <= end).sort((a, b) => expiry(a) - expiry(b));
+  const size = 5;
+  const pages = Math.max(1, Math.ceil(upcoming.length / size));
+  expiryPage = Math.max(1, Math.min(expiryPage, pages));
+  overview.querySelector("[data-expiry-count]").textContent = upcoming.length;
+  overview.querySelector("[data-expiry-pager]").hidden = pages <= 1;
+  overview.querySelector("[data-expiry-prev]").disabled = expiryPage <= 1;
+  overview.querySelector("[data-expiry-next]").disabled = expiryPage >= pages;
+  overview.querySelector("[data-expiry-page]").textContent = labels.paginationStatus
+    .replace("{page}", expiryPage).replace("{pages}", pages).replace("{total}", upcoming.length);
+
+  const list = overview.querySelector("[data-expiry-list]");
+  if (!upcoming.length) {
+    list.textContent = copy.empty;
+    return;
+  }
+  list.innerHTML = upcoming.slice((expiryPage - 1) * size, expiryPage * size).map(cert => {
+    const workerId = String(getField(cert, "workerId"));
+    const worker = workerMap.get(workerId);
+    const name = getWorkerName(worker);
+    const course = courseMap.get(String(getField(cert, "courseId")));
+    const title = overviewCourseTitle(course, language);
+    const date = formatShortDate(getField(cert, "validUntil"), language);
+    const url = getCertificateDisplayUrl(cert, name, title);
+    const reminder = {
+      workerId, email: getField(worker, "email"), title: labels.notificationExpiringTitle,
+      copy: labels.notificationExpiringCopy.replace("{worker}", name).replace("{course}", title).replace("{date}", date),
+    };
+    return `<div class="expiry-row">
+      <div><strong>${escapeAttribute(name)}</strong>
+        <a href="${escapeAttribute(url)}" target="_blank" rel="noopener noreferrer">${escapeAttribute(getField(cert, "certificateNumber"))}</a>
+      </div>
+      <span>${escapeAttribute(title)}</span>
+      <time class="${expiry(cert) <= now + 7 * 86400000 ? "is-urgent" : ""}" datetime="${escapeAttribute(getField(cert, "validUntil"))}">${labels.recordValid}: ${escapeAttribute(date)}</time>
+      ${reminderButton(reminder, language)}
+    </div>`;
+  }).join("");
+}
+
+departmentFilter?.addEventListener("change", () => {
+  expiryPage = 1;
+  renderOverview(currentLanguage, currentPlatformData);
+});
+
+function buildNotifications({ workers, enrollments, language, workerMap, courseMap }) {
   const dictionary = translations[language].platform;
-  const now = new Date();
-  const soon = new Date(now);
-  soon.setDate(soon.getDate() + 30);
   const notifications = [];
   const assignedWorkerIds = new Set(enrollments.map((enrollment) => String(getField(enrollment, "workerId"))));
-
-  certificates.forEach((certificate) => {
-    if ("courseCode" in certificate) {
-      return;
-    }
-
-    const validUntil = new Date(getField(certificate, "validUntil"));
-    if (validUntil > now && validUntil <= soon) {
-      const worker = workerMap.get(String(getField(certificate, "workerId")));
-      const course = getCourseById(courseMap, getField(certificate, "courseId"));
-      const workerName = getWorkerName(worker);
-      const courseTitle = getCourseDisplayTitle(course, language);
-      const validDate = formatShortDate(validUntil, language);
-      notifications.push({
-        tone: "warning",
-        title: dictionary.notificationExpiringTitle,
-        copy: dictionary.notificationExpiringCopy
-          .replace("{worker}", workerName)
-          .replace("{course}", courseTitle)
-          .replace("{date}", validDate),
-        workerId: getField(worker, "id"),
-        email: getField(worker, "email"),
-        emailSubject: dictionary.notificationExpiringTitle,
-        emailBody: `${workerName}, ${dictionary.notificationExpiringCopy
-          .replace("{worker}", workerName)
-          .replace("{course}", courseTitle)
-          .replace("{date}", validDate)}`,
-      });
-    }
-  });
 
   enrollments.forEach((enrollment) => {
     const status = String(getField(enrollment, "status") || "").toLowerCase();
@@ -2892,7 +3032,7 @@ function buildNotifications({ workers, courses, certificates, enrollments, langu
       const worker = workerMap.get(String(getField(enrollment, "workerId")));
       const course = getCourseById(courseMap, getField(enrollment, "courseId"));
       const workerName = getWorkerName(worker);
-      const courseTitle = getCourseDisplayTitle(course, language);
+      const courseTitle = overviewCourseTitle(course, language);
       const score = `${getField(enrollment, "score") ?? "-"}%`;
       notifications.push({
         tone: "danger",
@@ -3062,16 +3202,9 @@ function renderNotifications(notifications, language) {
     .map(
       (notification) => `
         <article class="notification-item ${notification.tone ? `is-${notification.tone}` : ""}">
-          <h3>${notification.title}</h3>
-          <p>${notification.copy}</p>
-          <button
-            type="button"
-            data-reminder-action
-            data-reminder-worker-id="${escapeAttribute(notification.workerId)}"
-            data-reminder-email="${escapeAttribute(notification.email)}"
-            data-reminder-subject="${escapeAttribute(notification.emailSubject || notification.title)}"
-            data-reminder-body="${escapeAttribute(notification.emailBody || notification.copy)}"
-          >${translations[language].platform.notificationAction}</button>
+          <h3>${escapeAttribute(notification.title)}</h3>
+          <p>${escapeAttribute(notification.copy)}</p>
+          ${reminderButton(notification, language)}
         </article>
       `,
     )
@@ -3331,9 +3464,11 @@ function updateEnrollmentPagination(totalItems, language) {
 }
 
 function renderPlatform(language, apiData = null) {
+  if (overview) {
+    renderOverview(language, apiData);
+    return;
+  }
   const hasPlatformWidgets =
-    platformMetrics.length ||
-    notificationList ||
     platformCourses ||
     workerList ||
     certificateRecords ||
@@ -3358,31 +3493,9 @@ function renderPlatform(language, apiData = null) {
     const haystack = `${getWorkerName(worker)} ${getWorkerDetail(worker, language)}`.toLowerCase();
     return haystack.includes(workerSearchTerm.toLowerCase());
   });
-  const summary = apiData?.summary;
-
-  setPlatformMetric("courses", courses.filter(getUnityBuildPath).length);
-  setPlatformMetric("workers", getField(summary, "workerCount") ?? workers.length);
-  setPlatformMetric("certificates", getField(summary, "activeCertificateCount") ?? certificates.length);
-  setPlatformMetric(
-    "score",
-    summary ? `${Math.round(Number(getField(summary, "averageScore") || 0))}%` : getAverageScore(enrollments),
-  );
   renderEnrollmentSelectors(workers, courses, enrollments, language);
   renderCompletionSelector(enrollments, workerMap, courseMap, language);
   renderOrganizationUsers(language, users, workers);
-  renderNotifications(
-    buildNotifications({
-      workers,
-      courses,
-      certificates,
-      enrollments,
-      language,
-      workerMap,
-      courseMap,
-    }),
-    language,
-  );
-
   if (platformCourses) {
     platformCourses.innerHTML = courses
     .map((course, index) => {
@@ -4326,15 +4439,15 @@ async function loadPlatformData(language) {
     return;
   }
 
-  const [profileResult, coursesResult, workersResult, certificatesResult, enrollmentsResult, summaryResult, usersResult] = await Promise.all([
+  const [profileResult, coursesResult, workersResult, certificatesResult, enrollmentsResult, usersResult] = await Promise.all([
     apiRequest("/api/auth/me", { auth: true }),
     apiRequest("/api/courses"),
     apiRequest("/api/workers", { auth: true }),
     apiRequest("/api/certificates", { auth: true }),
     apiRequest("/api/enrollments", { auth: true }),
-    apiRequest("/api/dashboard/summary", { auth: true }),
-    apiRequest("/api/users", { auth: true }),
+    overview ? null : apiRequest("/api/users", { auth: true }),
   ]);
+  if (language !== currentLanguage) return;
 
   if (!profileResult.ok) {
     clearAuth();
@@ -4372,8 +4485,7 @@ async function loadPlatformData(language) {
     workers: workersResult.data || [],
     certificates: certificatesResult.data || [],
     enrollments: enrollmentsResult.data || [],
-    summary: summaryResult.ok ? summaryResult.data : null,
-    users: usersResult.ok ? usersResult.data || [] : [],
+    users: usersResult?.ok ? usersResult.data || [] : [],
   };
   renderPlatform(language, {
     ...currentPlatformData,
@@ -5621,7 +5733,7 @@ function openReminderMailClient(email, subject, body) {
   window.location.href = `mailto:${email}?subject=${encodeURIComponent(subject || "")}&body=${encodeURIComponent(body || "")}`;
 }
 
-notificationList?.addEventListener("click", async (event) => {
+overview?.addEventListener("click", async (event) => {
   const actionButton = event.target.closest("[data-reminder-action]");
   if (!actionButton) {
     return;

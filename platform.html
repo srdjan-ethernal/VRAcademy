@@ -15,7 +15,7 @@
       rel="stylesheet"
     />
     <link rel="icon" href="assets/vr-academy-icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=course-availability-1" />
+    <link rel="stylesheet" href="styles.css?v=company-overview-1" />
   </head>
   <body data-page="platform">
     <header class="site-header" data-header>
@@ -49,20 +49,14 @@
     </header>
 
     <main id="top">
-      <section class="platform-shell" aria-labelledby="platform-title">
+      <section class="platform-shell company-overview" aria-labelledby="platform-title">
         <div class="platform-topbar">
           <div>
-            <p class="eyebrow" data-i18n="platform.eyebrow">Kompanijski portal</p>
             <h1 id="platform-title" data-i18n="platform.title">Pregled obuka i sertifikata</h1>
-            <p data-i18n="platform.copy">
-              Centralno mesto za upravljanje VR kursevima, radnicima, statusima polaganja i vazecim sertifikatima.
-            </p>
-            <p class="platform-session" data-platform-session data-i18n="platform.demoSession">
-              Prijavite se da biste videli podatke iz baze.
-            </p>
+            <p class="platform-session" data-platform-session role="status"></p>
           </div>
           <div class="platform-actions">
-            <a class="button primary" href="login.html" data-platform-login-link data-i18n="platform.primaryAction">Otvori nalog</a>
+            <select data-department-filter data-i18n-aria-label="platform.workerDepartment" aria-label="Odeljenje" disabled></select>
             <button class="button secondary" type="button" hidden data-platform-logout data-i18n="platform.logout">Odjava</button>
           </div>
         </div>
@@ -77,34 +71,74 @@
           <a href="platform-account.html" data-i18n="platform.navAccount">Nalozi</a>
         </nav>
 
-        <section class="dashboard-metrics" aria-label="Pregled statusa" data-i18n-aria-label="platform.metricsLabel">
-          <article>
-            <span data-i18n="platform.metricCoursesLabel">Aktivni kursevi</span>
-            <strong data-platform-metric="courses">0</strong>
-          </article>
-          <article>
-            <span data-i18n="platform.metricWorkersLabel">Radnici u obuci</span>
-            <strong data-platform-metric="workers">0</strong>
-          </article>
-          <article>
-            <span data-i18n="platform.metricCertificatesLabel">Vazeci sertifikati</span>
-            <strong data-platform-metric="certificates">0</strong>
-          </article>
-          <article>
-            <span data-i18n="platform.metricScoreLabel">Prosecan rezultat</span>
-            <strong data-platform-metric="score">0%</strong>
-          </article>
-        </section>
+        <p data-overview-loading role="status" data-i18n="overview.loading">Učitavanje pregleda...</p>
+        <div data-overview hidden>
+          <section class="dashboard-metrics" aria-label="Pregled statusa" data-i18n-aria-label="platform.metricsLabel">
+            <article>
+              <span data-i18n="platform.workersLabel">Radnici</span>
+              <strong data-platform-metric="workers"></strong>
+            </article>
+            <article>
+              <span data-i18n="platform.navAssignedTraining">Dodeljene obuke</span>
+              <strong data-platform-metric="assignments"></strong>
+            </article>
+            <article>
+              <span data-i18n="platform.metricCertificatesLabel">Važeći sertifikati</span>
+              <strong data-platform-metric="certificates"></strong>
+            </article>
+            <article>
+              <span data-i18n="platform.metricScoreLabel">Prosečan rezultat</span>
+              <strong data-platform-metric="score"></strong>
+            </article>
+          </section>
 
-        <section class="dashboard-panel notification-panel" aria-labelledby="notifications-title">
-          <div class="panel-heading">
-            <div>
-              <span class="scenario-kicker" data-i18n="platform.notificationsLabel">Obavestenja</span>
-              <h2 id="notifications-title" data-i18n="platform.notificationsTitle">Sta zahteva paznju</h2>
-            </div>
+          <div class="overview-charts">
+            <section aria-labelledby="coverage-title">
+              <h2 id="coverage-title" data-i18n="overview.coverage">Obučenost zaposlenih</h2>
+              <div class="coverage-chart">
+                <div class="coverage-ring" data-coverage-ring>
+                  <strong data-coverage-rate></strong>
+                </div>
+                <dl class="coverage-key">
+                  <div><dt data-i18n="overview.complete">Sve obuke položene</dt><dd data-coverage-count="complete"></dd></div>
+                  <div><dt data-i18n="overview.partial">Obuka nije završena</dt><dd data-coverage-count="partial"></dd></div>
+                  <div><dt data-i18n="overview.unassigned">Bez dodele</dt><dd data-coverage-count="unassigned"></dd></div>
+                </dl>
+              </div>
+            </section>
+            <section aria-labelledby="progress-title">
+              <div class="overview-heading">
+                <h2 id="progress-title" data-i18n="overview.progress">Napredak po kursu</h2>
+                <a href="platform-assigned-training.html" data-i18n="platform.assignTraining">Dodeli obuku</a>
+              </div>
+              <div class="course-progress" data-course-progress></div>
+            </section>
           </div>
-          <div class="notification-list" data-notification-list></div>
-        </section>
+
+          <section class="overview-expiry" aria-labelledby="expiry-title">
+            <div class="overview-heading">
+              <h2 id="expiry-title"><span data-i18n="overview.expiry">Sertifikati pred istekom</span> <span data-expiry-count></span></h2>
+              <select data-expiry-range aria-labelledby="expiry-title">
+                <option value="7"></option>
+                <option value="30" selected></option>
+                <option value="90"></option>
+              </select>
+            </div>
+            <div data-expiry-list aria-live="polite"></div>
+            <div class="table-pagination" data-expiry-pager hidden>
+              <span data-expiry-page></span>
+              <div class="table-pagination-actions">
+                <button type="button" class="button secondary compact" data-expiry-prev data-i18n="platform.paginationPrevious">Prethodna</button>
+                <button type="button" class="button secondary compact" data-expiry-next data-i18n="platform.paginationNext">Sledeća</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="overview-attention" aria-labelledby="notifications-title">
+            <h2 id="notifications-title" data-i18n="platform.notificationsTitle">Šta zahteva pažnju</h2>
+            <div class="notification-list" data-notification-list></div>
+          </section>
+        </div>
       </section>
     </main>
 
@@ -113,7 +147,7 @@
       <span data-i18n="footer.copy">Profesionalne VR simulacije za bezbednosne obuke.</span>
     </footer>
 
-    <script src="global-languages.js?v=20261007-new-pages-i18n"></script>
-    <script src="script.js?v=field-assessments-1"></script>
+    <script src="global-languages.js?v=company-overview-1"></script>
+    <script src="script.js?v=company-overview-1"></script>
   </body>
 </html>
