@@ -185,7 +185,7 @@ public sealed class InMemoryTrainingRepository : ITrainingRepository
                 null,
                 null,
                 null,
-                2999,
+                Enrollment.StandardPriceCents,
                 BillingStatus.Unpaid,
                 null);
 

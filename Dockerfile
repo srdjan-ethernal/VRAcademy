@@ -21,12 +21,13 @@ ENV Cors__AllowAnyOrigin=false
 COPY --from=build /app/publish ./
 COPY index.html pricing.html certificates.html certificate-view.html login.html platform.html platform-workers.html platform-training.html platform-assigned-training.html platform-certificates.html platform-finance.html platform-account.html system-admin.html system-company.html system-demo-requests.html verify.html worker.html training.html check.html ./
 COPY styles.css script.js global-languages.js passport.html ./
+COPY platform-competencies.html competencies.js competencies.css ./
 COPY assets ./assets
 COPY unity ./unity
 
 RUN mkdir -p wwwroot \
     && cp index.html pricing.html certificates.html certificate-view.html login.html platform.html platform-workers.html platform-training.html platform-assigned-training.html platform-certificates.html platform-finance.html platform-account.html system-admin.html system-company.html system-demo-requests.html verify.html worker.html training.html check.html styles.css script.js global-languages.js wwwroot/ \
-    && cp passport.html wwwroot/ \
+    && cp passport.html platform-competencies.html competencies.js competencies.css wwwroot/ \
     && cp -r assets wwwroot/assets \
     && cp -r unity wwwroot/unity
 

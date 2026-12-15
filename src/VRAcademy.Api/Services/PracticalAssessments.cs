@@ -21,6 +21,8 @@ public sealed class PracticalAssessments(ITrainingRepository repository, IAuthSe
         lock (_memory) return _memory.Values.Where(a => a.CompanyId == company).ToArray().AsQueryable();
     }
 
+    internal IEnumerable<PracticalAssessment> ForCompany(Guid company) => Rows(company).AsEnumerable();
+
     public IEnumerable<UserProfileResponse> Candidates(Worker worker) =>
         auth.GetUsersForCompany(worker.CompanyId).Where(u => u.CompanyId == worker.CompanyId &&
             !string.Equals(u.Email.Trim(), worker.Email.Trim(), StringComparison.OrdinalIgnoreCase));

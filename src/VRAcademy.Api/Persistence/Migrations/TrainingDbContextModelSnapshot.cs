@@ -57,6 +57,41 @@ namespace VRAcademy.Api.Persistence.Migrations
                     b.ToTable("AdminActivities");
                 });
 
+            modelBuilder.Entity("VRAcademy.Api.Domain.JobRole", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("RequirementsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("JobRoles");
+                });
+
             modelBuilder.Entity("VRAcademy.Api.Domain.PracticalAssessment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -178,6 +213,38 @@ namespace VRAcademy.Api.Persistence.Migrations
                     b.HasKey("EnrollmentId", "ExamId");
 
                     b.ToTable("TrainingAttempts");
+                });
+
+            modelBuilder.Entity("VRAcademy.Api.Domain.WorkerPosition", b =>
+                {
+                    b.Property<Guid>("WorkerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("AssignedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("JobRoleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("WorkerId");
+
+                    b.HasIndex("CompanyId");
+
+                    b.HasIndex("JobRoleId");
+
+                    b.ToTable("WorkerPositions");
                 });
 
             modelBuilder.Entity("VRAcademy.Api.Persistence.Entities.AuthSessionEntity", b =>
@@ -1281,6 +1348,15 @@ namespace VRAcademy.Api.Persistence.Migrations
                     b.ToTable("Workers", (string)null);
                 });
 
+            modelBuilder.Entity("VRAcademy.Api.Domain.JobRole", b =>
+                {
+                    b.HasOne("VRAcademy.Api.Persistence.Entities.CompanyEntity", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("VRAcademy.Api.Domain.PracticalAssessment", b =>
                 {
                     b.HasOne("VRAcademy.Api.Persistence.Entities.EnrollmentEntity", null)
@@ -1295,6 +1371,20 @@ namespace VRAcademy.Api.Persistence.Migrations
                     b.HasOne("VRAcademy.Api.Persistence.Entities.EnrollmentEntity", null)
                         .WithMany()
                         .HasForeignKey("EnrollmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("VRAcademy.Api.Domain.WorkerPosition", b =>
+                {
+                    b.HasOne("VRAcademy.Api.Domain.JobRole", null)
+                        .WithMany()
+                        .HasForeignKey("JobRoleId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("VRAcademy.Api.Persistence.Entities.WorkerEntity", null)
+                        .WithOne()
+                        .HasForeignKey("VRAcademy.Api.Domain.WorkerPosition", "WorkerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

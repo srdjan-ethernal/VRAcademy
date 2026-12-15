@@ -118,6 +118,7 @@ if (useInMemoryServices)
     builder.Services.AddSingleton<IBillingService, InMemoryBillingService>();
     builder.Services.AddSingleton(new AdminJournal());
     builder.Services.AddSingleton<PracticalAssessments>();
+    builder.Services.AddSingleton<JobRoles>();
 }
 else
 {
@@ -126,6 +127,7 @@ else
     builder.Services.AddScoped<IBillingService, EfBillingService>();
     builder.Services.AddScoped<AdminJournal>();
     builder.Services.AddScoped<PracticalAssessments>();
+    builder.Services.AddScoped<JobRoles>();
     builder.Services.AddScoped<AutomaticReminders>();
     builder.Services.AddHostedService<ReminderScheduler>();
 }
@@ -286,6 +288,12 @@ app.MapGet("/api", () => Results.Ok(new
         "POST /api/notifications/reminders",
         "GET /api/worker-portal/me",
         "GET /api/passports/{workerId}",
+        "GET /api/competencies",
+        "POST /api/job-roles",
+        "DELETE /api/job-roles/{id}?revision={revision}",
+        "PUT /api/worker-positions",
+        "POST /api/competencies/assign",
+        "POST /api/competencies/export",
         "POST /api/passports/{workerId}/practical",
         "GET /api/practical/tasks",
         "POST /api/practical/{id}/complete",
@@ -596,6 +604,7 @@ RouteGroupBuilder AdminChanges(string action) => app.MapGroup("").AddEndpointFil
     var actor = ResolveCurrentUser(http.Request, http.RequestServices.GetRequiredService<IAuthService>()).Value;
     if (actor is null) return Results.Unauthorized();
     if (!IsCompanyAdministrator(actor)) return Results.StatusCode(403);
+    http.Items[typeof(UserProfileResponse)] = actor;
     var result = await next(context);
     if (result is IStatusCodeHttpResult { StatusCode: >= 200 and < 300 })
     {
@@ -604,6 +613,34 @@ RouteGroupBuilder AdminChanges(string action) => app.MapGroup("").AddEndpointFil
     }
     return result;
 });
+
+static Guid AdminCompany(HttpContext http) => ((UserProfileResponse)http.Items[typeof(UserProfileResponse)]!).CompanyId;
+
+app.MapGet("/api/competencies", (HttpRequest request, IAuthService auth, ITrainingRepository repository, JobRoles roles) =>
+{
+    request.HttpContext.Response.Headers.CacheControl = "private, no-store";
+    var actor = ResolveCurrentUser(request, auth).Value;
+    if (actor == null) return Results.Unauthorized();
+    if (!IsCompanyAdministrator(actor)) return Results.StatusCode(403);
+    EnsureWorkersForUserAccounts(actor.CompanyId, auth, repository);
+    return Results.Ok(roles.Report(actor.CompanyId));
+});
+app.MapPost("/api/competencies/export", (HttpRequest request, CompetencyExport input, IAuthService auth, JobRoles roles) =>
+{
+    request.HttpContext.Response.Headers.CacheControl = "private, no-store";
+    var actor = ResolveCurrentUser(request, auth).Value;
+    if (actor == null) return Results.Unauthorized();
+    if (!IsCompanyAdministrator(actor)) return Results.StatusCode(403);
+    return CompetencyWorkbook.Create(roles.Report(actor.CompanyId), input);
+});
+AdminChanges("jobRoleSaved").MapPost("/api/job-roles", (HttpContext http, SaveJobRole input, JobRoles roles) =>
+    roles.Save(AdminCompany(http), input));
+AdminChanges("jobRoleRemoved").MapDelete("/api/job-roles/{id:guid}", (HttpContext http, Guid id, Guid revision, JobRoles roles) =>
+    roles.Remove(AdminCompany(http), id, revision));
+AdminChanges("positionsUpdated").MapPut("/api/worker-positions", (HttpContext http, SetPositions input, JobRoles roles) =>
+    roles.Place(AdminCompany(http), input));
+AdminChanges("assigned").MapPost("/api/competencies/assign", (HttpContext http, AssignMissing input, JobRoles roles) =>
+    roles.Assign(AdminCompany(http), input));
 
 app.MapGet("/api/admin/activities", (HttpRequest request, IAuthService auth, AdminJournal journal, int? page) =>
 {

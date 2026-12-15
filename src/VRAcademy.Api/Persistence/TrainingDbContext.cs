@@ -15,6 +15,8 @@ public sealed class TrainingDbContext : DbContext
     public DbSet<AuthSessionEntity> AuthSessions => Set<AuthSessionEntity>();
     public DbSet<TrainingAttempt> TrainingAttempts => Set<TrainingAttempt>();
     public DbSet<PracticalAssessment> PracticalAssessments => Set<PracticalAssessment>();
+    public DbSet<JobRole> JobRoles => Set<JobRole>();
+    public DbSet<WorkerPosition> WorkerPositions => Set<WorkerPosition>();
     public DbSet<AdminActivity> AdminActivities => Set<AdminActivity>();
     public DbSet<ReminderDeliveryEntity> ReminderDeliveries => Set<ReminderDeliveryEntity>();
     public DbSet<DemoRequestEntity> DemoRequests => Set<DemoRequestEntity>();
@@ -52,6 +54,24 @@ public sealed class TrainingDbContext : DbContext
             e.HasKey(r => new { r.SendDate, r.WorkerId });
             e.Property(r => r.Status).HasMaxLength(16);
             e.HasOne<WorkerEntity>().WithMany().HasForeignKey(r => r.WorkerId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<JobRole>(e =>
+        {
+            e.HasKey(r => r.Id);
+            e.HasOne<CompanyEntity>().WithMany().HasForeignKey(r => r.CompanyId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(r => r.Name).HasMaxLength(100);
+            e.Property(r => r.NormalizedName).HasMaxLength(150);
+            e.HasIndex(r => new { r.CompanyId, r.NormalizedName }).IsUnique();
+            e.Property(r => r.Revision).IsConcurrencyToken();
+        });
+        modelBuilder.Entity<WorkerPosition>(e =>
+        {
+            e.HasKey(p => p.WorkerId);
+            e.HasOne<WorkerEntity>().WithOne().HasForeignKey<WorkerPosition>(p => p.WorkerId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<JobRole>().WithMany().HasForeignKey(p => p.JobRoleId).OnDelete(DeleteBehavior.NoAction);
+            e.HasIndex(p => p.CompanyId);
+            e.Property(p => p.Location).HasMaxLength(100);
+            e.Property(p => p.Revision).IsConcurrencyToken();
         });
         modelBuilder.Entity<PracticalAssessment>(e =>
         {

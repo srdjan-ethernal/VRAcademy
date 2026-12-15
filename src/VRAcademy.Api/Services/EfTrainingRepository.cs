@@ -151,7 +151,7 @@ public sealed class EfTrainingRepository : ITrainingRepository
             Status = EnrollmentStatus.Enrolled,
             EnrolledAt = DateTimeOffset.UtcNow,
             DueAt = request.DueAt,
-            PriceCents = 2999,
+            PriceCents = Enrollment.StandardPriceCents,
             BillingStatus = BillingStatus.Unpaid
         };
 

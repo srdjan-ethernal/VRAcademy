@@ -135,7 +135,38 @@ foreach (var repo in new ITrainingRepository[] { ef, new InMemoryTrainingReposit
     Check(Status(practical.Close(assessor, firstId, new([true, true], ""))) == 409, "Immutable result");
     Check(Status(practical.Assign(manager, worker.Id, assignment with { PreviousId = firstId })) == 200, "New assessment");
     Check(practical.History(manager, worker.Id, [passed]).Length == 2, "Original result retained");
+    var jobs = new JobRoles(repo, practical, Microsoft.Extensions.Options.Options.Create(new BillingOptions()), repo == ef ? db : null);
+    var policy = new SaveJobRole(null, null, "Warehouse", [new(passed.CourseId, 15, true),new(open.CourseId, 30, false)]);
+    Check(Status(jobs.Save(company, policy)) == 200, "Create role");
+    Check(Status(jobs.Save(company, policy)) == 409, "Prevent duplicate names");
+    var role = jobs.Report(company).Roles.Single();
+    Check(Status(jobs.Place(company, new(role.Id, "HQ", [new(worker.Id, null)]))) == 200, "Place in role");
+    Check(Status(jobs.Remove(company,role.Id,role.Revision)) == 409, "Assigned role protected");
+    Check(Status(jobs.Place(Guid.NewGuid(),new(role.Id,null,[new(worker.Id,null)]))) == 404, "No cross-company position");
+    var position = jobs.Report(company).Workers.Single(w => w.Id == worker.Id);
+    Check(position.Cells.Single(c => c.CourseId == passed.CourseId) is { Practical:"Pending", Ready:false, CanAssign:false },
+        "Pending practical does not qualify or generate a new charge");
+    Check(position.Cells.Single(c => c.CourseId == open.CourseId) is { Digital:"InProgress", CanAssign:false }, "Open training respected");
+    Check(Status(jobs.Place(company, new(role.Id, "New", [new(worker.Id,null)]))) == 409, "Stale position rejected");
+    db.ChangeTracker.Clear();
+    Check(Status(jobs.Save(company, policy with { Id = role.Id, Revision = role.Revision,
+        Requirements = [new(passed.CourseId, 15, false)] })) == 200, "Change requirements");
+    Check(jobs.Report(company).Workers.Single(w=>w.Id==worker.Id).Cells.Single().Ready, "Valid certificate meets digital-only rule");
+    var valid = repo.GetCertificatesForWorker(company,worker.Id).Single(c => c.Id == passed.Id);
+    var now = DateTimeOffset.UtcNow;
+    var rule = new TrainingRequirement(passed.CourseId, 7, false, now.AddDays(-50));
+    var noChecks = Array.Empty<PracticalAssessment>().ToLookup(a => a.EnrollmentId);
+    Check(CompetencyReport.Evaluate(rule,rule.AddedAt,[passed],[valid with { ValidUntil = now }],noChecks,now)
+        is { Ready:false, Digital:"Expired", CanAssign:true }, "Expiration boundary");
+    Check(CompetencyReport.Evaluate(rule,rule.AddedAt,[passed,passed with { Id=Guid.NewGuid(), Status=EnrollmentStatus.Enrolled,
+        EnrolledAt=now.AddDays(1) }],[valid with { ValidUntil=now.AddDays(15) }],noChecks,now)
+        is { Ready:true, Renewal:"Enrolled", CanAssign:false, Expiring:true }, "Keep an active certificate during renewal");
+    Check(CompetencyReport.Evaluate(rule,rule.AddedAt,[],[],noChecks,now)
+        is { Overdue:true, Ready:false, CanAssign:true }, "Missing overdue course");
+    Check(CompetencyReport.Evaluate(rule,rule.AddedAt,[passed with { Status=EnrollmentStatus.Failed }],[],noChecks,now)
+        is { Digital:"Failed", CanAssign:false }, "Retaking a failed test does not require another purchase");
     repo.ResetEnrollments(company);
+    Check(!jobs.Report(company).Workers.Single(w=>w.Id==worker.Id).Cells.Single().Ready, "Reset invalidates qualification");
     Check(!practical.Tasks(assessor, null).Any(), "Reset invalidates outstanding assessments");
     Check(repo.GetPracticePlans(company,worker.Id).Count == 0, "Reset hides prior practice plans");
     Check(repo.GetAttempts(company, open.Id, worker.Id).Single().Status == "Reset" &&
@@ -144,6 +175,14 @@ foreach (var repo in new ITrainingRepository[] { ef, new InMemoryTrainingReposit
     Check(!repo.CompleteExternalExam(open.ExamId, new("Passed", 90, 6)).IsSuccess, "Reset invalidates outstanding exam identifiers");
     if (repo != ef) continue;
     Check(db.Enrollments.Count() == released.Count, "No new billable assignment for unreleased courses");
+    var newWorker = repo.CreateWorker(company, new("Sample","Worker",null,"T02","QA")).Value!;
+    Check(Status(jobs.Place(company,new(role.Id,"HQ",[new(newWorker.Id,null)]))) == 200, "Assign role to new worker");
+    var choice = new TrainingChoice(newWorker.Id,passed.CourseId,DateTimeOffset.UtcNow.AddDays(12));
+    Check(Status(jobs.Assign(company,new([choice,choice],5998,"EUR"))) == 409 &&
+        !repo.GetEnrollments(company,newWorker.Id).Any(), "Invalid batch creates no charges");
+    Check(Status(jobs.Assign(company,new([choice],2999,"EUR"))) == 200 &&
+        Status(jobs.Assign(company,new([choice],2999,"EUR"))) == 409 &&
+        repo.GetEnrollments(company,newWorker.Id).Single().PriceCents == 2999, "Exactly one billable assignment");
     var legacy = new EnrollmentEntity { Id = Guid.NewGuid(), WorkerId = worker.Id, CourseId = courses.First(c => !c.IsAvailable).Id,
         ExamId = "legacy", Status = EnrollmentStatus.InProgress, EnrolledAt = DateTimeOffset.UtcNow };
     db.Enrollments.Add(legacy);

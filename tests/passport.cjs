@@ -154,6 +154,7 @@ async function run() {
     const afterCancel = await (await get(owner.accessToken)).json();
     assert.deepEqual(afterCancel.assessments.map(a=>a.passed),[null,true,false]);
     assert(afterCancel.assessments[0].closedAt);
+    await require("./competencies.cjs")({page,origin,id,accounts,switchTo,passed,post});
     assert.deepEqual(errors,[]);
     console.log("Passport checks passed: "+url);
   } finally { await browser.close(); }

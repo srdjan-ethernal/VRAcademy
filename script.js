@@ -1384,6 +1384,15 @@ for (const [lang, [title, time, training, certificates, language, save, saved, u
   if (translations[lang]) translations[lang].reminders = { title, time, training, certificates, language, save, saved, unavailable, stats };
 }
 
+const competencyNav = {
+  sr:["Kompetencije","Radna mesta"], en:["Competencies","Job roles"], de:["Kompetenzen","Tätigkeitsprofile"],
+  es:["Competencias","Puestos"], fr:["Compétences","Postes"], pt:["Competências","Cargos"],
+  ar:["الكفاءات","الوظائف"], zh:["胜任能力","岗位"], ja:["スキル","職種"], hi:["दक्षताएँ","कार्य भूमिकाएँ"]
+};
+for (const [lang, [title, roles]] of Object.entries(competencyNav)) {
+  if (translations[lang]) translations[lang].competencies = {title, roles};
+}
+
 const practicalCopy = {
   sr: ["Praktična procena","Moji zadaci za procenu","Bez procene","Dodeli procenu","Procenjivač","Lokacija","Verzija obrasca","Kriterijumi (po jedan u redu)","Čeka procenu","Proceni","Ispunjeno","Nije ispunjeno","Napomena","Šta treba ponoviti?","Sačuvaj procenu","Položeno","Potrebno ponavljanje","Nova procena","Otkaži procenu","Otkazano","Ranija obuka","Digitalni test","Procena je sačuvana.","Proverite podatke ili osvežite stranicu.","Unesite 1–20 kriterijuma, do 300 znakova po stavci.","Nema dostupnih procenjivača."],
   en: ["Practical assessment","My assessment tasks","Not assessed","Assign assessment","Assessor","Location","Form version","Criteria (one per line)","Pending assessment","Assess","Met","Not met","Notes","What needs more practice?","Save assessment","Passed","More practice needed","New assessment","Cancel assessment","Cancelled","Previous training","Digital test","Assessment saved.","Check the details or refresh the page.","Enter 1–20 criteria, up to 300 characters each.","No assessors available."],
@@ -1996,6 +2005,7 @@ const pageName = document.body.dataset.page || "home";
 const companyPlatformPages = new Set([
   "platform",
   "platformWorkers",
+  "platformCompetencies",
   "platformTraining",
   "platformAssignedTraining",
   "platformCertificates",
@@ -2260,7 +2270,7 @@ function updateNavigationVisibility() {
 
   document
     .querySelectorAll(
-      'a[href="platform.html"], a[href="platform-workers.html"], a[href="platform-training.html"], a[href="platform-assigned-training.html"], a[href="platform-certificates.html"], a[href="platform-finance.html"], a[href="platform-account.html"]',
+      'a[href="platform.html"], a[href="platform-workers.html"], a[href="platform-competencies.html"], a[href="platform-training.html"], a[href="platform-assigned-training.html"], a[href="platform-certificates.html"], a[href="platform-finance.html"], a[href="platform-account.html"]',
     )
     .forEach((link) => {
       link.hidden = !isLoggedIn || !isCompanyPlatformRole(role);
@@ -3495,6 +3505,7 @@ function activityLabel(action, copy) {
     assignmentsReset: p.resetTraining, manualResult: p.completeTraining, reminder: p.notificationAction,
     checkout: p.financePayButton, reminderSettings: copy.reminders.title,
     practicalAssigned: copy.practical.assign, practicalCancelled: copy.practical.cancel,
+    jobRoleSaved: copy.competencies.roles, jobRoleRemoved: copy.competencies.roles, positionsUpdated: copy.competencies.roles,
   })[action] || action;
 }
 
@@ -5144,6 +5155,7 @@ async function loadPlatformData(language) {
     return;
   }
 
+  if (pageName === "platformCompetencies") return loadCompetencies(language);
   const [profileResult, coursesResult, workersResult, certificatesResult, enrollmentsResult, usersResult, topicResult] = await Promise.all([
     apiRequest("/api/auth/me", { auth: true }),
     apiRequest("/api/courses"),

@@ -13,5 +13,8 @@ public sealed record Enrollment(
     int? DurationMinutes,
     int PriceCents,
     BillingStatus BillingStatus,
-    DateTimeOffset? PaidAt);
+    DateTimeOffset? PaidAt)
+{
+    public const int StandardPriceCents = 2999;
+}
 
