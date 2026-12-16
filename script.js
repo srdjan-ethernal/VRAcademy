@@ -1384,6 +1384,17 @@ for (const [lang, [title, time, training, certificates, language, save, saved, u
   if (translations[lang]) translations[lang].reminders = { title, time, training, certificates, language, save, saved, unavailable, stats };
 }
 
+const batchNav = {
+  sr:["Kampanje","Uvoz zaposlenih","Excel šablon"], en:["Campaigns","Import employees","Excel template"],
+  de:["Kampagnen","Mitarbeiter importieren","Excel-Vorlage"], fr:["Campagnes","Importer des employés","Modèle Excel"],
+  es:["Campañas","Importar empleados","Plantilla Excel"], pt:["Campanhas","Importar funcionários","Modelo Excel"],
+  ar:["الحملات","استيراد الموظفين","قالب Excel"], zh:["培训计划","导入员工","Excel 模板"],
+  ja:["研修キャンペーン","従業員をインポート","Excel テンプレート"], hi:["अभियान","कर्मचारी आयात करें","Excel टेम्पलेट"]
+};
+for (const [lang, [campaigns,importLabel,template]] of Object.entries(batchNav)) {
+  if (translations[lang]) translations[lang].bulk = {campaigns,import:importLabel,template};
+}
+
 const competencyNav = {
   sr:["Kompetencije","Radna mesta"], en:["Competencies","Job roles"], de:["Kompetenzen","Tätigkeitsprofile"],
   es:["Competencias","Puestos"], fr:["Compétences","Postes"], pt:["Competências","Cargos"],
@@ -2006,6 +2017,7 @@ const companyPlatformPages = new Set([
   "platform",
   "platformWorkers",
   "platformCompetencies",
+  "platformCampaigns",
   "platformTraining",
   "platformAssignedTraining",
   "platformCertificates",
@@ -2270,7 +2282,7 @@ function updateNavigationVisibility() {
 
   document
     .querySelectorAll(
-      'a[href="platform.html"], a[href="platform-workers.html"], a[href="platform-competencies.html"], a[href="platform-training.html"], a[href="platform-assigned-training.html"], a[href="platform-certificates.html"], a[href="platform-finance.html"], a[href="platform-account.html"]',
+      'a[href="platform-campaigns.html"], a[href="platform.html"], a[href="platform-workers.html"], a[href="platform-competencies.html"], a[href="platform-training.html"], a[href="platform-assigned-training.html"], a[href="platform-certificates.html"], a[href="platform-finance.html"], a[href="platform-account.html"]',
     )
     .forEach((link) => {
       link.hidden = !isLoggedIn || !isCompanyPlatformRole(role);
@@ -3506,6 +3518,7 @@ function activityLabel(action, copy) {
     checkout: p.financePayButton, reminderSettings: copy.reminders.title,
     practicalAssigned: copy.practical.assign, practicalCancelled: copy.practical.cancel,
     jobRoleSaved: copy.competencies.roles, jobRoleRemoved: copy.competencies.roles, positionsUpdated: copy.competencies.roles,
+    workersImported: copy.bulk.import, campaignCreated: copy.bulk.campaigns,
   })[action] || action;
 }
 
@@ -5156,6 +5169,7 @@ async function loadPlatformData(language) {
   }
 
   if (pageName === "platformCompetencies") return loadCompetencies(language);
+  if (pageName === "platformCampaigns") return loadCampaigns(language);
   const [profileResult, coursesResult, workersResult, certificatesResult, enrollmentsResult, usersResult, topicResult] = await Promise.all([
     apiRequest("/api/auth/me", { auth: true }),
     apiRequest("/api/courses"),
@@ -5241,54 +5255,6 @@ async function loadBillingData(language) {
   }
 }
 
-function parseCsvRows(text) {
-  return text
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => line.split(",").map((cell) => cell.trim().replace(/^"|"$/g, "")));
-}
-
-function mapCsvWorkers(text) {
-  const rows = parseCsvRows(text);
-  if (!rows.length) {
-    return [];
-  }
-
-  const hasHeader = rows[0].some((cell) => /first|ime|employee|broj|department|odeljenje/i.test(cell));
-  const header = hasHeader ? rows[0].map((cell) => cell.toLowerCase()) : [];
-  const dataRows = hasHeader ? rows.slice(1) : rows;
-
-  return dataRows
-    .map((row) => {
-      if (hasHeader) {
-        const findCell = (...names) => {
-          const index = header.findIndex((cell) => names.some((name) => cell.includes(name)));
-          return index >= 0 ? row[index] : "";
-        };
-
-        return {
-          firstName: findCell("firstname", "first name", "ime"),
-          lastName: findCell("lastname", "last name", "prezime"),
-          email: findCell("email", "mail"),
-          employeeNumber: findCell("employeenumber", "employee number", "broj"),
-          department: findCell("department", "odeljenje") || "-",
-        };
-      }
-
-      const [firstName, lastName, third, fourth, fifth] = row;
-      const hasEmailColumn = third?.includes("@");
-
-      return {
-        firstName,
-        lastName,
-        email: hasEmailColumn ? third : "",
-        employeeNumber: hasEmailColumn ? fourth : third,
-        department: (hasEmailColumn ? fifth : fourth) || "-",
-      };
-    })
-    .filter((worker) => worker.firstName && worker.lastName && worker.employeeNumber);
-}
 
 function formatCertificateDate(date, language) {
   const dateLocales = {
@@ -6269,58 +6235,7 @@ workerSearchInput?.addEventListener("input", () => {
   renderPlatform(currentLanguage, currentPlatformData);
 });
 
-workerImportInput?.addEventListener("change", async () => {
-  const file = workerImportInput.files?.[0];
-  if (!file) {
-    return;
-  }
-
-  if (!getAccessToken() || !platformDataLoadedFromApi) {
-    setWorkerMessage(translations[currentLanguage].platform.addWorkerLoginRequired, "error");
-    workerImportInput.value = "";
-    return;
-  }
-
-  const workers = mapCsvWorkers(await file.text());
-  if (!workers.length) {
-    setWorkerMessage(translations[currentLanguage].platform.importWorkersEmpty, "error");
-    workerImportInput.value = "";
-    return;
-  }
-
-  setWorkerMessage(translations[currentLanguage].platform.addWorkerWorking);
-  workerImportInput.disabled = true;
-
-  let importedCount = 0;
-  let lastError = "";
-  for (const worker of workers) {
-    const result = await apiRequest("/api/workers", {
-      method: "POST",
-      auth: true,
-      body: worker,
-    });
-
-    if (result.ok) {
-      importedCount += 1;
-    } else {
-      lastError = result.error;
-    }
-  }
-
-  workerImportInput.disabled = false;
-  workerImportInput.value = "";
-
-  if (importedCount > 0) {
-    setWorkerMessage(
-      translations[currentLanguage].platform.importWorkersSuccess.replace("{count}", String(importedCount)),
-      "success",
-    );
-    loadPlatformData(currentLanguage);
-    return;
-  }
-
-  setWorkerMessage(lastError || translations[currentLanguage].platform.importWorkersEmpty, "error");
-});
+if (workerImportInput) setupWorkerImport(workerImportInput);
 
 enrollmentWorkerSelect?.addEventListener("change", () => {
   if (!currentPlatformData) {

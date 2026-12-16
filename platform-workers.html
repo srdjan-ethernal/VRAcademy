@@ -10,6 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="icon" href="assets/vr-academy-icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="styles.css?v=practical-1" />
+    <link rel="stylesheet" href="batches.css?v=1" />
   </head>
   <body data-page="platformWorkers">
     <header class="site-header" data-header>
@@ -63,6 +64,7 @@
           <a href="platform-competencies.html" data-i18n="competencies.title">Kompetencije</a>
           <a href="platform-training.html" data-i18n="platform.navTraining">Obuke</a>
           <a href="platform-assigned-training.html" data-i18n="platform.navAssignedTraining">Dodeljene obuke</a>
+          <a href="platform-campaigns.html" data-i18n="bulk.campaigns">Kampanje</a>
           <a href="platform-certificates.html" data-i18n="platform.navCertificates">Sertifikati i izvestaji</a>
           <a href="platform-finance.html" data-i18n="platform.navFinance">Finansije</a>
           <a href="platform-account.html" data-i18n="platform.navAccount">Nalozi</a>
@@ -104,10 +106,11 @@
                 <span data-i18n="platform.workerSearch">Pretraga radnika</span>
                 <input type="search" data-worker-search />
               </label>
-              <label>
-                <span data-i18n="platform.importWorkers">Import CSV</span>
-                <input type="file" accept=".csv,text/csv" data-worker-import />
-              </label>
+              <div class="batch-tools">
+                <button class="button secondary compact" type="button" data-template data-i18n="bulk.template">Excel šablon</button>
+                <button class="button primary compact" type="button" data-import-open data-i18n="bulk.import">Uvoz zaposlenih</button>
+                <input type="file" hidden accept=".csv,.xlsx" data-worker-import />
+              </div>
             </div>
             <div class="worker-list" data-worker-list></div>
           </section>
@@ -193,6 +196,7 @@
     </footer>
 
     <script src="global-languages.js?v=20261007-new-pages-i18n"></script>
-    <script src="script.js?v=competencies-1"></script>
+    <script src="batches.js?v=1"></script>
+    <script src="script.js?v=batches-1"></script>
   </body>
 </html>

@@ -163,6 +163,11 @@ public sealed class EfAuthService : IAuthService
         return Result<AuthResponse>.Success(CreateAuthResponse(user, user.Company));
     }
 
+    public IReadOnlySet<string> ActiveWorkerEmails(Guid companyId) =>
+        _dbContext.Users.AsNoTracking()
+            .Where(u => u.CompanyId == companyId && u.Role == UserRole.User && u.InvitationExpiresAt == null)
+            .Select(u => u.Email).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
     public IReadOnlyCollection<UserProfileResponse> GetUsersForCompany(Guid companyId)
     {
         return _dbContext.Users

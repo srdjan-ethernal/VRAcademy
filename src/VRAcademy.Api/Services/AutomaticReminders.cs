@@ -13,7 +13,8 @@ public sealed class AutomaticReminders(TrainingDbContext db, IEmailNotificationS
         if (!SmtpEmailNotificationService.IsConfigured(config)) return;
         var today = DateOnly.FromDateTime(now.UtcDateTime);
         var companies = await db.Companies.AsNoTracking()
-            .Where(c => c.TrainingRemindersEnabled || c.CertificateRemindersEnabled).ToListAsync(token);
+            .Where(c => c.TrainingRemindersEnabled || c.CertificateRemindersEnabled ||
+                db.TrainingCampaigns.Any(t => t.CompanyId == c.Id && t.Notify && t.DueAt >= now)).ToListAsync(token);
         foreach (var company in companies)
         {
             await SendCompanyAsync(company, today, token);
@@ -33,6 +34,27 @@ public sealed class AutomaticReminders(TrainingDbContext db, IEmailNotificationS
         }
 
         var start = new DateTimeOffset(today.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+        // Include campaign invitations at the next daily dispatch. Consolidate later
+        // notices with normal reminders so each worker receives at most one email per day.
+        var dispatch = start.AddHours(8);
+        var previous = dispatch.AddDays(-1);
+        var campaignRows = await (from entry in db.CampaignEnrollments.AsNoTracking()
+            join campaign in db.TrainingCampaigns on entry.CampaignId equals campaign.Id
+            join enrollment in db.Enrollments on entry.EnrollmentId equals enrollment.Id
+            where campaign.CompanyId == company.Id && campaign.Notify && campaign.DueAt >= dispatch &&
+                campaign.CreatedAt <= dispatch && enrollment.Worker!.CompanyId == company.Id &&
+                enrollment.Status != EnrollmentStatus.Passed
+            select new { campaign.Name, campaign.CreatedAt, campaign.DueAt, enrollment.WorkerId,
+                enrollment.Id, enrollment.Course!.Code, enrollment.Course.NameSr, enrollment.Course.NameEn }).ToListAsync(token);
+        var notified = new HashSet<Guid>();
+        foreach (var row in campaignRows)
+        {
+            if (row.CreatedAt <= previous && (row.DueAt.UtcDateTime.Date - start.UtcDateTime).Days is not (0 or 1 or 7))
+                continue;
+            var title = ReminderText.CourseTitle(company.ReminderLanguage, row.Code, row.NameSr, row.NameEn);
+            Add(row.WorkerId, $"{row.Name} | {copy.Due} {row.DueAt.UtcDateTime:yyyy-MM-dd}: {title}");
+            notified.Add(row.Id);
+        }
         if (company.TrainingRemindersEnabled)
         {
             var dueEnd = start.AddDays(8);
@@ -44,11 +66,11 @@ public sealed class AutomaticReminders(TrainingDbContext db, IEmailNotificationS
                      (e.DueAt == null && e.EnrolledAt >= weekAgo && e.EnrolledAt < nextDay)) &&
                     !db.Enrollments.Any(newer => newer.WorkerId == e.WorkerId && newer.CourseId == e.CourseId &&
                         newer.EnrolledAt > e.EnrolledAt))
-                .Select(e => new { e.WorkerId, e.DueAt, e.Course!.Code, e.Course.NameSr, e.Course.NameEn })
+                .Select(e => new { e.Id, e.WorkerId, e.DueAt, e.Course!.Code, e.Course.NameSr, e.Course.NameEn })
                 .ToListAsync(token);
             foreach (var item in open)
             {
-                if (!UnityCourses.IsReleased(item.Code)) continue;
+                if (notified.Contains(item.Id) || !UnityCourses.IsReleased(item.Code)) continue;
                 var title = ReminderText.CourseTitle(company.ReminderLanguage, item.Code, item.NameSr, item.NameEn);
                 if (item.DueAt is not { } due) Add(item.WorkerId, $"{copy.Open}: {title}");
                 else if ((due.UtcDateTime.Date - start.UtcDateTime).Days is 0 or 1 or 7)

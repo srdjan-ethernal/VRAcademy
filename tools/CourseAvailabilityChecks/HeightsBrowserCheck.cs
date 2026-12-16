@@ -18,6 +18,7 @@ internal static class HeightsBrowserCheck
             foreach (var file in new[] { "worker.html", "training.html", "check.html", "certificate-view.html",
                 "passport.html", "login.html", "platform-workers.html",
                 "platform-competencies.html", "competencies.js", "competencies.css",
+                "platform-campaigns.html", "batches.js", "batches.css",
                 "script.js", "global-languages.js", "styles.css", "assets/vr-academy-icon.svg" }
                 .Concat(Directory.EnumerateFiles("unity/working-at-heights", "*", SearchOption.AllDirectories))
                 .Concat(Directory.EnumerateFiles("unity/field-training", "*", SearchOption.AllDirectories)))

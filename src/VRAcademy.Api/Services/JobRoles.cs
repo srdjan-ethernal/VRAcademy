@@ -20,13 +20,17 @@ public sealed class JobRoles(ITrainingRepository repository, PracticalAssessment
     private readonly Dictionary<Guid, JobRole> _roles = [];
     private readonly Dictionary<Guid, WorkerPosition> _positions = [];
 
-    private JobRole[] Roles(Guid company) => db == null
-        ? _roles.Values.Where(x => x.CompanyId == company).ToArray()
-        : db.JobRoles.AsNoTracking().Where(x => x.CompanyId == company).ToArray();
+    internal JobRole[] Roles(Guid company)
+    {
+        if (db != null) return db.JobRoles.AsNoTracking().Where(x => x.CompanyId == company).ToArray();
+        lock (_roles) return _roles.Values.Where(x => x.CompanyId == company).ToArray();
+    }
 
-    private Dictionary<Guid, WorkerPosition> Positions(Guid company) => db == null
-        ? _positions.Values.Where(x => x.CompanyId == company).ToDictionary(x => x.WorkerId)
-        : db.WorkerPositions.AsNoTracking().Where(x => x.CompanyId == company).ToDictionary(x => x.WorkerId);
+    internal Dictionary<Guid, WorkerPosition> Positions(Guid company)
+    {
+        if (db != null) return db.WorkerPositions.AsNoTracking().Where(x => x.CompanyId == company).ToDictionary(x => x.WorkerId);
+        lock (_roles) return _positions.Values.Where(x => x.CompanyId == company).ToDictionary(x => x.WorkerId);
+    }
 
     private static TrainingRequirement[] Rules(JobRole role) =>
         JsonSerializer.Deserialize<TrainingRequirement[]>(role.RequirementsJson)!;

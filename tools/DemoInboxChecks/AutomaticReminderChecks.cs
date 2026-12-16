@@ -107,6 +107,24 @@ static class AutomaticReminderChecks
         await Dispatch(clock.AddDays(7));
         await Dispatch(clock.AddDays(7));
         Check(fake.Items.Count == 2 && db.ReminderDeliveries.Count(r => r.Status == "Failed") == 1, "no duplicate on SMTP failure");
+        var campaign = new TrainingCampaign(Guid.NewGuid(), company.Id, Guid.NewGuid(), "Shift A",
+            clock.AddDays(8).AddMinutes(-30), clock.AddDays(18), true, "EUR", 0);
+        db.TrainingCampaigns.Add(campaign);
+        var course = courses["first-aid"].Id;
+        var training = db.Enrollments.Single(e => e.WorkerId == worker.Id && e.CourseId == course);
+        db.CampaignEnrollments.Add(new CampaignEnrollment(campaign.Id, training.Id, false));
+        await db.SaveChangesAsync();
+        fake.Fail = false;
+        await Dispatch(clock.AddDays(8));
+        await Dispatch(clock.AddDays(8));
+        await Dispatch(clock.AddDays(9));
+        await Dispatch(clock.AddDays(11));
+        Check(fake.Items.Count == 4 && fake.Items[2].Body.Contains("Shift A") && fake.Items[3].Body.Contains("Shift A"),
+            "one invitation at next dispatch and seven-day reminder");
+        training.Status = EnrollmentStatus.Passed;
+        await db.SaveChangesAsync();
+        await Dispatch(clock.AddDays(17));
+        Check(fake.Items.Count == 4, "completed campaign training gets no reminders");
         Console.WriteLine("PASS: automatic reminders, tenant roles, grouping, schedule, restart, disabled settings and SMTP failure.");
     }
 

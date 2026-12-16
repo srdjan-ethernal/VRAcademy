@@ -1,0 +1,65 @@
+.batch-dialog { width:min(940px,95vw); max-height:92dvh; padding:22px; }
+.batch-dialog [hidden], .worker-tools input[hidden], .batch-dialog [role=alert]:empty { display:none; }
+.batch-dialog form { margin:18px 0 0; }
+.batch-banner, .batch-tools, .batch-summary, .batch-dialog footer {
+  display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;
+}
+.batch-banner { margin:16px 0; }
+.batch-tools { justify-content:start; }
+.batch-summary { margin:18px 0; font-size:15px; }
+.batch-dialog .button, .batch-tools .button, .campaign-shell .button {
+  height:auto; white-space:normal; max-width:100%; overflow-wrap:anywhere;
+}
+.batch-dialog footer { margin-top:16px; }
+.batch-dialog p, .batch-row small, .batch-dialog small {
+  display:block; font-size:13px; line-height:1.5; color:#51677a; margin:5px 0;
+}
+.batch-dialog .batch-bad, .batch-row .batch-bad, .batch-dialog [role=alert] { color:#a23129; }
+.batch-dialog .batch-ok, .batch-row .batch-ok { color:#086358; font-weight:650; }
+.batch-dialog h3 { font-size:18px; margin:14px 0; }
+.batch-dialog [data-codes] { margin:14px 0; white-space:pre-line; }
+.batch-head, .batch-filters, .batch-columns, .batch-stats, .batch-row {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-bottom:18px;
+}
+.batch-filters { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.batch-form label { display:grid; gap:6px; font-weight:600; font-size:14px; color:#2c4354; }
+.batch-form :is(input:not([type=checkbox]),select) {
+  width:100%; min-width:0; border:1px solid #bccfd6; border-radius:6px; padding:9px 10px; min-height:42px;
+  color:var(--ink); background:white; font:inherit; font-weight:400;
+}
+.batch-form fieldset { border:1px solid var(--line); border-radius:6px; min-width:0; padding:4px 14px; max-height:330px; overflow:auto; }
+.batch-form legend { font-weight:700; padding:0 5px; }
+.batch-form .batch-choice { display:flex; align-items:center; gap:10px; padding:10px 0; cursor:pointer; min-height:44px; }
+.batch-choice input { accent-color:var(--teal-dark); flex:none; width:18px; height:18px; margin:0; }
+.batch-choice small { font-weight:400; margin:1px 0 0; }
+.batch-choice + .batch-choice, .batch-form [data-staff] { border-top:1px solid var(--line); }
+.batch-row {
+  grid-template-columns:minmax(0,2fr) minmax(125px,1fr) minmax(90px,.6fr) auto;
+  align-items:center; padding:18px 4px; margin:0; border-bottom:1px solid var(--line); overflow-wrap:anywhere;
+}
+.batch-row h2 { margin:0; font-size:18px; }
+.batch-progress { display:grid; gap:5px; font-size:14px; }
+.batch-progress progress { width:100%; accent-color:var(--teal); }
+.batch-stats { grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); background:#eff6f5; margin:12px 0; padding:16px; }
+.batch-stats dt { font-size:13px; color:#405562; }
+.batch-stats dd { margin:4px 0 0; font-size:20px; font-weight:700; }
+.batch-scroll { max-height:46dvh; overflow:auto; border:1px solid var(--line); border-radius:6px; }
+.batch-scroll table { border-collapse:separate; border-spacing:0; width:100%; font-size:14px; }
+.batch-scroll th, .batch-scroll td { min-width:95px; padding:11px; text-align:start; border-bottom:1px solid var(--line); }
+.batch-scroll th { position:sticky; top:0; background:#edf4f6; color:#374f5f; font-size:13px; }
+.batch-scroll td:first-child { min-width:48px; }
+.batch-scroll td a { color:var(--teal-dark); font-weight:650; }
+.batch-scroll small { margin:2px 0 0; }
+@media(max-width:700px) {
+  .batch-dialog { padding:14px; }
+  .batch-columns, .batch-head { grid-template-columns:minmax(0,1fr); }
+  .batch-filters, .batch-row { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+  .batch-row > div:first-child, .batch-row > button { grid-column:1/-1; }
+  .batch-form fieldset { max-height:220px; }
+  .batch-form :is(input:not([type=checkbox]),select) { font-size:16px; }
+  .batch-dialog footer:not([hidden]) { flex-wrap:wrap; }
+  .batch-stats { padding:10px; gap:8px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .batch-stats dd { font-size:16px; }
+  .batch-scroll table { font-size:13px; }
+  .batch-scroll td, .batch-scroll th { padding:8px; }
+}

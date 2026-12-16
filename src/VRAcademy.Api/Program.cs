@@ -119,6 +119,7 @@ if (useInMemoryServices)
     builder.Services.AddSingleton(new AdminJournal());
     builder.Services.AddSingleton<PracticalAssessments>();
     builder.Services.AddSingleton<JobRoles>();
+    builder.Services.AddSingleton<TrainingCampaigns>();
 }
 else
 {
@@ -128,9 +129,11 @@ else
     builder.Services.AddScoped<AdminJournal>();
     builder.Services.AddScoped<PracticalAssessments>();
     builder.Services.AddScoped<JobRoles>();
+    builder.Services.AddScoped<TrainingCampaigns>();
     builder.Services.AddScoped<AutomaticReminders>();
     builder.Services.AddHostedService<ReminderScheduler>();
 }
+builder.Services.AddScoped<WorkerImports>();
 builder.Services.AddScoped<IEmailNotificationService, SmtpEmailNotificationService>();
 builder.Services.Configure<StripePaymentOptions>(builder.Configuration.GetSection(StripePaymentOptions.SectionName));
 builder.Services.Configure<BillingOptions>(builder.Configuration.GetSection(BillingOptions.SectionName));
@@ -289,6 +292,12 @@ app.MapGet("/api", () => Results.Ok(new
         "GET /api/worker-portal/me",
         "GET /api/passports/{workerId}",
         "GET /api/competencies",
+        "GET /api/workers/import/template",
+        "POST /api/workers/import/preview",
+        "POST /api/workers/import",
+        "GET /api/campaigns",
+        "POST /api/campaigns/preview",
+        "POST /api/campaigns",
         "POST /api/job-roles",
         "DELETE /api/job-roles/{id}?revision={revision}",
         "PUT /api/worker-positions",
@@ -598,15 +607,16 @@ app.MapGet("/api/system/demo-requests", async (HttpContext context, IAuthService
     return Results.Ok(new { items = rows.Take(pageSize), hasMore = rows.Count > pageSize });
 });
 
-RouteGroupBuilder AdminChanges(string action) => app.MapGroup("").AddEndpointFilter(async (context, next) =>
+RouteGroupBuilder AdminChanges(string? action) => app.MapGroup("").AddEndpointFilter(async (context, next) =>
 {
     var http = context.HttpContext;
     var actor = ResolveCurrentUser(http.Request, http.RequestServices.GetRequiredService<IAuthService>()).Value;
     if (actor is null) return Results.Unauthorized();
     if (!IsCompanyAdministrator(actor)) return Results.StatusCode(403);
     http.Items[typeof(UserProfileResponse)] = actor;
+    http.Response.Headers.CacheControl = "private, no-store";
     var result = await next(context);
-    if (result is IStatusCodeHttpResult { StatusCode: >= 200 and < 300 })
+    if (action != null && result is IStatusCodeHttpResult { StatusCode: >= 200 and < 300 })
     {
         var journal = http.RequestServices.GetRequiredService<AdminJournal>();
         journal.Append(AdminJournal.Entry(actor, action, (result as IValueHttpResult)?.Value, http.Request));
@@ -615,6 +625,24 @@ RouteGroupBuilder AdminChanges(string action) => app.MapGroup("").AddEndpointFil
 });
 
 static Guid AdminCompany(HttpContext http) => ((UserProfileResponse)http.Items[typeof(UserProfileResponse)]!).CompanyId;
+
+var adminQueries = AdminChanges(null);
+adminQueries.MapGet("/api/workers/import/template", () => WorkerImports.Template());
+adminQueries.MapPost("/api/workers/import/preview", (HttpContext http, WorkerImports imports) =>
+    imports.Read(http.Request, AdminCompany(http), false));
+AdminChanges("workersImported").MapPost("/api/workers/import", (HttpContext http, WorkerImports imports) =>
+    imports.Read(http.Request, AdminCompany(http), true));
+adminQueries.MapGet("/api/campaigns", (HttpContext http, TrainingCampaigns campaigns, IAuthService auth,
+    ITrainingRepository repository, JobRoles jobs) =>
+{
+    var company = AdminCompany(http);
+    EnsureWorkersForUserAccounts(company, auth, repository);
+    return campaigns.List(company, jobs, auth);
+});
+adminQueries.MapPost("/api/campaigns/preview", (HttpContext http, CampaignRequest input, TrainingCampaigns campaigns) =>
+    campaigns.Preview((UserProfileResponse)http.Items[typeof(UserProfileResponse)]!, input));
+AdminChanges("campaignCreated").MapPost("/api/campaigns", (HttpContext http, CampaignRequest input, TrainingCampaigns campaigns) =>
+    campaigns.Launch((UserProfileResponse)http.Items[typeof(UserProfileResponse)]!, input));
 
 app.MapGet("/api/competencies", (HttpRequest request, IAuthService auth, ITrainingRepository repository, JobRoles roles) =>
 {

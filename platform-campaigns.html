@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="sr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VR Academy platforma za obuke</title>
+    <meta
+      name="description"
+      content="Pregled kompanijskih VR obuka, radnika, kurseva i sertifikata na VR Academy platformi."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="icon" href="assets/vr-academy-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css?v=batches-1" />
+    <link rel="stylesheet" href="batches.css?v=1" />
+  </head>
+  <body data-page="platformCampaigns">
+    <header class="site-header" data-header>
+      <a class="brand" href="index.html#top" aria-label="Pocetak" data-i18n-aria-label="brand.home">
+        <img class="brand-icon" src="assets/vr-academy-icon.svg" alt="" />
+        <span class="brand-text">VR Academy</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Glavna navigacija" data-i18n-aria-label="nav.label">
+        <a href="index.html#scenariji" data-i18n="nav.scenarios">Scenariji</a>
+        <a href="system-admin.html" data-i18n="nav.systemAdmin">Admin</a>
+        <a href="platform.html" aria-current="page" data-i18n="nav.platform">Platforma</a>
+        <a href="worker.html" data-i18n="nav.workerPortal">Moj portal</a>
+        <a href="pricing.html" data-i18n="nav.pricing">Cene</a>
+        <a href="certificates.html" data-i18n="nav.certificates">Sertifikati</a>
+        <a href="verify.html" data-i18n="nav.verify">Provera</a>
+        <a href="index.html#kontakt" data-i18n="nav.contact">Kontakt</a>
+      </nav>
+
+      <a class="header-action" href="login.html" data-i18n="nav.login">Prijava</a>
+
+      <div class="language-switch" aria-label="Izbor jezika" data-i18n-aria-label="language.label">
+        <button type="button" data-language-option="sr" aria-pressed="true">SR</button>
+        <button type="button" data-language-option="en" aria-pressed="false">EN</button>
+      </div>
+
+      <button class="nav-toggle" type="button" aria-label="Otvori navigaciju" data-i18n-aria-label="nav.open" data-nav-toggle>
+        <span></span>
+        <span></span>
+      </button>
+    </header>
+
+    <main id="top">
+      <section class="platform-shell company-overview campaign-shell" aria-labelledby="platform-title">
+        <div class="platform-topbar">
+          <div>
+            <h1 id="platform-title" data-i18n="bulk.campaigns">Kampanje</h1>
+            <p class="platform-session" data-platform-session role="status"></p>
+          </div>
+          <div class="platform-actions">
+            <button class="button secondary" type="button" hidden data-platform-logout data-i18n="platform.logout">Odjava</button>
+          </div>
+        </div>
+
+        <nav class="platform-subnav" aria-label="Platforma">
+          <a href="platform.html" data-i18n="platform.navOverview">Pregled</a>
+          <a href="platform-workers.html" data-i18n="platform.navWorkers">Radnici</a>
+          <a href="platform-competencies.html" data-i18n="competencies.title">Kompetencije</a>
+          <a href="platform-training.html" data-i18n="platform.navTraining">Obuke</a>
+          <a href="platform-assigned-training.html" data-i18n="platform.navAssignedTraining">Dodeljene obuke</a>
+          <a href="platform-campaigns.html" aria-current="page" data-i18n="bulk.campaigns">Kampanje</a>
+          <a href="platform-certificates.html" data-i18n="platform.navCertificates">Sertifikati i izvestaji</a>
+          <a href="platform-finance.html" data-i18n="platform.navFinance">Finansije</a>
+          <a href="platform-account.html" data-i18n="platform.navAccount">Nalozi</a>
+        </nav>
+
+        <p data-campaigns-message role="status" data-i18n="overview.loading"></p>
+        <div data-campaigns hidden></div>
+      </section>
+    </main>
+    <script src="global-languages.js?v=20261007-new-pages-i18n"></script>
+    <script src="batches.js?v=1"></script>
+    <script src="script.js?v=batches-1"></script>
+  </body>
+</html>

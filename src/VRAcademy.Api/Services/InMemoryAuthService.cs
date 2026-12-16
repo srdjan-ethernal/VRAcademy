@@ -184,6 +184,13 @@ public sealed class InMemoryAuthService : IAuthService
         }
     }
 
+    public IReadOnlySet<string> ActiveWorkerEmails(Guid companyId)
+    {
+        lock (_lock)
+            return _users.Where(u => u.CompanyId == companyId && u.Role == UserRole.User && u.InvitationExpiresAt == null)
+                .Select(u => u.Email).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
     public IReadOnlyCollection<UserProfileResponse> GetUsersForCompany(Guid companyId)
     {
         lock (_lock)

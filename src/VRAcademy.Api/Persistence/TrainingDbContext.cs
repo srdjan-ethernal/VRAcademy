@@ -16,6 +16,8 @@ public sealed class TrainingDbContext : DbContext
     public DbSet<TrainingAttempt> TrainingAttempts => Set<TrainingAttempt>();
     public DbSet<PracticalAssessment> PracticalAssessments => Set<PracticalAssessment>();
     public DbSet<JobRole> JobRoles => Set<JobRole>();
+    public DbSet<TrainingCampaign> TrainingCampaigns => Set<TrainingCampaign>();
+    public DbSet<CampaignEnrollment> CampaignEnrollments => Set<CampaignEnrollment>();
     public DbSet<WorkerPosition> WorkerPositions => Set<WorkerPosition>();
     public DbSet<AdminActivity> AdminActivities => Set<AdminActivity>();
     public DbSet<ReminderDeliveryEntity> ReminderDeliveries => Set<ReminderDeliveryEntity>();
@@ -54,6 +56,20 @@ public sealed class TrainingDbContext : DbContext
             e.HasKey(r => new { r.SendDate, r.WorkerId });
             e.Property(r => r.Status).HasMaxLength(16);
             e.HasOne<WorkerEntity>().WithMany().HasForeignKey(r => r.WorkerId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<TrainingCampaign>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Property(c => c.Name).HasMaxLength(120);
+            e.Property(c => c.Currency).HasMaxLength(3);
+            e.HasOne<CompanyEntity>().WithMany().HasForeignKey(c => c.CompanyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(c => new { c.CompanyId, c.CreatedAt });
+        });
+        modelBuilder.Entity<CampaignEnrollment>(e =>
+        {
+            e.HasKey(x => new { x.CampaignId, x.EnrollmentId });
+            e.HasOne<TrainingCampaign>().WithMany().HasForeignKey(x => x.CampaignId).OnDelete(DeleteBehavior.NoAction);
+            e.HasOne<EnrollmentEntity>().WithMany().HasForeignKey(x => x.EnrollmentId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<JobRole>(e =>
         {

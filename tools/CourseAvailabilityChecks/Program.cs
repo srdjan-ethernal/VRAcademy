@@ -191,6 +191,7 @@ foreach (var repo in new ITrainingRepository[] { ef, new InMemoryTrainingReposit
     Check(ef.CompleteEnrollment(company, legacy.Id, new(100, 15)).Error == UnityCourses.ComingSoon, "Legacy completion blocked");
     Check(ef.CompleteExternalExam(legacy.ExamId, new("passed", 100, 15)).Error == UnityCourses.ComingSoon, "No external completion");
     Check(legacy.Status == EnrollmentStatus.InProgress && !db.Certificates.Any(c => c.CourseId == legacy.CourseId), "History unchanged");
+    await BatchChecks.Run(repo, jobs, manager, db);
 }
 var shuffled = new FieldTestSubmission("test", [new(9,0),new(1,0),new(7,0),new(5,1),new(3,0)], 5);
 var sample = TrainingAttempt.Start(Guid.NewGuid(), "test");

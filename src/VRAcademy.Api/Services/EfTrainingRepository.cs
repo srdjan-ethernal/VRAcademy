@@ -81,23 +81,23 @@ public sealed class EfTrainingRepository : ITrainingRepository
             return Result<Worker>.Failure("Radnik sa ovim brojem zaposlenog vec postoji u kompaniji.");
         }
 
-        var worker = new WorkerEntity
+        var worker = NewWorker(companyId, request);
+        _dbContext.Workers.Add(worker);
+        _dbContext.SaveChanges();
+        return Result<Worker>.Success(ToDomain(worker));
+    }
+
+    internal static WorkerEntity NewWorker(Guid companyId, CreateWorkerRequest request) => new()
         {
             Id = Guid.NewGuid(),
             CompanyId = companyId,
             FirstName = request.FirstName.Trim(),
             LastName = request.LastName.Trim(),
             Email = request.Email?.Trim() ?? string.Empty,
-            EmployeeNumber = normalizedEmployeeNumber,
+            EmployeeNumber = request.EmployeeNumber.Trim(),
             Department = request.Department.Trim(),
             CreatedAt = DateTimeOffset.UtcNow
         };
-
-        _dbContext.Workers.Add(worker);
-        _dbContext.SaveChanges();
-
-        return Result<Worker>.Success(ToDomain(worker));
-    }
 
     public IReadOnlyCollection<Enrollment> GetEnrollments(Guid companyId, Guid? workerId = null)
     {
@@ -142,7 +142,13 @@ public sealed class EfTrainingRepository : ITrainingRepository
             return Result<Enrollment>.Failure("Radnik vec ima aktivan upis na ovaj kurs.");
         }
 
-        var enrollment = new EnrollmentEntity
+        var enrollment = NewEnrollment(request);
+        _dbContext.Enrollments.Add(enrollment);
+        _dbContext.SaveChanges();
+        return Result<Enrollment>.Success(ToDomain(enrollment));
+    }
+
+    internal static EnrollmentEntity NewEnrollment(CreateEnrollmentRequest request) => new()
         {
             Id = Guid.NewGuid(),
             WorkerId = request.WorkerId,
@@ -154,12 +160,6 @@ public sealed class EfTrainingRepository : ITrainingRepository
             PriceCents = Enrollment.StandardPriceCents,
             BillingStatus = BillingStatus.Unpaid
         };
-
-        _dbContext.Enrollments.Add(enrollment);
-        _dbContext.SaveChanges();
-
-        return Result<Enrollment>.Success(ToDomain(enrollment));
-    }
 
     public IReadOnlyCollection<TrainingAttempt> GetAttempts(Guid companyId, Guid enrollmentId, Guid? workerId)
     {

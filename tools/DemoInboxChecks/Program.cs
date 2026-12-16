@@ -31,6 +31,12 @@ WebApplicationFactory<TrainingDbContext> Host() => new WebApplicationFactory<Tra
         s.RemoveAll<ITrainingRepository>();
         s.RemoveAll<IBillingService>();
         s.RemoveAll<AdminJournal>();
+        s.RemoveAll<PracticalAssessments>();
+        s.RemoveAll<JobRoles>();
+        s.RemoveAll<TrainingCampaigns>();
+        s.AddScoped<PracticalAssessments>();
+        s.AddScoped<JobRoles>();
+        s.AddScoped<TrainingCampaigns>();
         s.AddScoped<IBillingService, InMemoryBillingService>();
         s.AddScoped<IAuthService, EfAuthService>();
         s.AddScoped<ITrainingRepository, EfTrainingRepository>();
@@ -186,5 +192,7 @@ sealed class TestDates(ModelCustomizerDependencies dependencies) : ModelCustomiz
         model.Entity<EnrollmentEntity>().Property(e => e.EnrolledAt).HasConversion<long>();
         model.Entity<EnrollmentEntity>().Property(e => e.DueAt).HasConversion<long>();
         model.Entity<CertificateEntity>().Property(c => c.ValidUntil).HasConversion<long>();
+        model.Entity<TrainingCampaign>().Property(c => c.DueAt).HasConversion<long>();
+        model.Entity<TrainingCampaign>().Property(c => c.CreatedAt).HasConversion<long>();
     }
 }
