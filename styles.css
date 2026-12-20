@@ -3010,6 +3010,7 @@ h1 {
 .contact-section {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  overflow-wrap: anywhere;
   gap: 32px;
   align-items: center;
   margin: 0 clamp(20px, 5vw, 64px) 72px;
@@ -3024,9 +3025,41 @@ h1 {
   color: #c8e8e4;
 }
 
+.contact-section h2 {
+  hyphens: auto;
+}
+
 .contact-section p {
   max-width: 780px;
   margin-bottom: 0;
+}
+
+.contact-socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-top: 20px;
+}
+
+.contact-socials a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.contact-socials svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.contact-socials a:is(:hover, :focus-visible) {
+  color: #8ee6db;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .analytics-consent:not([hidden]) {
@@ -3177,6 +3210,17 @@ h1 {
 }
 
 @media (max-width: 560px) {
+  .contact-socials {
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .contact-socials a {
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+  }
+
   .site-header {
     gap: 8px;
     padding: 12px;
