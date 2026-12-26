@@ -23,6 +23,7 @@ COPY index.html pricing.html certificates.html certificate-view.html login.html 
 COPY styles.css script.js global-languages.js passport.html ./
 COPY platform-competencies.html competencies.js competencies.css ./
 COPY platform-campaigns.html batches.js batches.css ./
+COPY challenge/ ./wwwroot/challenge/
 COPY assets ./assets
 COPY unity ./unity
 

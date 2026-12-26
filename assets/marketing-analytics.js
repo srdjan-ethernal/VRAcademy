@@ -4,6 +4,7 @@
   const id = "G-H0FD4MKEYC";
   const storageKey = "vracademy.analytics.v1";
   const screens = { "/": "Home", "/index.html": "Home", "/pricing.html": "Pricing", "/certificates.html": "Certificates" };
+  screens["/challenge/"] = screens["/challenge/index.html"] = "Safety Challenge";
   const copy = {
     en: ["Analytics cookies", "May we use Google Analytics to measure visits to our public pages and clicks on demos and contact links?", "Allow", "Decline"],
     sr: ["Analitički kolačići", "Da li dozvoljavate da pomoću Google Analytics merimo posete javnim stranicama i klikove na demo snimke i kontakt?", "Dozvoli", "Odbij"],
@@ -103,10 +104,19 @@
     document.addEventListener("click", event => {
       if (choice !== "allow") return;
       const link = event.target.closest?.("a");
-      const name = link?.matches(".scenario-demo-link") ? "demo_click" :
+      const name = link?.matches("[data-challenge-link]") ? "challenge_click" :
+        link?.matches("[data-challenge-demo]") ? "challenge_demo_click" :
+        link?.matches(".scenario-demo-link") ? "demo_click" :
         link?.protocol === "mailto:" ? "contact_click" : null;
       if (name) window.gtag("event", name, { send_to: id });
     });
+    if (screens[location.pathname] === "Safety Challenge") {
+      window.trackChallenge = action => {
+        if (choice === "allow" && ["start", "finish", "share", "copy", "download"].includes(action)) {
+          window.gtag("event", "challenge_" + action, { send_to: id });
+        }
+      };
+    }
     apply(readChoice());
   };
 })();

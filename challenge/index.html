@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <base href="../" />
+    <title>Safety Challenge | VR Academy</title>
+    <meta name="description" content="Can you spot five warehouse hazards in 60 seconds? Play free, then challenge a colleague." />
+    <meta property="og:title" content="Can you spot 5 hazards in 60 seconds?" />
+    <meta property="og:description" content="Take the VR Academy warehouse challenge and compare results with your team." />
+    <meta property="og:image" content="https://vracademy.io/assets/challenge-warehouse.png" />
+    <meta property="og:url" content="https://vracademy.io/challenge/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="assets/vr-academy-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css?v=landing-social-2" />
+    <link rel="stylesheet" href="challenge/game.css" />
+  </head>
+  <body data-page="challenge" data-phase="ready">
+    <header class="game-header" data-header>
+      <a class="brand" href="index.html"><img class="brand-icon" src="assets/vr-academy-icon.svg" alt="" />VR Academy</a>
+      <div class="language-switch"></div>
+    </header>
+    <main>
+      <div class="heading">
+        <div>
+          <p class="location"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11"/><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8z"/><path d="M6 13h12"/><path d="M6 17h12"/></svg> <span id="location"></span></p>
+          <h1 id="headline"></h1>
+        </div>
+        <div class="clock" dir="ltr"><svg aria-hidden="true" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg> <span role="timer" id="time">01:00</span></div>
+      </div>
+      <div class="game">
+        <button type="button" id="scene" disabled aria-labelledby="location headline">
+          <img src="assets/challenge-warehouse.png" width="1536" height="1024" fetchpriority="high" draggable="false" alt="" />
+          <span id="markers"></span>
+          <span id="cursor" hidden></span>
+        </button>
+        <section class="panel">
+          <div class="stats">
+            <strong><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/></svg> <span id="found"></span></strong>
+            <b id="score" dir="ltr">0 / 5</b>
+          </div>
+          <div id="meter" aria-hidden="true"></div>
+          <p id="intro"></p>
+          <button type="button" class="button primary" disabled id="start"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg> <span></span></button>
+          <ol id="answers" aria-live="polite"></ol>
+          <div id="results" hidden>
+            <div class="actions">
+              <button type="button" class="button primary" id="share"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg> <span></span></button>
+              <button type="button" class="button secondary" id="copy"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><line x1="8" x2="16" y1="12" y2="12"/></svg></button>
+              <button type="button" class="button secondary" id="download"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
+            </div>
+            <input id="manual" readonly hidden />
+            <button type="button" class="retry" id="retry"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg> <span></span></button>
+          </div>
+          <div role="status" id="notice"></div>
+        </section>
+      </div>
+      <div class="team">
+        <strong id="team"></strong>
+        <a class="button secondary" href="login.html?demo=challenge" data-challenge-demo data-i18n="demo.title">Request Demo</a>
+      </div>
+    </main>
+    <footer class="site-footer"><a href="index.html">VR Academy</a></footer>
+    <script src="global-languages.js?v=20261024-promo-videos"></script>
+    <script src="assets/marketing-analytics.js?v=2"></script>
+    <script src="script.js?v=challenge-1"></script>
+    <script src="challenge/languages.js"></script>
+    <script src="challenge/game.js"></script>
+  </body>
+</html>

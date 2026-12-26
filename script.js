@@ -1323,6 +1323,17 @@ Object.entries(globalLanguageSettings.packs).forEach(([language, pack]) => {
   translations[language] = mergeLanguagePack(translations.en, pack);
 });
 
+const challengeLinks = {
+  sr: "Izazov za 60 sekundi", en: "60-second safety challenge", es: "Reto de seguridad de 60 segundos",
+  fr: "Défi sécurité en 60 secondes", de: "Sicherheitscheck in 60 Sekunden", pt: "Desafio de segurança em 60 segundos",
+  ar: "تحدي السلامة في 60 ثانية", zh: "60 秒安全挑战", ja: "60秒安全チャレンジ", hi: "60 सेकंड की सुरक्षा चुनौती",
+};
+for (const [lang, label] of Object.entries(challengeLinks)) {
+  if (translations[lang]) translations[lang].challengeLink = label;
+}
+const challengeLink = document.querySelector("[data-challenge-link]");
+if (challengeLink && location.protocol !== "file:") challengeLink.href = "challenge/";
+
 const demoCopy = {
   sr: ["Zatražite demo", "Upoznajte VR obuke za svoju industriju. Javićemo vam se da dogovorimo demonstraciju.", "Industrija", "Kompanija", "Hvala! Primili smo vaš zahtev.", "Zahtev nije poslat. Pokušajte ponovo ili nas kontaktirajte."],
   en: ["Request Demo", "Explore VR training for your industry. We will contact you to arrange a demonstration.", "Industry", "Company", "Thank you! We have received your request.", "Your request was not sent. Please try again or contact us."],
@@ -5630,6 +5641,7 @@ function applyTranslations(language) {
 const demoForm = document.querySelector("[data-demo-request]");
 const registerForm = document.querySelector('[data-auth-panel="register"]');
 const isRegistrationDemo = () => new URLSearchParams(location.search).get("demo") === "company";
+const isChallengeDemo = () => new URLSearchParams(location.search).get("demo") === "challenge";
 function showLoginEntry(showDemo) {
   document.querySelector("[data-demo-panel]").hidden = !showDemo;
   document.querySelector("[data-tester-panel]").hidden = showDemo;
@@ -5661,7 +5673,8 @@ if (demoForm) {
     history.replaceState(null, "", "?demo=company");
     openRegistrationDemo({ company });
   }
-  window.addEventListener("popstate", () => showLoginEntry(isRegistrationDemo() || requestDemoEnabled));
+  if (isChallengeDemo()) showLoginEntry(true);
+  window.addEventListener("popstate", () => showLoginEntry(isRegistrationDemo() || isChallengeDemo() || requestDemoEnabled));
   document.querySelector("[data-edit-company]").addEventListener("click", () => {
     registerForm.elements.companyName.value = demoForm.elements.company.value;
     history.replaceState(null, "", location.pathname);
@@ -5680,7 +5693,7 @@ async function loadPublicFeatures() {
 demoForm?.addEventListener("submit", async event => {
   event.preventDefault();
   const email = demoForm.elements.email.value.trim();
-  const enteringPanel = requestDemoEnabled && !isRegistrationDemo() && email.toLowerCase() === "tester@test.com";
+  const enteringPanel = requestDemoEnabled && !isRegistrationDemo() && !isChallengeDemo() && email.toLowerCase() === "tester@test.com";
   if (!enteringPanel && !demoForm.reportValidity()) return;
   const button = demoForm.querySelector("button");
   if (button.disabled) return;
@@ -6532,7 +6545,7 @@ updateHeaderState();
 window.addEventListener("scroll", updateHeaderState, { passive: true });
 promoMobileQuery.addEventListener("change", updatePromoVideoSources);
 
-navToggle.addEventListener("click", () => {
+navToggle?.addEventListener("click", () => {
   header.classList.toggle("is-open");
 });
 
